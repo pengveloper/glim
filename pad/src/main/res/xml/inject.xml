@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  화면을 읽지 않습니다. canRetrieveWindowContent 는 글 칸을 찾아 글자를 넣고 초점을 옮기는
+  데에만 씁니다. 받는 이벤트 종류를 비워 두어 화면에서 일어나는 일을 받지 않습니다.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault"
+    android:canPerformGestures="true"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/inject_desc"
+    android:notificationTimeout="100" />

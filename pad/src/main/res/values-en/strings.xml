@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Glim Pad</string>
+    <string name="inject_label">Glim Pad</string>
+    <string name="inject_desc">Puts taps, swipes and text sent from your phone onto the screen. It does not read the screen or send anything anywhere.</string>
+</resources>

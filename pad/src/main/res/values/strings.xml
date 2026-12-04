@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">안경 조작</string>
+    <string name="inject_label">안경 조작</string>
+    <string name="inject_desc">휴대폰에서 보낸 누르기·쓸기·글자를 화면에 넣습니다. 화면을 읽지도, 어디로 보내지도 않습니다.</string>
+</resources>

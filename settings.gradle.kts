@@ -22,3 +22,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "glim"
 include(":ask")
+include(":pad")

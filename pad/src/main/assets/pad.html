@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d0c">
+<title>안경 조작</title>
+<style>
+/* 한 손으로 드는 휴대폰 화면. 누르는 것은 다 엄지가 닿는 아래쪽에 둡니다. */
+:root{
+  --bg:#0b0d0c; --panel:#141817; --line:#272d29; --line2:#3a423c;
+  --ink:#eef2ef; --ink2:#99a39c; --ink3:#6e766f;
+  --lens:#6ef7a0; --hot:#e8b057; --bad:#ff6b5e;
+  --pad:12px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overscroll-behavior:none}
+body{
+  background:var(--bg);color:var(--ink);
+  font:400 16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans KR",system-ui,sans-serif;
+  display:flex;flex-direction:column;gap:var(--pad);
+  padding:calc(env(safe-area-inset-top) + var(--pad)) var(--pad) calc(env(safe-area-inset-bottom) + var(--pad));
+  -webkit-user-select:none;user-select:none;
+}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+
+/* ---- 윗줄: 상태 ---- */
+.bar{display:flex;align-items:center;gap:10px;flex:none}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ink3);flex:none;transition:background .2s}
+.bar[data-s="on"] .dot{background:var(--lens);box-shadow:0 0 8px var(--lens)}
+.bar[data-s="bad"] .dot{background:var(--bad)}
+.bar b{font-size:14px;font-weight:600}
+.bar span{font:400 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink3);margin-left:auto}
+
+/* ---- 터치패드 ---- */
+.pad{
+  position:relative;flex:1 1 auto;min-height:150px;
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  overflow:hidden;touch-action:none;
+}
+.pad::before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background:
+    linear-gradient(to right,var(--line) 1px,transparent 1px) 0 0/33.33% 100%,
+    linear-gradient(to bottom,var(--line) 1px,transparent 1px) 0 0/100% 25%;
+}
+.pad .hint{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:6px;color:var(--ink3);font-size:13px;text-align:center;padding:0 24px;pointer-events:none;transition:opacity .2s
+}
+.pad .hint b{color:var(--ink2);font-size:14px;font-weight:600}
+.pad.used .hint{opacity:0}
+.mark{
+  position:absolute;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;
+  border:2px solid var(--lens);opacity:0;pointer-events:none;transform:scale(.5);
+}
+.mark.on{animation:ping .45s ease-out}
+@keyframes ping{0%{opacity:.9;transform:scale(.5)}100%{opacity:0;transform:scale(1.5)}}
+.trail{position:absolute;height:2px;background:var(--lens);opacity:0;transform-origin:0 50%;pointer-events:none;border-radius:2px}
+.trail.on{opacity:.55;transition:opacity .4s .2s;opacity:0}
+
+/* ---- 글자 넣기 ---- */
+.row{display:flex;gap:8px;flex:none}
+input[type=text]{
+  flex:1;min-width:0;font:400 17px/1.3 inherit;color:var(--ink);
+  background:var(--panel);border:1px solid var(--line2);border-radius:11px;padding:13px 14px;
+  -webkit-user-select:text;user-select:text;
+}
+input[type=text]::placeholder{color:var(--ink3)}
+input[type=text]:focus{outline:2px solid var(--lens);outline-offset:-1px}
+.send{flex:none;padding:13px 18px;border-radius:11px;background:var(--lens);color:#07140d;font-weight:700}
+.send:active{filter:brightness(.9)}
+
+/* ---- 단추 ---- */
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;flex:none}
+.keys button{
+  background:var(--panel);border:1px solid var(--line);border-radius:11px;
+  padding:14px 4px;font-size:14px;font-weight:600;color:var(--ink2);
+  display:flex;flex-direction:column;align-items:center;gap:5px;
+}
+.keys button:active{background:var(--line);color:var(--ink)}
+.keys svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.dpad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:none}
+.dpad button{
+  background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:16px 4px;
+  font-size:18px;font-weight:700;color:var(--ink2)
+}
+.dpad button:active{background:var(--line);color:var(--ink)}
+.dpad .ok{background:var(--line);color:var(--ink);font-size:14px}
+.dpad .sp{visibility:hidden}
+
+.note{flex:none;font-size:12px;line-height:1.5;color:var(--ink3);text-align:center;min-height:2.4em}
+.note b{color:var(--hot)}
+
+@media (min-height:760px){ .pad{min-height:260px} }
+@media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
+</style>
+</head>
+<body>
+
+<div class="bar" id="bar" data-s="on">
+  <i class="dot" aria-hidden="true"></i>
+  <b id="state">연결됨</b>
+  <span id="meta">480 × 640</span>
+</div>
+
+<div class="pad" id="pad" role="application" aria-label="안경 화면. 누르면 그 자리를 누르고, 끌면 쓸어 넘깁니다.">
+  <div class="hint">
+    <b>여기가 안경 화면입니다</b>
+    <span>누르면 그 자리가 눌리고, 끌면 그대로 쓸어 넘깁니다. 꾹 누르면 길게 누르기입니다.</span>
+  </div>
+  <i class="mark" id="mark" aria-hidden="true"></i>
+  <i class="trail" id="trail" aria-hidden="true"></i>
+</div>
+
+<form class="row" id="form">
+  <input type="text" id="text" placeholder="안경에 넣을 글" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send">
+  <button class="send" type="submit">보내기</button>
+</form>
+
+<div class="keys">
+  <button type="button" data-k="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6"/><polyline points="11,7 5,12 11,17"/></svg>뒤로</button>
+  <button type="button" data-k="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>홈</button>
+  <button type="button" data-k="recents"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>최근</button>
+  <button type="button" data-clear><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>글 비움</button>
+</div>
+
+<div class="dpad">
+  <button type="button" class="sp" tabindex="-1" aria-hidden="true">·</button>
+  <button type="button" data-d="up" aria-label="위">↑</button>
+  <button type="button" class="sp" tabindex="-1" aria-hidden="true">·</button>
+  <button type="button" data-d="left" aria-label="왼쪽">←</button>
+  <button type="button" data-d="ok" class="ok">확인</button>
+  <button type="button" data-d="right" aria-label="오른쪽">→</button>
+  <button type="button" class="sp" tabindex="-1" aria-hidden="true">·</button>
+  <button type="button" data-d="down" aria-label="아래">↓</button>
+  <button type="button" class="sp" tabindex="-1" aria-hidden="true">·</button>
+</div>
+
+<p class="note" id="note" aria-live="polite"></p>
+
+<script>
+"use strict";
+(function () {
+  var KEY = new URLSearchParams(location.search).get("k") || "";
+  var W = 480, H = 640;                 // 안경 화면. 서버가 /i 로 알려 주면 고칩니다.
+  var LONG = 500;                        // 꾹 누르기로 보는 시간
+
+  var bar = document.getElementById("bar"), state = document.getElementById("state"),
+      meta = document.getElementById("meta"), note = document.getElementById("note"),
+      pad = document.getElementById("pad"), mark = document.getElementById("mark"),
+      trail = document.getElementById("trail"), text = document.getElementById("text");
+
+  // ---- 상태는 두 가지를 따로 봅니다 ----
+  // net: 안경에 닿는가 · inject: 안경이 다른 앱에 입력을 넣을 수 있는가(접근성)
+  // 둘을 섞으면 조작이 가는 동안 권한 경고가 지워져 사람이 못 보게 됩니다.
+  var net = "on", inject = null, keyBad = false;
+
+  function show() {
+    if (keyBad) { bar.dataset.s = "bad"; state.textContent = "짝짓기 열쇠가 맞지 않습니다"; return; }
+    if (net !== "on") { bar.dataset.s = "bad"; state.textContent = "안경과 끊겼습니다"; return; }
+    if (inject === false) { bar.dataset.s = "bad"; state.textContent = "입력 권한이 꺼져 있습니다"; return; }
+    bar.dataset.s = "on";
+    state.textContent = "연결됨";
+  }
+
+  // ---- 보내기: 손가락이 빠르므로 모았다가 한 번에 ----
+  var queue = [], sending = false, failed = 0;
+
+  function push(line) { queue.push(line); flush(); }
+
+  function flush() {
+    if (sending || !queue.length) return;
+    var body = queue.join("\n");
+    queue = [];
+    sending = true;
+    fetch("e", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8", "X-Glim-Key": KEY },
+      body: body,
+      cache: "no-store"
+    }).then(function (r) {
+      if (r.status === 403) { keyBad = true; say("안경에 뜬 QR을 다시 찍어 주세요."); show(); return; }
+      if (!r.ok) throw new Error(r.status);
+      keyBad = false; failed = 0; net = "on"; show();
+      return r.text().then(function (t) { if (t) say(t); });
+    }).catch(function () {
+      failed++;
+      if (failed >= 2) {
+        net = "off"; show();
+        say("같은 Wi-Fi인지 보고, 안경에서 앱이 켜져 있는지 확인해 주세요.");
+      }
+    }).then(function () {
+      sending = false;
+      if (queue.length) flush();
+    });
+  }
+  var sayAt = 0;
+  function say(msg) { note.innerHTML = msg || ""; sayAt = Date.now(); }
+  setInterval(function () { if (note.innerHTML && Date.now() - sayAt > 4000) note.innerHTML = ""; }, 1000);
+
+  // ---- 터치패드: 누른 자리를 안경 화면 자리로 그대로 옮깁니다 ----
+  var down = null;
+
+  function at(e) {
+    var r = pad.getBoundingClientRect();
+    // touchend 에는 touches 가 비어 있으므로 changedTouches 를 먼저 봅니다.
+    // 이걸 놓치면 손을 뗀 자리가 NaN 이 되어 탭이 쓸기로 나갑니다.
+    var p = (e.changedTouches && e.changedTouches[0]) ||
+            (e.touches && e.touches[0]) || e;
+    return {
+      x: Math.max(0, Math.min(W - 1, Math.round((p.clientX - r.left) / r.width * W))),
+      y: Math.max(0, Math.min(H - 1, Math.round((p.clientY - r.top) / r.height * H))),
+      cx: p.clientX - r.left, cy: p.clientY - r.top, t: Date.now()
+    };
+  }
+
+  function ping(cx, cy) {
+    mark.style.left = cx + "px"; mark.style.top = cy + "px";
+    mark.classList.remove("on"); void mark.offsetWidth; mark.classList.add("on");
+  }
+
+  function drawTrail(a, b) {
+    var dx = b.cx - a.cx, dy = b.cy - a.cy;
+    trail.style.left = a.cx + "px"; trail.style.top = a.cy + "px";
+    trail.style.width = Math.sqrt(dx * dx + dy * dy) + "px";
+    trail.style.transform = "rotate(" + Math.atan2(dy, dx) + "rad)";
+    trail.classList.remove("on"); void trail.offsetWidth; trail.classList.add("on");
+  }
+
+  function start(e) { e.preventDefault(); pad.classList.add("used"); down = at(e); }
+
+  function end(e) {
+    if (!down) return;
+    e.preventDefault();
+    var up = at(e), held = up.t - down.t;
+    var moved = Math.hypot(up.x - down.x, up.y - down.y);
+    if (!isFinite(moved)) { down = null; return; }   // 좌표를 못 읽었으면 아무것도 보내지 않습니다
+    if (moved < 12) {
+      ping(down.cx, down.cy);
+      if (held >= LONG) { push("s " + down.x + " " + down.y + " " + down.x + " " + down.y + " 700"); say("길게 누름"); }
+      else push("t " + down.x + " " + down.y);
+    } else {
+      drawTrail(down, up);
+      push("s " + down.x + " " + down.y + " " + up.x + " " + up.y + " " + Math.max(60, Math.min(600, held)));
+    }
+    down = null;
+  }
+
+  pad.addEventListener("touchstart", start, { passive: false });
+  pad.addEventListener("touchend", end, { passive: false });
+  pad.addEventListener("touchcancel", function () { down = null; });
+  pad.addEventListener("mousedown", start);
+  pad.addEventListener("mouseup", end);
+
+  // ---- 글자 ----
+  // 한글은 조합 중에 낱자가 날아가므로, 치는 동안 보내지 않고 보내기를 누를 때만 보냅니다.
+  document.getElementById("form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var v = text.value;
+    if (!v) { say("넣을 글이 없습니다"); return; }
+    push("x " + encodeURIComponent(v));
+    push("e");
+    say("보냈습니다 · " + v.length + "자");
+    text.value = "";
+  });
+
+  // ---- 단추 ----
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.k) { push("k " + b.dataset.k); say(b.textContent.trim()); }
+    else if (b.dataset.d) { push("d " + b.dataset.d); }
+    else if (b.hasAttribute("data-clear")) { push("c"); say("안경의 글 칸을 비웠습니다"); }
+  });
+
+  // ---- 안경이 알려 주는 것: "480 640 on" 또는 "480 640 off" ----
+  // 권한을 켜러 갔다 오면 바로 알아채게 몇 초마다 다시 묻습니다.
+  var toldOff = false;
+  function ask() {
+    fetch("i", { headers: { "X-Glim-Key": KEY }, cache: "no-store" })
+      .then(function (r) { return r.ok ? r.text() : Promise.reject(r.status); })
+      .then(function (t) {
+        var p = t.trim().split(/\s+/);
+        if (p.length >= 2) {
+          W = +p[0] || W; H = +p[1] || H;
+          meta.textContent = W + " × " + H;
+          pad.style.aspectRatio = W + " / " + H;
+        }
+        keyBad = false; net = "on";
+        var was = inject;
+        inject = p[2] !== "off";
+        if (!inject && !toldOff) {
+          toldOff = true;
+          say("안경의 <b>설정 → 접근성 → 안경 조작</b>을 켜야 다른 앱까지 조작됩니다.");
+        }
+        if (inject && was === false) { toldOff = false; say("입력 권한이 켜졌습니다."); }
+        show();
+      })
+      .catch(function (s) {
+        if (s === 403) { keyBad = true; say("안경에 뜬 QR을 다시 찍어 주세요."); }
+        else { net = "off"; }
+        show();
+      });
+  }
+  ask();
+  setInterval(ask, 5000);
+
+  // 화면이 꺼지지 않게. 되는 기기에서만.
+  if (navigator.wakeLock) {
+    var keep = function () { navigator.wakeLock.request("screen").catch(function () {}); };
+    keep();
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) keep(); });
+  }
+})();
+</script>
+</body>
+</html>
