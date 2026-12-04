@@ -202,10 +202,9 @@ class MainActivity : AppCompatActivity() {
         val p = Page(this)
         page = p
         p.load(url, object : Page.Watcher {
-            override fun got(d: Reader.Doc) = ui.post { show(d) }
-            override fun failed(why: String) = ui.post {
-                stage = Stage.FAILED; reason = why; draw()
-            }
+            // 식 본문으로 쓰면 Handler.post 의 Boolean 이 반환형이 되어 Unit 과 맞지 않습니다.
+            override fun got(d: Reader.Doc) { ui.post { show(d) } }
+            override fun failed(why: String) { ui.post { stage = Stage.FAILED; reason = why; draw() } }
         })
     }
 

@@ -165,7 +165,7 @@ MIT. [LICENSE](LICENSE) 를 보세요.
 | `ask/` | 보고 묻기 안경 앱 (Android, Kotlin) |
 | `tools/setup-qr.html`, `tools/qr.js` | 설정 QR 만드는 쪽. 두 파일이면 인터넷 없이 돌아갑니다 |
 | `tools/qr.test.js` | QR 인코더 되돌이 시험. 기록해 둔 모눈은 해독기로 되읽어 확인했습니다 |
-| `docs/index.html` | 앱 카탈로그 쪽. 일곱 개 앱의 렌즈 화면을 그대로 만져 볼 수 있습니다. GitHub Pages 를 `main` 의 `/docs` 로 켜면 그대로 올라갑니다 |
+| `docs/index.html` | 앱 카탈로그 쪽. <https://glim.oddunit.co.kr> 로 나갑니다. 일곱 개 앱의 렌즈 화면을 그대로 만져 볼 수 있습니다. GitHub Pages 를 `main` 의 `/docs` 로 켜면 그대로 올라갑니다 |
 
 ## 안경 조작
 
