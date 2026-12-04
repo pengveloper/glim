@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="lens">#FF6EF7A0</color>
+    <color name="lens_dim">#FF3F9E68</color>
+    <color name="lens_hot">#FFFFF0AD</color>
+    <color name="lens_rule">#FF1E4F34</color>
+    <color name="black">#FF000000</color>
+    <color name="ic_launcher_background">#04140B</color>
+</resources>
