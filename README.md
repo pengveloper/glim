@@ -79,6 +79,16 @@ GLIM1 url=http://192.168.0.10:11434/v1 model=qwen2.5vl:7b key=sk-… name="집 P
 | 인터넷 | 설정에 적힌 주소 한 곳 |
 | 요청하지 않는 것 | 위치, 연락처, 저장소, 통화 기록 |
 
+## 받기
+
+휴대폰 브라우저에서 바로 받습니다. 주소는 바뀌지 않습니다.
+
+**[glim-ask.apk 받기](https://github.com/pengveloper/glim/releases/download/ask-latest/glim-ask.apk)**
+
+main 에 들어갈 때마다 이 자리의 릴리스를 갈아 끼웁니다. `ask-v*` 태그를 달면 그 번호로
+한 벌 더 납니다. 아직 릴리스 서명 키를 넣지 않아 디버그 키로 서명돼 있습니다. 설치는
+되지만, 나중에 릴리스 키로 바뀌면 한 번 지우고 다시 설치해야 합니다.
+
 ## 설치
 
 안경이 Android 라서 APK 하나입니다. 개발용 케이블이 없어도 됩니다.
