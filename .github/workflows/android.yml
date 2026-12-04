@@ -81,16 +81,31 @@ jobs:
             echo "::warning::GLIM_KEYSTORE_BASE64 비밀값이 없어 서명하지 않고 빌드합니다. 서명 없는 APK 는 안경에 설치되지 않을 수 있습니다."
           fi
 
-      - name: 릴리스 APK
+      # 서명 없는 APK 는 안드로이드가 설치를 거부합니다. 릴리스 키가 아직 없으면
+      # 디버그 키로 서명된 빌드를 올려서, 내려받는 쪽이 늘 설치할 수 있게 합니다.
+      - name: APK 빌드
         env:
           GLIM_KEYSTORE_PASSWORD: ${{ secrets.GLIM_KEYSTORE_PASSWORD }}
-        run: gradle :ask:assembleRelease --no-daemon
+        run: |
+          if [ -n "$GLIM_KEYSTORE" ]; then
+            gradle :ask:assembleRelease --no-daemon
+            echo "APK_DIR=ask/build/outputs/apk/release" >> "$GITHUB_ENV"
+            echo "SIGNED_WITH=릴리스 키" >> "$GITHUB_ENV"
+          else
+            gradle :ask:assembleDebug --no-daemon
+            echo "APK_DIR=ask/build/outputs/apk/debug" >> "$GITHUB_ENV"
+            echo "SIGNED_WITH=디버그 키" >> "$GITHUB_ENV"
+          fi
 
+      # 두 벌을 올립니다. 판 번호가 붙은 것과, 늘 같은 이름인 것.
+      # 같은 이름 덕에 이 주소가 항상 최신을 가리킵니다:
+      #   https://github.com/<저장소>/releases/latest/download/glim-ask.apk
       - name: 이름 붙이기
         run: |
           mkdir -p out
-          src=$(ls ask/build/outputs/apk/release/*.apk | head -1)
+          src=$(ls "$APK_DIR"/*.apk | head -1)
           cp "$src" "out/glim-ask-${GITHUB_REF_NAME#ask-v}.apk"
+          cp "$src" "out/glim-ask.apk"
           ls -l out
 
       - name: 릴리스 만들기
@@ -100,7 +115,15 @@ jobs:
           body: |
             보고 묻기 (Glim Ask) ${{ github.ref_name }}
 
-            휴대폰에서 Hi Rokid → 홈 → 도구상자 → 안경 앱 관리로 안경에 설치합니다.
-            처음 켜면 설정 QR을 묻습니다. tools/setup-qr.html 에서 만들어 보여 주세요.
+            **받기** — 휴대폰 브라우저에서 바로:
+            https://github.com/${{ github.repository }}/releases/latest/download/glim-ask.apk
 
-            이 빌드가 실제 로키드 글래스 2에서 확인됐는지는 README 의 진행 상황 표를 보세요.
+            **안경에 넣기** — Hi Rokid → 홈 → 도구상자 → 안경 앱 관리에서 받은 APK 를 고릅니다.
+
+            **처음 켜면** 설정 QR 을 묻습니다. `tools/setup-qr.html` 을 휴대폰이나 PC 에서 열어
+            모델 주소를 넣고 만든 QR 을 안경을 쓴 채 보세요.
+
+            서명: ${{ env.SIGNED_WITH }}.
+            디버그 키로 서명된 빌드는 나중에 릴리스 키로 바뀔 때 한 번 지우고 다시 설치해야 합니다.
+
+            실제 로키드 글래스 2 에서 확인했는지는 README 의 진행 상황 표를 보세요.

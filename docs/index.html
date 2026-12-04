@@ -44,6 +44,7 @@ a{color:inherit}
   <div class="wrap">
     <a class="brand" href="#top"><i aria-hidden="true"></i>Glim</a>
     <nav aria-label="페이지 안내">
+      <a href="#get">받기</a>
       <a href="#apps">앱 일곱 개</a>
       <a href="#device">안경 사양</a>
       <a href="#install">설치</a>
@@ -209,6 +210,48 @@ a{color:inherit}
       <p>브라우저 · 길 안내 · HUD 커넥터는 꼭 넣기로 한 세 개입니다. 나머지 네 개는 로키드 커뮤니티 앱 180여 개와 eung.pe.kr 라인업을 훑어 비어 있거나 약한 자리를 골랐습니다. “기존과 다른 점”에는 비교한 앱 이름을 그대로 적었습니다.</p>
     </div>
     <div class="grid" id="appgrid"></div>
+  </div>
+</section>
+
+<style>
+/* ---- 받기 ---- */
+.get{padding:56px 0;border-bottom:1px solid var(--line);background:var(--sunk)}
+.get .wrap{display:grid;grid-template-columns:1fr 240px;gap:44px;align-items:start}
+.get h2{font-size:clamp(22px,2.6vw,30px)}
+.get .lede2{color:var(--ink-2);margin-top:12px;max-width:54ch}
+.getrow{margin-top:24px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:9px;font:600 14px/1 var(--sans);text-decoration:none;
+  color:var(--accent-ink);background:var(--accent);border:1px solid var(--accent);border-radius:8px;padding:12px 16px}
+.btn:hover{filter:brightness(1.06)}
+.btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn.ghost{color:var(--ink);background:none;border-color:var(--line-2)}
+.btn.ghost:hover{border-color:var(--accent);color:var(--accent);filter:none}
+.getnote{margin-top:18px;font-size:13.5px;color:var(--ink-3);max-width:58ch}
+.qrbox{text-align:center}
+.apkqr{width:100%;max-width:200px;border:1px solid var(--line);border-radius:8px;padding:8px;background:#fff;display:block;margin:0 auto}
+.qrbox p{margin-top:11px;font:400 12.5px/1.55 var(--sans);color:var(--ink-3)}
+@media (max-width:820px){.get .wrap{grid-template-columns:1fr;gap:30px}.qrbox{justify-self:start}}
+</style>
+<section class="get" id="get" aria-labelledby="get-t">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">받기</p>
+      <h2 id="get-t">휴대폰으로 받아 안경에 넣습니다</h2>
+      <p class="lede2">먼저 나온 것은 <b>보고 묻기</b>입니다. 휴대폰 브라우저로 APK를 받은 다음, Hi Rokid의 안경 앱 관리에서 안경에 넣습니다. 개발용 케이블은 필요 없습니다.</p>
+      <div class="getrow">
+        <a class="btn" href="https://github.com/pengveloper/glim/releases/latest/download/glim-ask.apk">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><polyline points="7,11 12,16 17,11"/><path d="M4 20h16"/></svg>
+          보고 묻기 APK 받기
+        </a>
+        <a class="btn ghost" href="https://github.com/pengveloper/glim/releases">지난 판 보기</a>
+        <a class="btn ghost" href="https://github.com/pengveloper/glim">소스 보기</a>
+      </div>
+      <p class="getnote">설치한 뒤 처음 켜면 설정 QR을 묻습니다. 저장소의 <code>tools/setup-qr.html</code>을 휴대폰이나 PC에서 열어 모델 주소를 넣고, 나온 QR을 안경을 쓴 채 보세요. 지금 올라간 빌드는 디버그 키로 서명돼 있어, 나중에 릴리스 키로 바뀌면 한 번 지우고 다시 설치해야 합니다.</p>
+    </div>
+    <div class="qrbox">
+      <svg class="apkqr" viewBox="0 0 43 43" shape-rendering="crispEdges" role="img" aria-label="APK 내려받는 주소 QR"><rect width="43" height="43" fill="#fff"/><path d="M3 3h7v1h-7zM17 3h1v1h-1zM19 3h3v1h-3zM23 3h4v1h-4zM31 3h1v1h-1zM33 3h7v1h-7zM3 4h1v1h-1zM9 4h1v1h-1zM12 4h1v1h-1zM15 4h3v1h-3zM21 4h2v1h-2zM24 4h2v1h-2zM28 4h1v1h-1zM30 4h2v1h-2zM33 4h1v1h-1zM39 4h1v1h-1zM3 5h1v1h-1zM5 5h3v1h-3zM9 5h1v1h-1zM11 5h1v1h-1zM15 5h2v1h-2zM19 5h1v1h-1zM22 5h4v1h-4zM27 5h1v1h-1zM29 5h1v1h-1zM31 5h1v1h-1zM33 5h1v1h-1zM35 5h3v1h-3zM39 5h1v1h-1zM3 6h1v1h-1zM5 6h3v1h-3zM9 6h1v1h-1zM11 6h2v1h-2zM14 6h2v1h-2zM17 6h2v1h-2zM20 6h1v1h-1zM22 6h1v1h-1zM25 6h1v1h-1zM27 6h3v1h-3zM33 6h1v1h-1zM35 6h3v1h-3zM39 6h1v1h-1zM3 7h1v1h-1zM5 7h3v1h-3zM9 7h1v1h-1zM11 7h1v1h-1zM18 7h1v1h-1zM21 7h4v1h-4zM26 7h1v1h-1zM31 7h1v1h-1zM33 7h1v1h-1zM35 7h3v1h-3zM39 7h1v1h-1zM3 8h1v1h-1zM9 8h1v1h-1zM11 8h1v1h-1zM13 8h3v1h-3zM17 8h3v1h-3zM21 8h1v1h-1zM27 8h1v1h-1zM30 8h1v1h-1zM33 8h1v1h-1zM39 8h1v1h-1zM3 9h7v1h-7zM11 9h1v1h-1zM13 9h1v1h-1zM15 9h1v1h-1zM17 9h1v1h-1zM19 9h1v1h-1zM21 9h1v1h-1zM23 9h1v1h-1zM25 9h1v1h-1zM27 9h1v1h-1zM29 9h1v1h-1zM31 9h1v1h-1zM33 9h7v1h-7zM11 10h1v1h-1zM13 10h1v1h-1zM16 10h1v1h-1zM19 10h1v1h-1zM23 10h4v1h-4zM29 10h1v1h-1zM31 10h1v1h-1zM3 11h1v1h-1zM5 11h5v1h-5zM12 11h2v1h-2zM15 11h1v1h-1zM21 11h3v1h-3zM25 11h1v1h-1zM27 11h3v1h-3zM33 11h5v1h-5zM4 12h1v1h-1zM7 12h1v1h-1zM10 12h4v1h-4zM17 12h4v1h-4zM26 12h1v1h-1zM28 12h1v1h-1zM31 12h1v1h-1zM37 12h2v1h-2zM5 13h1v1h-1zM9 13h3v1h-3zM14 13h1v1h-1zM16 13h2v1h-2zM23 13h3v1h-3zM28 13h3v1h-3zM32 13h2v1h-2zM37 13h3v1h-3zM3 14h2v1h-2zM13 14h1v1h-1zM15 14h2v1h-2zM19 14h1v1h-1zM24 14h1v1h-1zM29 14h4v1h-4zM34 14h1v1h-1zM39 14h1v1h-1zM3 15h1v1h-1zM6 15h1v1h-1zM8 15h2v1h-2zM11 15h6v1h-6zM19 15h3v1h-3zM25 15h2v1h-2zM28 15h2v1h-2zM32 15h2v1h-2zM35 15h5v1h-5zM4 16h5v1h-5zM11 16h1v1h-1zM16 16h2v1h-2zM19 16h5v1h-5zM26 16h1v1h-1zM34 16h1v1h-1zM7 17h3v1h-3zM11 17h5v1h-5zM18 17h3v1h-3zM23 17h1v1h-1zM29 17h2v1h-2zM32 17h1v1h-1zM34 17h3v1h-3zM39 17h1v1h-1zM4 18h2v1h-2zM11 18h4v1h-4zM18 18h1v1h-1zM20 18h7v1h-7zM32 18h1v1h-1zM34 18h2v1h-2zM38 18h1v1h-1zM4 19h8v1h-8zM17 19h3v1h-3zM27 19h2v1h-2zM30 19h1v1h-1zM32 19h4v1h-4zM37 19h1v1h-1zM39 19h1v1h-1zM3 20h1v1h-1zM5 20h1v1h-1zM7 20h2v1h-2zM10 20h2v1h-2zM14 20h2v1h-2zM17 20h2v1h-2zM20 20h2v1h-2zM23 20h1v1h-1zM26 20h3v1h-3zM31 20h1v1h-1zM34 20h1v1h-1zM37 20h2v1h-2zM3 21h1v1h-1zM5 21h2v1h-2zM8 21h4v1h-4zM13 21h2v1h-2zM17 21h4v1h-4zM22 21h1v1h-1zM25 21h1v1h-1zM29 21h2v1h-2zM34 21h3v1h-3zM38 21h2v1h-2zM3 22h1v1h-1zM6 22h1v1h-1zM8 22h1v1h-1zM11 22h2v1h-2zM14 22h1v1h-1zM18 22h1v1h-1zM22 22h4v1h-4zM29 22h1v1h-1zM31 22h3v1h-3zM39 22h1v1h-1zM3 23h1v1h-1zM5 23h1v1h-1zM9 23h2v1h-2zM12 23h2v1h-2zM16 23h1v1h-1zM18 23h1v1h-1zM20 23h1v1h-1zM22 23h1v1h-1zM25 23h4v1h-4zM32 23h2v1h-2zM35 23h3v1h-3zM4 24h4v1h-4zM10 24h5v1h-5zM19 24h1v1h-1zM22 24h2v1h-2zM25 24h2v1h-2zM28 24h1v1h-1zM31 24h2v1h-2zM36 24h1v1h-1zM38 24h1v1h-1zM4 25h3v1h-3zM9 25h3v1h-3zM14 25h3v1h-3zM18 25h2v1h-2zM21 25h1v1h-1zM23 25h1v1h-1zM25 25h1v1h-1zM27 25h10v1h-10zM38 25h2v1h-2zM3 26h1v1h-1zM6 26h3v1h-3zM10 26h4v1h-4zM15 26h5v1h-5zM22 26h3v1h-3zM26 26h1v1h-1zM29 26h3v1h-3zM33 26h3v1h-3zM38 26h2v1h-2zM4 27h3v1h-3zM8 27h2v1h-2zM13 27h1v1h-1zM18 27h1v1h-1zM21 27h2v1h-2zM25 27h6v1h-6zM32 27h4v1h-4zM37 27h3v1h-3zM3 28h2v1h-2zM7 28h2v1h-2zM10 28h2v1h-2zM13 28h2v1h-2zM17 28h3v1h-3zM24 28h1v1h-1zM26 28h1v1h-1zM28 28h1v1h-1zM31 28h1v1h-1zM34 28h1v1h-1zM36 28h1v1h-1zM3 29h1v1h-1zM5 29h1v1h-1zM8 29h4v1h-4zM13 29h2v1h-2zM16 29h1v1h-1zM20 29h2v1h-2zM23 29h2v1h-2zM28 29h7v1h-7zM38 29h2v1h-2zM3 30h1v1h-1zM6 30h2v1h-2zM10 30h1v1h-1zM16 30h1v1h-1zM19 30h1v1h-1zM21 30h2v1h-2zM24 30h1v1h-1zM27 30h1v1h-1zM29 30h1v1h-1zM31 30h1v1h-1zM33 30h2v1h-2zM38 30h2v1h-2zM3 31h1v1h-1zM5 31h3v1h-3zM9 31h2v1h-2zM13 31h2v1h-2zM16 31h1v1h-1zM20 31h1v1h-1zM22 31h1v1h-1zM25 31h11v1h-11zM37 31h1v1h-1zM11 32h1v1h-1zM15 32h1v1h-1zM19 32h4v1h-4zM24 32h1v1h-1zM26 32h1v1h-1zM29 32h1v1h-1zM31 32h1v1h-1zM35 32h2v1h-2zM3 33h7v1h-7zM17 33h2v1h-2zM20 33h1v1h-1zM24 33h1v1h-1zM28 33h2v1h-2zM31 33h1v1h-1zM33 33h1v1h-1zM35 33h1v1h-1zM37 33h3v1h-3zM3 34h1v1h-1zM9 34h1v1h-1zM11 34h1v1h-1zM13 34h1v1h-1zM15 34h2v1h-2zM18 34h5v1h-5zM24 34h2v1h-2zM29 34h1v1h-1zM31 34h1v1h-1zM35 34h2v1h-2zM38 34h1v1h-1zM3 35h1v1h-1zM5 35h3v1h-3zM9 35h1v1h-1zM11 35h1v1h-1zM14 35h1v1h-1zM17 35h1v1h-1zM19 35h1v1h-1zM25 35h1v1h-1zM27 35h9v1h-9zM37 35h1v1h-1zM39 35h1v1h-1zM3 36h1v1h-1zM5 36h3v1h-3zM9 36h1v1h-1zM11 36h1v1h-1zM13 36h1v1h-1zM15 36h4v1h-4zM21 36h6v1h-6zM30 36h1v1h-1zM32 36h2v1h-2zM35 36h1v1h-1zM39 36h1v1h-1zM3 37h1v1h-1zM5 37h3v1h-3zM9 37h1v1h-1zM11 37h5v1h-5zM18 37h2v1h-2zM24 37h2v1h-2zM27 37h1v1h-1zM30 37h2v1h-2zM36 37h1v1h-1zM38 37h2v1h-2zM3 38h1v1h-1zM9 38h1v1h-1zM12 38h1v1h-1zM14 38h1v1h-1zM18 38h1v1h-1zM24 38h2v1h-2zM31 38h2v1h-2zM35 38h1v1h-1zM39 38h1v1h-1zM3 39h7v1h-7zM11 39h1v1h-1zM15 39h1v1h-1zM18 39h1v1h-1zM20 39h1v1h-1zM23 39h1v1h-1zM25 39h5v1h-5zM32 39h1v1h-1zM35 39h5v1h-5z" fill="#000"/></svg>
+      <p>휴대폰 카메라로 이 QR을 찍으면 받는 쪽으로 바로 갑니다.</p>
+    </div>
   </div>
 </section>
 
