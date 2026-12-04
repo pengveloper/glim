@@ -67,27 +67,31 @@ GLIM1 url=http://192.168.0.10:11434/v1 away=https://ask.example.com/v1
 으로 뜹니다. 밖 주소에는 클라우드 모델 주소를 그냥 넣어도 됩니다.
 
 집 PC 의 모델을 밖에서 쓰려면 포트를 여는 대신 터널을 씁니다. 공유기를 건드리지 않고,
-집 IP 가 바뀌어도 그대로입니다.
+집 IP 가 바뀌어도 그대로입니다. **Cloudflare 쪽은 이미 걸어 뒀습니다.**
 
-1. Cloudflare 대시보드 → Zero Trust → Networks → Tunnels → **Create a tunnel**
-   (Cloudflared). 이름은 아무거나, 예: `home-model`
-2. 나오는 설치 명령을 **집 PC 에서** 한 번 실행합니다. 윈도면 `.msi`, 맥·리눅스면
-   `cloudflared service install <토큰>` 한 줄입니다
-3. 같은 화면 **Public Hostname** 에 한 줄 넣습니다
+| | |
+|---|---|
+| 터널 | `glim-home` |
+| 주소 | `ask.oddunit.co.kr` → `http://localhost:11434` |
+| 잠금 | Access 앱 `Glim home model`, 정책 `Glasses service token only` (Service Auth) |
 
-   | 칸 | 값 |
-   |---|---|
-   | Subdomain | `ask` |
-   | Domain | 내 도메인 |
-   | Service | `HTTP` · `localhost:11434` (Ollama 기준) |
+남은 건 두 가지입니다.
 
-4. Zero Trust → Access → Applications 에서 그 주소를 **Self-hosted** 앱으로 두고,
-   정책에 **Service Auth** 를 넣습니다. Access → Service Auth 에서 서비스 토큰을
-   만들어 `cfid` · `cfsecret` 에 넣으세요. 이걸 빼면 주소를 아는 사람은 누구나
-   내 PC 의 모델을 쓸 수 있습니다
+**1. 집 PC 에서 연결기 켜기.** Cloudflare → Networking → Tunnels → `glim-home` →
+Overview 의 *Install cloudflared connector* 에 있는 `.msi` 를 받아 실행하고, 바로 아래
+`cloudflared service install <토큰>` 한 줄을 관리자 PowerShell 에서 돌립니다. 토큰은 그
+화면에서 복사하세요. 켜지면 Status 가 Inactive → Healthy 로 바뀝니다.
 
-그러고 나서 `tools/setup-qr.html` 에서 밖 주소와 토큰을 채워 QR 을 다시 만들어
-안경에 보여 주면 끝입니다.
+모델이 Ollama 가 아니면 포트를 바꿔야 합니다. LM Studio 는 1234, vLLM 은 8000 입니다.
+Routes 탭에서 Service URL 한 칸만 고치면 됩니다.
+
+**2. 서비스 토큰 만들기.** Cloudflare → Zero Trust → Access controls → Service auth 에서
+토큰을 하나 만듭니다. Client Secret 은 **그때 한 번만 보입니다.** 두 값을
+`tools/setup-qr.html` 의 `cfid` · `cfsecret` 칸에 넣고 QR 을 만들어 안경에 보여 주세요.
+
+정책이 Service Auth 라 토큰 없이는 아무도 들어오지 못합니다. 연결기를 켜도 주소만으로는
+열리지 않습니다.
+
 
 ### 받아 둔 문서도 읽습니다
 
