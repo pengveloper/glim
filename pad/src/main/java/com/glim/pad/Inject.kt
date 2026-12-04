@@ -134,7 +134,8 @@ class Inject : AccessibilityService() {
         val root = rootInActiveWindow ?: return
         val node = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
         if (node != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            if (node.performAction(AccessibilityNodeInfo.ACTION_IME_ENTER.id)) return
+            // 글 칸에서는 키보드의 확인과 같은 것을 보냅니다. 검색·주소 칸이 이걸로 움직입니다.
+            if (node.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)) return
         }
         (node ?: root).performAction(AccessibilityNodeInfo.ACTION_CLICK)
     }
