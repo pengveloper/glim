@@ -1,0 +1,155 @@
+package com.glim.ask
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
+import java.net.URL
+import java.net.UnknownHostException
+import java.util.concurrent.atomic.AtomicBoolean
+import javax.net.ssl.SSLException
+
+/**
+ * 사진 한 장과 질문을 모델에 보내고, 답을 오는 대로 돌려줍니다.
+ *
+ * OpenAI 꼴 `/v1/chat/completions` 하나만 씁니다. Ollama, LM Studio, vLLM, OpenAI,
+ * OpenRouter가 모두 이 모양을 받으므로 집 PC에 띄운 모델이든 클라우드든 주소만 바꾸면 됩니다.
+ * 사진은 설정에 적힌 그 주소 한 곳 말고는 어디에도 가지 않습니다.
+ */
+class Vision(private val conf: Setup.Conf) {
+
+    private val cancelled = AtomicBoolean(false)
+
+    fun cancel() = cancelled.set(true)
+
+    interface Watcher {
+        /** 글자가 붙을 때마다. [whole]은 지금까지 모인 답 전체입니다. */
+        fun piece(whole: String)
+        fun done(whole: String)
+        /** 렌즈에 그대로 띄울 한 줄. */
+        fun failed(reason: String)
+    }
+
+    /**
+     * @param jpeg 안경 카메라가 찍어 줄여 둔 JPEG
+     * @param question 말로 한 질문
+     * @param lang "ko" 또는 "en". 답하는 말을 맞춥니다.
+     */
+    fun ask(jpeg: ByteArray, question: String, lang: String, w: Watcher) {
+        var conn: HttpURLConnection? = null
+        try {
+            conn = (URL(conf.chatUrl()).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 8000
+                readTimeout = 45000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("Accept", "text/event-stream")
+                if (conf.key.isNotBlank()) setRequestProperty("Authorization", "Bearer ${conf.key}")
+            }
+
+            conn.outputStream.use { it.write(body(jpeg, question, lang).toString().toByteArray(Charsets.UTF_8)) }
+
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                val detail = conn.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                w.failed(httpReason(code, detail))
+                return
+            }
+
+            val sse = Sse()
+            BufferedReader(InputStreamReader(conn.inputStream, Charsets.UTF_8)).use { r ->
+                while (true) {
+                    if (cancelled.get()) return
+                    val line = r.readLine() ?: break
+                    val piece = sse.line(line)
+                    sse.error?.let { w.failed(Sse.tidy(it, 90)); return }
+                    if (piece.isNotEmpty()) w.piece(Sse.tidy(sse.text()))
+                    if (sse.done) break
+                }
+            }
+            if (cancelled.get()) return
+            w.done(Sse.tidy(sse.text()))
+        } catch (e: Exception) {
+            if (!cancelled.get()) w.failed(reasonOf(e))
+        } finally {
+            try { conn?.disconnect() } catch (_: Exception) {}
+        }
+    }
+
+    // ---- 보내는 글 ----
+
+    internal fun body(jpeg: ByteArray, question: String, lang: String): JSONObject {
+        // android.util.Base64 가 아니라 java.util 쪽을 씁니다. API 26부터 있고,
+        // 기기 없이 도는 단위 시험에서도 그대로 돌아갑니다.
+        val b64 = java.util.Base64.getEncoder().encodeToString(jpeg)
+        val content = JSONArray()
+            .put(JSONObject().put("type", "text").put("text", question))
+            .put(
+                JSONObject().put("type", "image_url").put(
+                    "image_url", JSONObject().put("url", "data:image/jpeg;base64,$b64")
+                )
+            )
+
+        val messages = JSONArray()
+            .put(JSONObject().put("role", "system").put("content", system(lang)))
+            .put(JSONObject().put("role", "user").put("content", content))
+
+        return JSONObject()
+            .put("model", conf.model)
+            .put("messages", messages)
+            .put("stream", true)
+            .put("max_tokens", 160)
+            .put("temperature", 0.2)
+    }
+
+    companion object {
+        /**
+         * 답은 렌즈 여섯 줄 안에 들어가야 하고, 안 보이는 걸 지어내면 안 됩니다.
+         * 사진에서 못 읽겠으면 못 읽겠다고 말하게 해 둡니다.
+         */
+        fun system(lang: String): String = if (lang == "en")
+            "You write short answers shown on a smart-glasses lens. The picture was just taken by the " +
+                "glasses camera. Say only what the picture shows, in English, at most 180 characters. " +
+                "If something is too small or blurry to read, say so plainly instead of guessing. " +
+                "No markdown, no lists, no emoji."
+        else
+            "너는 스마트 안경 렌즈에 뜨는 짧은 답을 쓴다. 사진은 안경 카메라가 방금 찍은 것이다. " +
+                "사진에서 보이는 것만, 한국어로 180자 이내로 답한다. 작거나 흐려서 읽을 수 없으면 " +
+                "지어내지 말고 읽을 수 없다고 말한다. 마크다운, 목록, 이모지는 쓰지 않는다."
+
+        fun defaultQuestion(lang: String): String =
+            if (lang == "en") "What is in front of me?" else "앞에 뭐가 보여?"
+
+        internal fun httpReason(code: Int, detail: String): String = when (code) {
+            401, 403 -> "키가 거절됐습니다. 설정 QR을 다시 읽어 주세요"
+            404 -> "주소에 그 끝점이 없습니다. 모델 서버 주소를 확인해 주세요"
+            413 -> "사진이 너무 큽니다"
+            429 -> "요청이 너무 잦습니다. 잠시 뒤 다시"
+            in 500..599 -> "모델 서버가 오류를 냈습니다 ($code)"
+            else -> {
+                val m = try { JSONObject(detail).optJSONObject("error")?.optString("message") } catch (e: Exception) { null }
+                if (!m.isNullOrBlank()) Sse.tidy(m, 80) else "모델 서버가 거절했습니다 ($code)"
+            }
+        }
+
+        internal fun reasonOf(e: Exception): String = when (e) {
+            is UnknownHostException -> "주소를 찾지 못했습니다. 안경이 Wi-Fi에 붙어 있는지 보세요"
+            is SocketTimeoutException -> "모델 서버가 답하지 않습니다"
+            is SSLException -> "보안 연결이 되지 않습니다"
+            else -> {
+                val m = e.message.orEmpty()
+                when {
+                    m.contains("ECONNREFUSED", true) || m.contains("refused", true) ->
+                        "모델 서버가 연결을 받지 않습니다. PC에서 켜져 있는지 보세요"
+                    m.contains("ENETUNREACH", true) || m.contains("Network is unreachable", true) ->
+                        "안경이 Wi-Fi에 붙어 있지 않습니다"
+                    m.isBlank() -> "보내지 못했습니다"
+                    else -> Sse.tidy(m, 70)
+                }
+            }
+        }
+    }
+}

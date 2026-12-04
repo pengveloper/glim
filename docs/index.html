@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glim 안경 앱 묶음</title>
+<meta name="description" content="로키드 글래스 2(RV301) 전용 안경 앱 일곱 개. 480 폭 초록 렌즈 화면을 그대로 조작해 보고, 기존 앱과 무엇이 다른지 확인합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&family=Nanum+Gothic+Coding:wght@400;700&display=swap">
+<style>
+/* 계기판 배치: 왼쪽에 설명과 조작, 오른쪽에 실물 비율 렌즈. 초록은 렌즈 안에서만 쓰고 페이지 강조색은 나트륨 황색. */
+:root{--bg:#f7f7f5;--surface:#fff;--sunk:#f0f1ed;--line:#e2e4df;--line-2:#cfd3cb;--ink:#161a18;--ink-2:#575e59;--ink-3:#82897f;--accent:#8a5a0c;--accent-soft:#f6ead2;--accent-ink:#fff;--lens:#6ef7a0;--lens-dim:#2f7a4c;--ok:#19633a;--warn:#8a5a10;--idle:#6b716c;
+--mono:"IBM Plex Mono","Nanum Gothic Coding",ui-monospace,monospace;--sans:"IBM Plex Sans KR",system-ui,-apple-system,"Segoe UI",sans-serif;--lensfont:"IBM Plex Mono","Nanum Gothic Coding",monospace;
+--r:10px;--maxw:1220px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0b0d0c;--surface:#131614;--sunk:#0e100f;--line:#262b28;--line-2:#3a413c;--ink:#eef2ef;--ink-2:#9ba49e;--ink-3:#767e78;--accent:#e8b057;--accent-soft:#2a2114;--accent-ink:#1a1509;--ok:#5fd68f;--warn:#e8b057;--idle:#7d857f}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0b0d0c;--surface:#131614;--sunk:#0e100f;--line:#262b28;--line-2:#3a413c;--ink:#eef2ef;--ink-2:#9ba49e;--ink-3:#767e78;--accent:#e8b057;--accent-soft:#2a2114;--accent-ink:#1a1509;--ok:#5fd68f;--warn:#e8b057;--idle:#7d857f}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.65 var(--sans);-webkit-font-smoothing:antialiased;text-underline-offset:3px}
+h1,h2,h3{text-wrap:balance;margin:0;font-weight:700;letter-spacing:-.022em;line-height:1.18}
+p{margin:0}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 20px}
+.eyebrow{font:600 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.site{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.site .wrap{display:flex;align-items:center;gap:18px;height:56px}
+.brand{display:flex;align-items:center;gap:9px;font:700 17px/1 var(--sans);letter-spacing:-.03em;text-decoration:none}
+.brand i{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 34% 34%,var(--lens),var(--lens-dim) 60%,#08150e);box-shadow:0 0 10px color-mix(in srgb,var(--lens) 45%,transparent);flex:none}
+.site nav{margin-left:auto;display:flex;align-items:center;gap:2px;flex-wrap:wrap}
+.site nav a{font:600 13px/1 var(--sans);color:var(--ink-2);text-decoration:none;padding:7px 10px;border-radius:7px}
+.site nav a:hover{color:var(--ink);background:var(--sunk)}
+@media (max-width:760px){.site nav a:nth-child(n+3){display:none}}
+</style>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="#top"><i aria-hidden="true"></i>Glim</a>
+    <nav aria-label="페이지 안내">
+      <a href="#apps">앱 일곱 개</a>
+      <a href="#device">안경 사양</a>
+      <a href="#install">설치</a>
+      <a href="#status">진행 상황</a>
+    </nav>
+  </div>
+</header>
+
+<style>
+/* ---- 렌즈 ---- */
+.lensbox{position:relative;width:100%;max-width:392px;margin-inline:auto}
+.lens{position:relative;aspect-ratio:480/640;background:#040605;border-radius:5px;overflow:hidden;container-type:inline-size;
+  box-shadow:0 0 0 1px var(--line-2),0 0 0 9px color-mix(in srgb,var(--bg) 62%,#000),0 0 0 10px var(--line),0 26px 56px -26px rgba(0,0,0,.65)}
+.lens::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;background:radial-gradient(132% 94% at 50% 44%,transparent 50%,rgba(0,0,0,.7));mix-blend-mode:multiply}
+.lens::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;opacity:.24;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.6) 0 1px,transparent 1px 3px)}
+.scr{position:absolute;inset:0;padding:5.4% 6.2%;display:flex;flex-direction:column;
+  font:400 clamp(11px,3.05cqw,15px)/1.5 var(--lensfont);color:var(--lens);
+  text-shadow:0 0 5px color-mix(in srgb,var(--lens) 52%,transparent),0 0 15px color-mix(in srgb,var(--lens) 20%,transparent)}
+.l-head{display:flex;justify-content:space-between;gap:8px;font-size:.84em;letter-spacing:.04em;color:color-mix(in srgb,var(--lens) 76%,#0a2015)}
+.l-head .hot{color:#fff0ad}
+.l-rule{display:block;height:1px;background:color-mix(in srgb,var(--lens) 40%,transparent);margin:.5em 0 .68em}
+.l-title{font-weight:700;font-size:1.13em;letter-spacing:-.01em}
+.l-body{margin-top:.68em;white-space:pre-wrap;word-break:break-word}
+.l-foot{font-size:.82em;color:color-mix(in srgb,var(--lens) 68%,#0a2015)}
+.l-rows{margin-top:.78em;display:grid;gap:.4em}
+.l-rows>div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dotted color-mix(in srgb,var(--lens) 24%,transparent);padding-bottom:.28em}
+.l-rows b{font-weight:700}
+.l-big{font-size:3em;font-weight:700;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-top:.26em}
+.l-big span{font-size:.36em;font-weight:400;letter-spacing:0}
+.l-bar{margin-top:.5em;font-size:.8em;letter-spacing:.055em;overflow:hidden;white-space:nowrap}
+.l-sub{font-size:.86em;color:color-mix(in srgb,var(--lens) 70%,#0a2015);margin-top:.32em}
+.l-mic{display:flex;align-items:flex-end;gap:3px;height:2em;margin-top:.85em}
+.l-mic i{flex:1;background:var(--lens);border-radius:1px;animation:mic 1.05s ease-in-out infinite;height:20%}
+@keyframes mic{0%,100%{height:18%}50%{height:100%}}
+.l-caret::after{content:"\2590";animation:blink 1.05s steps(1) infinite}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+.l-arrow{display:block;margin:.2em auto 0;width:48%}
+.l-arrow path,.l-arrow polyline{stroke:var(--lens);fill:none;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+@keyframes spin{0%,100%{transform:rotate(-25deg)}50%{transform:rotate(25deg)}}
+.l-shot{margin-top:.72em;border:1px solid color-mix(in srgb,var(--lens) 38%,transparent);border-radius:3px;overflow:hidden;background:#04140b}
+.l-shot svg{display:block;width:100%}
+.l-read{margin-top:.62em;font-size:1.24em;line-height:1.55;white-space:pre-wrap}
+.l-tr{color:color-mix(in srgb,var(--lens) 64%,#0a2015);font-size:1.1em}
+.l-links b{font-weight:700;border:1px solid color-mix(in srgb,var(--lens) 52%,transparent);border-radius:2px;padding:0 .24em;margin-right:.3em;font-size:.86em}
+.l-spacer{margin-top:.85em}
+.lenscap{margin:13px auto 0;max-width:392px;font:400 12px/1.6 var(--sans);color:var(--ink-3)}
+/* ---- 터치패드 ---- */
+.pad{margin:18px auto 0;max-width:392px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden}
+.pad-h{display:flex;align-items:center;gap:8px;padding:10px 13px;border-bottom:1px solid var(--line);font:600 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.pad-h em{margin-left:auto;font-style:normal;color:var(--ink-2)}
+.pad-g{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line)}
+.pad-g button{appearance:none;border:0;background:var(--surface);color:var(--ink);font:600 12px/1.3 var(--sans);padding:11px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;transition:background .13s}
+.pad-g button kbd{font:400 10px/1 var(--mono);color:var(--ink-3);background:none;border:0}
+.pad-g button:hover:not(:disabled){background:var(--accent-soft)}
+.pad-g button:disabled{color:var(--ink-3);opacity:.4;cursor:default}
+.pad-g button svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.hint{padding:11px 13px;border-top:1px solid var(--line);font:400 13px/1.55 var(--sans);color:var(--ink-2);background:var(--sunk);min-height:46px}
+.hint b{color:var(--ink);font-weight:600}
+</style>
+
+<main id="top">
+
+<style>
+.hero{border-bottom:1px solid var(--line);padding:46px 0 50px}
+.hero .wrap{display:grid;grid-template-columns:1fr 392px;gap:52px;align-items:start}
+.hero h1{font-size:clamp(29px,3.9vw,45px);margin-top:13px}
+.hero h1 b{color:var(--accent)}
+.lede{color:var(--ink-2);font-size:17px;margin-top:17px;max-width:56ch}
+.picker{display:flex;flex-wrap:wrap;gap:7px;margin-top:28px}
+.picker button{font:600 13px/1 var(--sans);color:var(--ink-2);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:9px 13px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:border-color .15s,color .15s}
+.picker button:hover{color:var(--ink);border-color:var(--line-2)}
+.picker button[aria-pressed="true"]{color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}
+.picker button[aria-pressed="true"] span{color:var(--accent-ink);opacity:.74}
+.picker button span{font:400 11px/1 var(--mono);color:var(--ink-3)}
+.detail{margin-top:30px;padding-top:28px;border-top:1px solid var(--line)}
+.detail h2{font-size:21px}
+.detail h2 em{font-style:normal;color:var(--ink-3);font-weight:400;font-size:14px;font-family:var(--mono);letter-spacing:.06em;margin-left:9px}
+.detail .why{margin-top:12px;color:var(--ink-2);font-size:15px;max-width:60ch}
+.cmp{margin-top:20px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden}
+.cmp>div{display:grid;grid-template-columns:116px 1fr;gap:16px;padding:13px 15px;font-size:14px;line-height:1.62}
+.cmp>div+div{border-top:1px solid var(--line)}
+.cmp dt{font:600 11px/1.5 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3)}
+.cmp dd{margin:0;color:var(--ink-2)}
+.steps-r{list-style:none;margin:20px 0 0;padding:0;counter-reset:s;display:grid;gap:2px}
+.steps-r li{counter-increment:s;display:grid;grid-template-columns:22px 1fr;gap:12px;font-size:14px;color:var(--ink-3);padding:5px 0;align-items:start}
+.steps-r li::before{content:counter(s);font:600 11px/20px var(--mono);text-align:center;width:20px;height:20px;border:1px solid var(--line-2);border-radius:50%}
+.steps-r li b{font-weight:600}
+.steps-r li[data-on="1"]{color:var(--ink)}
+.steps-r li[data-on="1"]::before{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+@media (max-width:1000px){.hero .wrap{grid-template-columns:1fr;gap:36px}.hero .rightcol{order:-1}}
+</style>
+<section class="hero" aria-labelledby="hero-t">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">로키드 글래스 2 · RV301 전용 · 1세대 호환 목표</p>
+      <h1 id="hero-t">안경 혼자서 쓸모 있는 앱 <b>일곱 개</b></h1>
+      <p class="lede">초록 한 색, 폭 480, 시야 25도. 이 화면에서 실제로 읽히고 손으로 조작되는 것만 만듭니다. 휴대폰 화면을 그대로 비추지 않고 렌즈용 화면을 따로 그립니다. 렌즈를 직접 만져 보세요.</p>
+
+      <div class="picker" id="picker" role="group" aria-label="앱 고르기"></div>
+
+      <div class="detail">
+        <h2 id="d-name">보고 묻기 <em id="d-en">Glim Ask</em></h2>
+        <p class="why" id="d-why">앞을 한 장 찍어 그 사진을 읽는 모델에게 묻고, 답을 렌즈에 띄웁니다.</p>
+        <dl class="cmp" id="d-cmp"></dl>
+        <ol class="steps-r" id="d-steps"></ol>
+      </div>
+    </div>
+
+    <div class="rightcol">
+      <div class="lensbox">
+        <div class="lens" id="lens" role="img" aria-label="렌즈 화면 미리보기">
+          <div class="scr" id="scr">
+            <div class="l-head"><span>◆ 보고 묻기</span><span class="num">21:41</span></div>
+            <i class="l-rule"></i>
+            <p class="l-title">무엇을 볼까요</p>
+            <p class="l-body">관자놀이를 한 번 탭하면 앞을 찍습니다.
+보낼지는 찍은 뒤에 고릅니다.</p>
+            <i class="l-rule l-spacer"></i>
+            <p class="l-foot">qwen2.5-vl · 집 PC · 대기</p>
+          </div>
+        </div>
+      </div>
+      <div class="pad">
+        <div class="pad-h">관자놀이 터치패드<em id="padname">보고 묻기</em></div>
+        <div class="pad-g" id="padg"></div>
+        <p class="hint" id="hint" aria-live="polite"></p>
+      </div>
+      <p class="lenscap">앱이 쓰는 화면은 폭 480입니다. 도파관으로 보이는 범위는 시야 25도라 세로 전체가 한눈에 들어오지 않아, 중요한 것을 위쪽에 둡니다. 검은 부분은 렌즈에서 투명합니다.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+/* ---- 앱 카탈로그 ---- */
+.apps{padding:56px 0;border-bottom:1px solid var(--line);background:var(--sunk)}
+.apps-h{max-width:68ch;margin-bottom:28px}
+.apps-h h2{font-size:clamp(22px,2.6vw,30px)}
+.apps-h p{color:var(--ink-2);margin-top:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.card{background:var(--surface);padding:21px;display:flex;flex-direction:column;gap:13px}
+.card-h{display:flex;align-items:flex-start;gap:12px}
+.card-h svg{width:25px;height:25px;flex:none;stroke:var(--accent);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;margin-top:3px}
+.card h3{font-size:18px}
+.card h3 em{display:block;font:400 11px/1.4 var(--mono);font-style:normal;letter-spacing:.08em;color:var(--ink-3);margin-top:4px;text-transform:uppercase}
+.chip{font:600 10px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;border:1px solid currentColor;border-radius:3px;padding:4px 6px;white-space:nowrap;margin-left:auto;flex:none}
+.chip.must{color:var(--accent)}
+.chip.plan{color:var(--idle)}
+.chip.build{color:var(--ok)}
+.card>p.w{font-size:14.5px;color:var(--ink-2)}
+.beats{margin:0;padding:13px 14px;background:var(--sunk);border-radius:8px;font-size:13.5px;line-height:1.62;color:var(--ink-2)}
+.beats b{display:block;font:600 10px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);margin-bottom:7px}
+.meta{margin-top:auto;display:flex;flex-wrap:wrap;gap:6px}
+.meta span{font:400 11.5px/1.35 var(--mono);color:var(--ink-3);border:1px solid var(--line);border-radius:3px;padding:5px 7px}
+.card .go{align-self:flex-start;font:600 13px/1 var(--sans);color:var(--ink);background:none;border:1px solid var(--line-2);border-radius:7px;padding:9px 13px;cursor:pointer}
+.card .go:hover{border-color:var(--accent);color:var(--accent)}
+</style>
+<section class="apps" id="apps" aria-labelledby="apps-t">
+  <div class="wrap">
+    <div class="apps-h">
+      <p class="eyebrow">앱 일곱 개</p>
+      <h2 id="apps-t">무엇을 만들고, 그게 기존 앱보다 나은 이유</h2>
+      <p>브라우저 · 길 안내 · HUD 커넥터는 꼭 넣기로 한 세 개입니다. 나머지 네 개는 로키드 커뮤니티 앱 180여 개와 eung.pe.kr 라인업을 훑어 비어 있거나 약한 자리를 골랐습니다. “기존과 다른 점”에는 비교한 앱 이름을 그대로 적었습니다.</p>
+    </div>
+    <div class="grid" id="appgrid"></div>
+  </div>
+</section>
+
+<style>
+/* ---- 안경 사양과 설계 규칙 ---- */
+.device{padding:56px 0;border-bottom:1px solid var(--line)}
+.device .wrap{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:start}
+.device h2{font-size:clamp(22px,2.6vw,30px)}
+.device .lede2{color:var(--ink-2);margin-top:12px;max-width:50ch}
+.spec{margin-top:24px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden;font-size:14px}
+.spec>div{display:grid;grid-template-columns:132px 1fr;gap:14px;padding:11px 15px}
+.spec>div+div{border-top:1px solid var(--line)}
+.spec dt{color:var(--ink-3);font-weight:600}
+.spec dd{margin:0;font-variant-numeric:tabular-nums}
+.spec dd small{color:var(--ink-3);font-variant-numeric:normal}
+.rules{list-style:none;margin:0;padding:0;display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.rules li{background:var(--surface);padding:17px 19px}
+.rules h3{font-size:15px;display:flex;align-items:center;gap:9px}
+.rules h3 i{width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
+.rules p{font-size:14px;color:var(--ink-2);margin-top:7px}
+@media (max-width:920px){.device .wrap{grid-template-columns:1fr;gap:34px}}
+</style>
+<section class="device" id="device" aria-labelledby="dev-t">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">안경 사양과 거기서 나온 설계 규칙</p>
+      <h2 id="dev-t">화면이 작은 게 아니라, 화면이 다릅니다</h2>
+      <p class="lede2">폭 480에 초록 한 색, 시야 25도. 휴대폰 화면을 축소해 넣으면 아무것도 읽히지 않습니다. 그래서 일곱 개 앱 모두 오른쪽 네 가지 규칙을 지킵니다.</p>
+      <dl class="spec">
+        <div><dt>화면</dt><dd>폭 480 · 초록 단색 Micro-LED 도파관<small> — 1,500 nit, 시야 25°. 세로 해상도는 자료마다 380·400·640으로 달라, 앱은 폭만 고정하고 세로는 맞춰 늘립니다</small></dd></div>
+        <div><dt>칩</dt><dd>Snapdragon AR1+ · BES2800BP</dd></div>
+        <div><dt>메모리</dt><dd>2 GB RAM · 32 GB 저장<small> — 모델을 안경 안에 올릴 때 이게 한계입니다</small></dd></div>
+        <div><dt>카메라</dt><dd>12 MP · 4K 30fps</dd></div>
+        <div><dt>소리</dt><dd>마이크 5개 · Dolby 스피커</dd></div>
+        <div><dt>무선</dt><dd>Wi-Fi 7 · Bluetooth 5.3</dd></div>
+        <div><dt>배터리</dt><dd>263 mAh<small> — 화면을 덜 켜는 쪽으로 설계한 이유</small></dd></div>
+        <div><dt>안경 안 OS</dt><dd>YodaOS-Sprite<small> — Android 12 / API 32 기반이라 앱은 APK 하나</small></dd></div>
+      </dl>
+    </div>
+    <ul class="rules">
+      <li>
+        <h3><i aria-hidden="true"></i>한 화면에 한 가지만</h3>
+        <p>렌즈에는 지금 결정에 필요한 것만 올립니다. 목록·탭·설정은 전부 휴대폰이나 PC 쪽으로 보냅니다. 글은 한 번에 여섯 줄을 넘기지 않습니다.</p>
+      </li>
+      <li>
+        <h3><i aria-hidden="true"></i>스크롤하지 않고 한 쪽씩 넘깁니다</h3>
+        <p>시야 25도에서 작은 글씨를 흘려 보내면 눈이 따라가지 못합니다. 글은 렌즈 폭에 맞춰 미리 나눠 두고 쓸기로 쪽을 넘깁니다. 기존 안경 브라우저가 가장 불편한 지점입니다.</p>
+      </li>
+      <li>
+        <h3><i aria-hidden="true"></i>바뀐 글자만 다시 그립니다</h3>
+        <p>같은 모양의 화면은 그 자리에서 글자만 고칩니다. 줄어드는 거리나 타이머가 깜빡이지 않고, 263 mAh를 덜 씁니다.</p>
+      </li>
+      <li>
+        <h3><i aria-hidden="true"></i>검은색은 비워 둡니다</h3>
+        <p>도파관에서 검은색은 투명입니다. 배경을 채우지 않아 앞이 가려지지 않고, 켜는 화소가 줄어 더 오래 갑니다. 테두리 상자도 꼭 필요할 때만 씁니다.</p>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<style>
+/* ---- 설치와 권한 ---- */
+.install{padding:56px 0;border-bottom:1px solid var(--line);background:var(--sunk)}
+.install .wrap{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:start}
+.install h2{font-size:clamp(22px,2.6vw,30px)}
+.install .lede2{color:var(--ink-2);margin-top:12px;max-width:52ch}
+.path{margin-top:22px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface)}
+.path>div{padding:17px 19px}
+.path>div+div{border-top:1px solid var(--line)}
+.path h3{font-size:15px;display:flex;align-items:center;gap:10px}
+.path h3 b{font:600 10px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;border:1px solid currentColor;border-radius:3px;padding:4px 6px;flex:none}
+.path h3 b.a{color:var(--ok)}
+.path h3 b.b{color:var(--ink-3)}
+.path ol{margin:12px 0 0;padding-left:21px;font-size:14px;color:var(--ink-2);line-height:1.8}
+.path ol b{color:var(--ink);font-weight:600}
+.path code{font:400 13px/1.5 var(--mono);background:var(--sunk);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+.cmdline{margin-top:12px;padding:12px 14px;background:var(--sunk);border:1px solid var(--line);border-radius:8px;overflow-x:auto}
+.cmdline code{background:none;border:0;padding:0;white-space:pre;color:var(--ink)}
+.warnbox{margin-top:22px;padding:15px 17px;border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:0 var(--r) var(--r) 0;background:var(--surface);font-size:14px;color:var(--ink-2)}
+.warnbox b{color:var(--ink)}
+@media (max-width:920px){.install .wrap{grid-template-columns:1fr;gap:34px}}
+</style>
+<section class="install" id="install" aria-labelledby="ins-t">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">설치</p>
+      <h2 id="ins-t">케이블 없이 휴대폰에서 안경으로</h2>
+      <p class="lede2">안경 안이 Android라서 앱은 APK 하나입니다. Hi Rokid 앱에 안경 앱 관리 메뉴가 있어 개발용 케이블이 없어도 휴대폰에서 바로 넣을 수 있습니다.</p>
+      <div class="path">
+        <div>
+          <h3><b class="a">권장</b>Hi Rokid 도구상자</h3>
+          <ol>
+            <li>휴대폰에서 <b>Hi Rokid</b>를 열고 안경을 연결합니다. 안경이 연결됐다고 떠야 합니다.</li>
+            <li><b>홈 → 도구상자 → 안경 앱 관리</b>로 들어갑니다.</li>
+            <li>받아 둔 <code>glim-*.apk</code>를 고르고 안경에 설치합니다.</li>
+            <li>안경에서 앱 목록을 열어 실행합니다. 처음 한 번 카메라·마이크 권한을 묻습니다.</li>
+          </ol>
+        </div>
+        <div>
+          <h3><b class="b">대안</b>5핀 개발용 케이블과 ADB</h3>
+          <ol>
+            <li>Hi Rokid → 설정 → 개발자에서 <b>ADB 디버깅</b>을 켭니다.</li>
+            <li>5핀 개발용 케이블로 PC에 연결합니다. 기본 3핀 충전 케이블은 데이터가 가지 않습니다.</li>
+          </ol>
+          <div class="cmdline"><code>adb devices -l
+adb install -r glim-ask-0.1.0.apk</code></div>
+        </div>
+      </div>
+      <p class="warnbox"><b>서명은 한 키로 고정합니다.</b> 처음 설치부터 같은 키로 서명한 릴리스를 쓰면 다음 버전이 설정을 지우지 않고 그 위에 덮입니다. 시험 빌드는 키가 달라 섞이지 않으니 둘 중 하나만 두세요.</p>
+    </div>
+    <div>
+      <p class="eyebrow">권한과 데이터</p>
+      <h2>어디로 나가는지 적어 둡니다</h2>
+      <p class="lede2">안경 카메라와 마이크를 쓰는 앱이라 이 부분을 흐리게 두지 않습니다. 각 앱이 무엇을 요청하고 무엇을 밖으로 보내는지, 앱 안 첫 화면과 아래 표에 같은 말로 적습니다.</p>
+      <dl class="spec">
+        <div><dt>카메라</dt><dd>보고 묻기 · 확대·읽기<small> — 누를 때 한 장만. 영상으로 기록하지 않습니다</small></dd></div>
+        <div><dt>마이크</dt><dd>보고 묻기 · 라이브 통역 · 브라우저 · 길 안내<small> — 말하는 동안만</small></dd></div>
+        <div><dt>나가는 주소</dt><dd>앱에 직접 넣은 주소 한 곳<small> — 집 PC의 모델 서버든 클라우드든 고릅니다. 주소는 앱 안에서 보여 줍니다</small></dd></div>
+        <div><dt>저장</dt><dd>안경 안<small> — 읽기 대기열·대본·규칙. 끌 때 지우기가 있습니다</small></dd></div>
+        <div><dt>기본값</dt><dd>아무 데도 안 보냄<small> — 주소를 넣기 전에는 안경 안에서만 돕니다</small></dd></div>
+        <div><dt>사진·녹음 보관</dt><dd>안 함<small> — 보낸 뒤 지웁니다. 남기려면 직접 저장을 눌러야 합니다</small></dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<style>
+/* ---- 진행 상황 ---- */
+.status{padding:56px 0;border-bottom:1px solid var(--line)}
+.status h2{font-size:clamp(22px,2.6vw,30px)}
+.status>.wrap>p.lede2{color:var(--ink-2);margin-top:12px;max-width:62ch}
+.tbl{margin-top:26px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface)}
+.tbl-s{overflow-x:auto}
+.tbl table{border-collapse:collapse;width:100%;min-width:600px;font-size:14px}
+.tbl th,.tbl td{text-align:left;padding:12px 15px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{font:600 10.5px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);background:var(--sunk);white-space:nowrap}
+.tbl tbody tr:last-child td{border-bottom:0}
+.tbl td b{font-weight:600}
+.tbl td small{display:block;color:var(--ink-3);margin-top:3px}
+.tcap{text-align:left;padding:13px 15px;border-bottom:1px solid var(--line)}
+.dot{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.dot i{width:7px;height:7px;border-radius:50%;flex:none;background:var(--idle);opacity:.5}
+.dot.ok i{background:var(--ok);opacity:1}
+.dot.go i{background:var(--accent);opacity:1}
+</style>
+<section class="status" id="status" aria-labelledby="st-t">
+  <div class="wrap">
+    <p class="eyebrow">진행 상황</p>
+    <h2 id="st-t">지금 어디까지 왔는지</h2>
+    <p class="lede2">안경에서 돌려 본 것과 아직 못 해 본 것을 구분해 적습니다. 실기 확인은 날짜를 함께 남기고, 확인하지 못한 줄은 확인하지 못했다고 씁니다. <b>지금은 어느 앱도 실제 안경에서 돌려 보지 않았습니다.</b></p>
+    <div class="tbl"><div class="tbl-s">
+      <table>
+        <caption class="eyebrow tcap">앱별 상태 · 2026-12-04 기준</caption>
+        <thead><tr><th>앱</th><th>설계</th><th>안경 앱</th><th>휴대폰 쪽</th><th>실제 안경에서</th></tr></thead>
+        <tbody id="sttbody"></tbody>
+      </table>
+    </div></div>
+    <div class="tbl"><div class="tbl-s">
+      <table>
+        <caption class="eyebrow tcap">만드는 환경</caption>
+        <thead><tr><th>항목</th><th>상태</th></tr></thead>
+        <tbody>
+          <tr><td><b>안경</b></td><td>로키드 글래스 2 · RV301 중국 내수판 · 2026-12-04 도착<small>휴대폰은 갤럭시 폴드8 울트라, Hi Rokid 설치됨</small></td></tr>
+          <tr><td><b>설치 경로</b></td><td>Hi Rokid 도구상자 → 안경 앱 관리로 확인<small>5핀 개발용 케이블은 없음</small></td></tr>
+          <tr><td><b>APK 빌드</b></td><td>아직 안 함<small>Android SDK가 올라간 CI에서 빌드하고, 릴리스마다 APK를 내려받게 할 계획</small></td></tr>
+          <tr><td><b>1세대 RV101 호환</b></td><td>확인 못 함<small>화면 폭과 Android 버전이 같아 호환을 목표로 하지만 기기가 없어 미확인</small></td></tr>
+          <tr><td><b>이름</b></td><td>Glim은 작업용<small>상표를 확인한 뒤 바꿀 수 있음</small></td></tr>
+        </tbody>
+      </table>
+    </div></div>
+  </div>
+</section>
+
+<style>
+.foot{padding:32px 0 46px;font-size:13.5px;color:var(--ink-3)}
+.foot .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:center}
+.foot .sp{margin-left:auto}
+</style>
+<footer class="foot">
+  <div class="wrap">
+    <p>이 페이지의 렌즈 화면은 설계안을 같은 폭·같은 글꼴 격자로 옮겨 그린 것입니다. 실제 기기 화면이 아닙니다.</p>
+    <p class="sp">로키드 글래스 2 · RV301 · 2026-12-04</p>
+  </div>
+</footer>
+
+</main>
+
+<script>
+"use strict";
+(function(){
+var ICON={
+ ask:'<path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.4"/>',
+ read:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.2 15.2 21 21M8 9h5M8 12h3.5"/>',
+ web:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 2.4 14.2 0 17-2.4-2.8-2.4-14.7 0-17z"/>',
+ route:'<path d="M12 21s6.5-7 6.5-11.5A6.5 6.5 0 0 0 5.5 9.5C5.5 14 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/>',
+ bridge:'<rect x="6" y="2.5" width="12" height="19" rx="2.4"/><path d="M10.5 18.5h3"/><path d="M19.5 7.5h2.4M19.5 11h2.4M19.5 14.5h2.4"/>',
+ cue:'<rect x="3.5" y="4" width="17" height="13" rx="2"/><path d="M7 8h10M7 11h10M7 14h6M9 20h6"/>',
+ talk:'<path d="M3 5h10v7H7l-4 3z"/><path d="M11 10h10v7h-5l-4 3v-3"/>'
+};
+/* 찍은 사진은 렌즈에서 초록 한 색으로 보이므로 선 그림으로 옮겨 그립니다. */
+var SHOT_DESK='<svg viewBox="0 0 200 100" aria-hidden="true"><g fill="none" stroke="#6ef7a0" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M0 76h200"/><path d="M46 76V38c0-5 3-8 8-8h10c5 0 8 3 8 8v38z"/><path d="M52 30v-6h14v6M54 24v-5h10v5"/><path d="M50 50h26M50 58h26"/><path d="M104 76V54h20v22z"/><path d="M124 60c6 0 6 8 0 8"/><path d="M150 76V46h34v30zM150 54h34"/><path d="M8 76V64h26v12zM8 70h26"/></g></svg>';
+var SHOT_LABEL='<svg viewBox="0 0 200 96" aria-hidden="true"><g fill="none" stroke="#6ef7a0" stroke-width="1.5" stroke-linecap="round"><rect x="14" y="7" width="172" height="82" rx="4"/><path d="M30 24h86M30 36h120M30 48h112M30 60h128M30 72h74"/></g></svg>';
+
+var APPS=[
+{
+ id:"ask",name:"보고 묻기",en:"Glim Ask",icon:ICON.ask,tag:"추천",chip:"build",
+ why:"앞을 한 장 찍어 그 사진을 읽는 모델에게 묻고, 답을 렌즈에 띄웁니다. 한 번 묻고 끝이 아니라 같은 사진을 두고 이어서 물을 수 있고, 모델 주소를 직접 넣기 때문에 집 PC에 띄운 모델이든 클라우드든 고를 수 있습니다.",
+ beats:"eung.pe.kr의 Persona는 관상·손금만 보고 EK Find Price는 가격만 찾습니다. 커뮤니티의 Gemini·OpenAI 연동 앱들은 클라우드 한 곳에 묶여 있고 질문이 한 번으로 끝납니다. 여기서는 사진을 보낼지 렌즈에서 먼저 확인하고, 답이 오는 동안 글자가 차오르고, 같은 사진으로 이어 묻습니다.",
+ compat:"글래스 2 · 1세대 호환 목표",input:"탭 · 음성",needs:"카메라 · 마이크 · 모델 주소",
+ steps:["관자놀이를 <b>탭</b>해 앞을 한 장 찍습니다","찍은 그림을 렌즈에서 확인하고 보낼지 고릅니다","<b>말로</b> 묻습니다. 비워 두면 “앞에 뭐가 보여?”로 갑니다","답이 오는 동안 글자가 차오릅니다","같은 사진으로 <b>이어 묻기</b>를 계속합니다"],
+ start:"idle",
+ S:{
+  idle:{step:0,head:"보고 묻기",title:"무엇을 볼까요",body:"관자놀이를 한 번 탭하면 앞을 찍습니다.\n보낼지는 찍은 뒤에 고릅니다.",foot:"qwen2.5-vl · 집 PC · 대기",
+    acts:{tap:{to:"shot",say:"앞을 한 장 찍었습니다."}},hint:"<b>탭</b>으로 찍습니다. 지금은 아무것도 밖으로 나가지 않습니다."},
+  shot:{step:1,head:"보고 묻기",title:"이 그림을 보낼까요",shot:SHOT_DESK,sub:"탭: 묻기 · 뒤로 쓸기: 다시 찍기",foot:"1024 × 532로 줄임 · 41 KB",
+    acts:{tap:{to:"listen",say:"질문을 듣습니다."},swipeB:{to:"idle",say:"사진을 버렸습니다."}},hint:"보내기 전에 렌즈에서 먼저 봅니다. <b>뒤로 쓸면</b> 사진은 그 자리에서 버려집니다."},
+  listen:{step:2,head:"보고 묻기",hot:1,title:"듣고 있습니다",mic:1,body:"책상 위에 있는 게 뭔지 알려 줘",caret:1,foot:"한국어 · 안경 마이크 5개",
+    acts:{tap:{to:"stream",say:"모델에 보냈습니다."}},hint:"말이 끝나면 저절로 보냅니다. <b>탭</b>으로 바로 보낼 수도 있습니다."},
+  stream:{step:3,head:"보고 묻기",title:"책상 위에 있는 게 뭔지",body:"텀블러 하나와 머그컵, 그 오른쪽에 노트북이 열려",caret:1,foot:"qwen2.5-vl · 첫 글자 1.2초 · 받는 중",
+    acts:{tap:{to:"done",say:"답이 다 왔습니다."}},hint:"답은 오는 대로 한 줄씩 채웁니다. 다 올 때까지 빈 화면을 보여 주지 않습니다."},
+  done:{step:4,head:"보고 묻기",title:"책상 위에 있는 게 뭔지",body:"텀블러 하나와 머그컵, 그 오른쪽에 노트북이 열려 있습니다. 왼쪽 끝에 작은 상자도 보입니다.",foot:"qwen2.5-vl · 2.4초 · 탭: 이어 묻기",
+    acts:{tap:{to:"listen2",say:"같은 사진으로 이어 묻습니다."},swipeB:{to:"idle",say:"처음으로 돌아갑니다."}},hint:"<b>탭</b>하면 같은 사진을 두고 이어 묻습니다. 다시 찍지 않습니다."},
+  listen2:{step:4,head:"보고 묻기",hot:1,title:"이어 묻기",mic:1,body:"텀블러 상표도 보여?",caret:1,foot:"같은 사진 · 두 번째 질문",
+    acts:{tap:{to:"done2",say:"답이 왔습니다."}},hint:"사진은 그대로 두고 질문만 다시 보냅니다. 찍는 시간이 들지 않습니다."},
+  done2:{step:4,head:"보고 묻기",title:"텀블러 상표도 보여?",body:"글씨가 작아 상표는 읽기 어렵습니다. 확대·읽기로 그 부분만 다시 찍으면 읽힐 수 있습니다.",foot:"qwen2.5-vl · 1.9초 · 두 번째 답",
+    acts:{swipeB:{to:"idle",say:"처음으로 돌아갑니다."}},hint:"못 읽겠으면 못 읽겠다고 하고 다른 앱을 권합니다. 모르는 걸 지어내지 않게 합니다."}
+ }
+},
+{
+ id:"read",name:"확대·읽기",en:"Glim Read",icon:ICON.read,tag:"추천",chip:"plan",
+ why:"작은 글씨를 4K로 찍고 글자를 알아본 뒤, 렌즈 폭에 맞춰 글을 다시 흘려 줍니다. 그냥 확대하면 글자가 화면 밖으로 나가 읽을 수 없는데, 다시 흘리면 한 줄씩 끝까지 읽힙니다.",
+ beats:"eung.pe.kr의 EK Zoom은 디지털 확대라 글이 화면 밖으로 밀려 나가고, EK Trans는 이미 글로 된 것만 옮깁니다. Rokid Page Reader는 OCR 뒤 중국어로만 옮깁니다. 여기서는 다시 흘리기가 핵심이고, 번역은 원문을 지우지 않고 아래에 겹칩니다.",
+ compat:"글래스 2 · 1세대 호환 목표",input:"탭 · 두 번 탭 · 길게 · 쓸기",needs:"카메라 · (번역 쓸 때) 모델 주소",
+ steps:["읽을 것을 보고 <b>탭</b>합니다","글자를 알아내 렌즈 폭으로 다시 흘립니다","<b>쓸기</b>로 한 쪽씩 넘깁니다","<b>두 번 탭</b>하면 번역을 아래에 겹칩니다","<b>길게</b> 누르면 소리로 읽어 줍니다"],
+ start:"idle",
+ S:{
+  idle:{step:0,head:"확대·읽기",title:"읽을 것을 보세요",body:"약 설명서, 메뉴판, 작은 안내문.\n탭하면 찍어서 글자를 키웁니다.",foot:"대기 · 안경 안에서 처리",
+    acts:{tap:{to:"ocr",say:"찍어서 글자를 찾습니다."}},hint:"작은 글씨 쪽을 보고 <b>탭</b>하세요."},
+  ocr:{step:1,head:"확대·읽기",title:"글자를 찾는 중",shot:SHOT_LABEL,bar:.62,foot:"4032 × 3024 · 글줄 6개 찾음",
+    acts:{tap:{to:"p1",say:"다 찾았습니다."}},hint:"찍은 사진에서 글줄을 먼저 찾고, 그 줄만 다시 흘립니다. 사진을 그대로 키우지 않습니다."},
+  p1:{step:2,head:"확대·읽기",title:"1 / 4 쪽",read:"하루 두 번, 아침과\n저녁 식사 직후에\n한 알씩 드십니다.",foot:"쓸기: 다음 쪽 · 두 번 탭: 번역",
+    acts:{swipeF:{to:"p2",say:"다음 쪽입니다."},dtap:{to:"tr",say:"번역을 겹쳤습니다."},hold:{to:"tts",say:"소리로 읽습니다."}},hint:"글자를 키우는 게 아니라 렌즈 폭으로 글을 다시 나눕니다. 한 쪽에 세 줄."},
+  p2:{step:2,head:"확대·읽기",title:"2 / 4 쪽",read:"식사를 건너뛴 날은\n그 회차를 건너뛰고\n다음 때에 맞춥니다.",foot:"쓸기: 다음 쪽 · 뒤로 쓸기: 앞 쪽",
+    acts:{swipeF:{to:"p3",say:"다음 쪽입니다."},swipeB:{to:"p1",say:"앞 쪽입니다."},dtap:{to:"tr",say:"번역을 겹쳤습니다."}},hint:"<b>뒤로 쓸기</b>로 앞 쪽으로 돌아갑니다. 쪽은 미리 다 나눠 둡니다."},
+  p3:{step:2,head:"확대·읽기",title:"3 / 4 쪽",read:"두 알을 한꺼번에\n드시지 마십시오.",foot:"쓸기: 다음 쪽 · 뒤로 쓸기: 앞 쪽",
+    acts:{swipeB:{to:"p2",say:"앞 쪽입니다."},dtap:{to:"tr",say:"번역을 겹쳤습니다."}},hint:"짧은 쪽은 짧게 둡니다. 억지로 채워 넣지 않습니다."},
+  tr:{step:3,head:"확대·읽기",title:"1 / 4 쪽 · 영어",read:"하루 두 번, 아침과\n저녁 식사 직후에\n한 알씩 드십니다.",tr:"Take one tablet twice\na day, right after\nbreakfast and dinner.",foot:"원문 위 · 번역 아래 · 두 번 탭: 끄기",
+    acts:{dtap:{to:"p1",say:"번역을 껐습니다."},swipeF:{to:"p2",say:"다음 쪽입니다."}},hint:"원문을 지우지 않고 아래에 겹칩니다. 틀렸는지 바로 견줄 수 있습니다."},
+  tts:{step:4,head:"확대·읽기",hot:1,title:"소리로 읽는 중",read:"하루 두 번, 아침과\n저녁 식사 직후에\n한 알씩 드십니다.",bar:.34,foot:"안경 스피커 · 길게: 멈춤",
+    acts:{hold:{to:"p1",say:"멈췄습니다."}},hint:"손이 바쁠 때는 읽어 주는 쪽이 낫습니다. 읽는 줄이 같이 밝아집니다."}
+ }
+},
+{
+ id:"web",name:"브라우저",en:"Glim Web",icon:ICON.web,tag:"필수",chip:"must",
+ why:"읽기 모드를 기본으로 두는 브라우저입니다. 페이지에서 본문만 걷어내 480 폭으로 다시 흘리고 한 쪽씩 쓸기로 넘깁니다. 포인터가 없는 기기라 링크에는 번호를 붙여 번호로 따라갑니다.",
+ beats:"Dew Browser · rokid-browser · Pocket Web은 일반 웹 화면을 안경에 그대로 띄우고 스크롤하게 합니다. 시야 25도에서 그게 가장 불편합니다. 여기서는 스크롤을 없애고 쪽으로 넘기며, 링크를 번호로 고르고, 읽을 것은 대기열에 담아 Wi-Fi 없이도 읽습니다.",
+ compat:"글래스 2 · 1세대 호환 목표",input:"탭 · 두 번 탭 · 길게 · 쓸기 · 음성",needs:"Wi-Fi · (요약 쓸 때) 모델 주소",
+ steps:["<b>말로</b> 주소나 검색어를 넣습니다","본문만 걷어내 480 폭으로 다시 흘립니다","<b>쓸기</b>로 쪽을 넘깁니다","<b>두 번 탭</b>하면 링크에 번호가 붙습니다","<b>길게</b> 누르면 이 글을 요약해 줍니다"],
+ start:"idle",
+ S:{
+  idle:{step:0,head:"브라우저",title:"어디로 갈까요",body:"말로 주소나 검색어를 넣습니다.\n읽기 대기열에 3개가 담겨 있습니다.",foot:"Wi-Fi 집 · 읽기 모드 기본",
+    acts:{tap:{to:"voice",say:"주소를 듣습니다."},swipeF:{to:"queue",say:"읽기 대기열입니다."}},hint:"<b>탭</b>으로 말하고, <b>앞으로 쓸기</b>로 담아 둔 글을 엽니다."},
+  voice:{step:0,head:"브라우저",hot:1,title:"듣고 있습니다",mic:1,body:"로키드 글래스 개발 문서",caret:1,foot:"검색 · 한국어",
+    acts:{tap:{to:"p1",say:"읽기 모드로 열었습니다."}},hint:"작은 화면에 글자를 치는 건 괴롭습니다. 주소는 말로 넣습니다."},
+  p1:{step:1,head:"x-docs.rokid.com",title:"안경 앱 만들기",read:"안경은 Android 12를\n기반으로 돌고, 앱은\nAPK 하나로 넣습니다.",foot:"1 / 12 쪽 · 쓸기: 다음",
+    acts:{swipeF:{to:"p2",say:"다음 쪽입니다."},dtap:{to:"links",say:"링크에 번호를 붙였습니다."},hold:{to:"sum",say:"요약했습니다."}},hint:"광고·메뉴·바닥글을 걷어낸 본문만 옮깁니다. 글줄 길이를 렌즈 폭에 맞춥니다."},
+  p2:{step:1,head:"x-docs.rokid.com",title:"안경 앱 만들기",read:"화면은 폭 480이고\n검은색은 투명하게\n보입니다.",foot:"2 / 12 쪽 · 뒤로 쓸기: 앞 쪽",
+    acts:{swipeF:{to:"p3",say:"다음 쪽입니다."},swipeB:{to:"p1",say:"앞 쪽입니다."},dtap:{to:"links",say:"링크에 번호를 붙였습니다."}},hint:"쪽은 미리 다 나눠 두니 넘기는 데 기다림이 없습니다."},
+  p3:{step:1,head:"x-docs.rokid.com",title:"안경 앱 만들기",read:"입력은 관자놀이\n터치패드와 음성,\n그리고 반지입니다.",foot:"3 / 12 쪽 · 길게: 요약",
+    acts:{swipeB:{to:"p2",say:"앞 쪽입니다."},dtap:{to:"links",say:"링크에 번호를 붙였습니다."},hold:{to:"sum",say:"요약했습니다."}},hint:"열두 쪽을 다 넘기기 전에 <b>길게</b> 눌러 요약만 볼 수도 있습니다."},
+  links:{step:3,head:"x-docs.rokid.com",title:"이 쪽의 링크",links:[["1","터치패드 이벤트 받기"],["2","카메라 한 장 찍기"],["3","CustomView 열기"],["4","앱 서명과 설치"]],foot:"번호를 말하거나 쓸기로 고릅니다",
+    acts:{tap:{to:"p1",say:"링크를 닫았습니다."},swipeF:{to:"p1",say:"1번으로 갑니다."}},hint:"커서를 옮기는 건 느립니다. 번호를 <b>말하는</b> 쪽이 빠릅니다."},
+  sum:{step:4,head:"브라우저 · 요약",title:"열두 쪽을 세 줄로",body:"안경 앱은 APK 하나입니다. 화면은 폭 480에 초록 한 색이고 검은색은 투명합니다. 입력은 터치패드·음성·반지 세 가지입니다.",foot:"내가 넣은 모델 주소 · 3.1초",
+    acts:{tap:{to:"p1",say:"본문으로 돌아갑니다."},swipeF:{to:"queue",say:"대기열에 담았습니다."}},hint:"요약을 쓰려면 모델 주소를 직접 넣어야 합니다. 기본값으로는 아무 데도 안 보냅니다."},
+  queue:{step:0,head:"읽기 대기열",title:"담아 둔 글 3개",rows:[["안경 앱 만들기","12쪽"],["CXR-L 바뀐 점","4쪽"],["도파관 화면 설계","9쪽"]],foot:"Wi-Fi 없이도 읽힙니다",
+    acts:{tap:{to:"p1",say:"첫 글을 엽니다."},swipeB:{to:"idle",say:"처음으로 돌아갑니다."}},hint:"지하철이나 바깥에서도 읽히게 본문만 미리 받아 둡니다."}
+ }
+},
+{
+ id:"route",name:"길 안내",en:"Glim Route",icon:ICON.route,tag:"필수",chip:"must",
+ why:"휴대폰 내비 화면을 그대로 비추지 않고 렌즈용 카드를 따로 그립니다. 다음 회전 하나만 크게 띄우고, 안경 센서로 화살표를 실제 방향에 고정해 고개를 돌리면 화살표도 같이 돕니다.",
+ beats:"원스토어의 Rokid Connect HUD는 Tmap · 네이버 지도 화면을 안경에 비추는 방식이라 글씨가 작고 지도가 시야를 덮습니다. Rokid-GMaps는 턴 안내는 주지만 화살표가 화면에 고정돼 몸을 돌리면 어느 왼쪽인지 틀어집니다. 여기서는 화살표를 실제 방위에 묶고, 지하철은 칸과 출구까지 알려 줍니다.",
+ compat:"글래스 2 · 1세대 호환 목표",input:"음성 · 탭 · 고개 돌리기",needs:"휴대폰 쪽 앱 · 안경 센서 · 마이크",
+ steps:["<b>말로</b> 목적지를 넣습니다","경로를 한 장으로 확인합니다","다음 회전만 크게. 거리는 줄어드는 글자만 고칩니다","고개를 돌리면 화살표가 실제 방향을 가리킵니다","지하철에서는 칸 · 출구 · 남은 역을 띄웁니다"],
+ start:"idle",
+ S:{
+  idle:{step:0,head:"길 안내",title:"어디로 갈까요",body:"말로 목적지를 넣습니다.\n걷기 · 지하철 · 차 가운데 고릅니다.",foot:"휴대폰 연결됨 · 위치 받는 중",
+    acts:{tap:{to:"voice",say:"목적지를 듣습니다."}},hint:"<b>탭</b>한 뒤 목적지를 말하세요."},
+  voice:{step:0,head:"길 안내",hot:1,title:"듣고 있습니다",mic:1,body:"역삼초등학교",caret:1,foot:"걷기 · 한국어",
+    acts:{tap:{to:"plan",say:"경로를 찾았습니다."}},hint:"목적지는 휴대폰 쪽에서 찾고, 안경에는 회전 정보만 보냅니다."},
+  plan:{step:1,head:"길 안내 · 걷기",title:"역삼초등학교",rows:[["거리","1.4 km"],["걸리는 시간","18분"],["회전","6번"],["도착","22:04"]],foot:"탭: 안내 시작",
+    acts:{tap:{to:"t1",say:"안내를 시작합니다."},swipeB:{to:"idle",say:"처음으로 돌아갑니다."}},hint:"출발 전에 한 장으로 확인합니다. 걷기 시작하면 이 카드는 사라집니다."},
+  t1:{step:2,head:"길 안내",arrow:"right",big:"220",unit:"m",title:"테헤란로 쪽으로 우회전",foot:"6번 중 1번 · 도착 22:04",
+    acts:{tap:{to:"t2",say:"가까워집니다."},dtap:{to:"head",say:"고개를 돌렸습니다."}},hint:"다음 회전 하나만 띄웁니다. 숫자만 바뀌니 화면이 깜빡이지 않습니다."},
+  t2:{step:2,head:"길 안내",hot:1,arrow:"right",big:"30",unit:"m",title:"지금 우회전",foot:"6번 중 1번 · 도착 22:03",
+    acts:{tap:{to:"t3",say:"회전했습니다."},dtap:{to:"head",say:"고개를 돌렸습니다."}},hint:"30 m 아래로 들어오면 윗줄이 밝아지고 소리가 한 번 납니다."},
+  head:{step:3,head:"길 안내",arrow:"spin",big:"30",unit:"m",title:"지금 우회전",sub:"고개를 돌려도 화살표는 길을 가리킵니다",foot:"방위 고정 · 북 기준 112°",
+    acts:{tap:{to:"t2",say:"정면으로 돌아옵니다."}},hint:"이게 기존 안내와 가장 다른 점입니다. 화살표가 화면이 아니라 <b>실제 방향</b>에 묶여 있습니다."},
+  t3:{step:2,head:"길 안내",arrow:"up",big:"610",unit:"m",title:"테헤란로 직진",foot:"6번 중 2번 · 도착 22:03",
+    acts:{tap:{to:"subway",say:"지하철 모드입니다."},swipeB:{to:"t2",say:"앞 회전으로 돌아갑니다."}},hint:"직진 구간에서는 거리만 줄어듭니다. 화면을 다시 그리지 않습니다."},
+  subway:{step:4,head:"길 안내 · 지하철",title:"2호선 · 역삼 방면",rows:[["탈 칸","3-2"],["내릴 역","역삼"],["남은 역","2"],["나갈 출구","4번"]],foot:"환승 없음 · 도착 22:11",
+    acts:{tap:{to:"idle",say:"처음으로 돌아갑니다."}},hint:"몇 번째 칸에 타면 출구가 가까운지까지 알려 줍니다. 휴대폰을 꺼낼 일이 없습니다."}
+ }
+},
+{
+ id:"bridge",name:"HUD 커넥터",en:"Glim Bridge",icon:ICON.bridge,tag:"필수",chip:"must",
+ why:"휴대폰에 오는 것을 렌즈로 넘겨 주는 다리입니다. 내비만이 아니라 알림·통화·음악·타이머·클립보드를 넘기고, 앱마다 보낼지와 어떤 모양으로 보낼지 규칙을 정합니다. 안경에서 음성으로 바로 답장도 합니다.",
+ beats:"원스토어의 Rokid Connect HUD는 내비 화면 미러링에 가깝고 무엇을 넘길지 고를 수 없습니다. Rokid Relay · Rokid Inbox는 알림을 넘기지만 되돌려 보내지 못합니다. 여기서는 앱마다 규칙을 두고, 조용한 시간을 정하고, 렌즈에서 음성으로 답장하고, 규칙에 없는 것은 휴대폰 화면의 필요한 네모만 잘라 비춥니다.",
+ compat:"글래스 2 · 1세대 호환 목표",input:"탭 · 두 번 탭 · 쓸기 · 음성",needs:"휴대폰 쪽 앱 · 알림 접근 권한",
+ steps:["휴대폰 쪽 앱에서 넘길 앱과 모양을 정합니다","알림이 오면 렌즈에 한 장으로 뜹니다","<b>탭</b>하면 전체를 봅니다","<b>두 번 탭</b>하고 말하면 그대로 답장합니다","규칙에 없는 건 화면 일부만 잘라 비춥니다"],
+ start:"idle",
+ S:{
+  idle:{step:0,head:"HUD 커넥터",title:"연결됨",rows:[["넘기는 앱","7개"],["조용한 시간","23:00–07:00"],["휴대폰","폴드8 울트라"],["오늘 넘긴 수","14"]],foot:"블루투스 · 배터리 영향 적음",
+    acts:{tap:{to:"msg",say:"알림이 왔습니다."},swipeF:{to:"media",say:"음악 카드입니다."}},hint:"평소에는 이 카드가 떠 있습니다. 알림이 오면 위에 잠깐 겹칩니다."},
+  msg:{step:1,head:"카카오톡",hot:1,title:"김선우",body:"내일 두 시에 역삼에서 볼까?",foot:"21:41 · 탭: 전체 · 두 번 탭: 답장",
+    acts:{tap:{to:"full",say:"전체를 봅니다."},dtap:{to:"reply",say:"답장을 듣습니다."},swipeB:{to:"idle",say:"넘겼습니다."}},hint:"보낸 사람과 본문만. 꺼낼지 말지 바로 정할 수 있는 만큼만 보여 줍니다."},
+  full:{step:2,head:"카카오톡",title:"김선우",body:"내일 두 시에 역삼에서 볼까?\n\n거기 카페 괜찮은 데 있더라\n자리도 넓고",foot:"3개 · 두 번 탭: 답장",
+    acts:{dtap:{to:"reply",say:"답장을 듣습니다."},swipeB:{to:"idle",say:"닫았습니다."}},hint:"이어진 말이 있으면 묶어서 보여 줍니다. 여섯 줄을 넘으면 쪽으로 나눕니다."},
+  reply:{step:3,head:"카카오톡 · 답장",hot:1,title:"김선우에게",mic:1,body:"좋아 두 시에 보자",caret:1,foot:"탭: 보내기 · 뒤로 쓸기: 버리기",
+    acts:{tap:{to:"sent",say:"보냈습니다."},swipeB:{to:"full",say:"버렸습니다."}},hint:"보내기 전에 받아쓴 글을 렌즈에서 먼저 보여 줍니다. 잘못 들었으면 버립니다."},
+  sent:{step:3,head:"카카오톡",title:"보냈습니다",body:"좋아 두 시에 보자",foot:"21:42 · 김선우",
+    acts:{tap:{to:"idle",say:"처음으로 돌아갑니다."}},hint:"보낸 것도 한 번 보여 줍니다. 갔는지 휴대폰으로 확인할 일이 없습니다."},
+  media:{step:0,head:"음악",title:"듣고 있는 것",rows:[["곡","Weightless"],["앨범","Marconi Union"],["남은 시간","3:12"]],bar:.46,foot:"쓸기: 다음 곡 · 탭: 처음으로",
+    acts:{swipeF:{to:"screen",say:"화면 조각입니다."},tap:{to:"idle",say:"처음으로 돌아갑니다."}},hint:"막대와 남은 시간만. 앨범 그림은 초록 한 색에서 알아보기 어려워 넣지 않습니다."},
+  screen:{step:4,head:"화면 조각",title:"휴대폰에서 잘라 옴",shot:SHOT_LABEL,foot:"규칙에 없는 앱 · 1초마다 새로",
+    acts:{tap:{to:"idle",say:"처음으로 돌아갑니다."}},hint:"규칙으로 못 다루는 앱은 화면의 <b>필요한 네모만</b> 잘라 비춥니다. 전체 미러링은 하지 않습니다."}
+ }
+},
+{
+ id:"cue",name:"프롬프터",en:"Glim Cue",icon:ICON.cue,tag:"추천",chip:"plan",
+ why:"대본을 렌즈 폭으로 나눠 말하는 속도에 맞춰 올립니다. 카메라나 상대를 똑바로 보면서 읽을 수 있습니다. 내가 읽은 데까지 알아들어 저절로 따라오게 할 수도 있습니다.",
+ beats:"로키드 커뮤니티 앱 180여 개를 훑어도 프롬프터가 없습니다. 발표 · 면접 연습 · 영상 촬영처럼 손과 눈이 다 묶이는 자리가 안경이 가장 쓸모 있는 자리인데도 비어 있습니다.",
+ compat:"글래스 2 · 1세대 호환 목표",input:"탭 · 길게 · 쓸기",needs:"대본(휴대폰·PC에서 넣음) · (음성 따라가기 쓸 때) 마이크",
+ steps:["휴대폰이나 PC에서 대본을 넣습니다","렌즈 폭으로 줄을 나눕니다","<b>탭</b>으로 시작하고 멈춥니다","<b>뒤로 쓸기</b>로 한 줄 되감습니다","<b>길게</b> 누르면 내 말을 따라 올라갑니다"],
+ start:"idle",
+ S:{
+  idle:{step:1,head:"프롬프터",title:"대본 준비됨",rows:[["줄","48"],["속도","분당 130단어"],["예상","4분 12초"],["한 화면","4줄"]],foot:"탭: 시작 · 길게: 음성 따라가기",
+    acts:{tap:{to:"r1",say:"시작합니다."},hold:{to:"follow",say:"음성 따라가기입니다."}},hint:"시작 전에 길이를 먼저 보여 줍니다. 4분 12초면 넘칠지 바로 압니다."},
+  r1:{step:2,head:"프롬프터",title:"12 / 48",read:"안녕하세요. 오늘은\n작은 화면에서 글이\n어떻게 읽히는지\n이야기하겠습니다.",bar:.25,foot:"분당 130단어 · 탭: 멈춤",
+    acts:{tap:{to:"pause",say:"멈췄습니다."},swipeF:{to:"r2",say:"다음 줄입니다."},swipeB:{to:"back",say:"한 줄 되감았습니다."}},hint:"읽는 줄이 맨 위입니다. 눈을 아래로 내리지 않게 다음 줄을 미리 보여 줍니다."},
+  r2:{step:2,head:"프롬프터",title:"16 / 48",read:"글자를 키우는 것만으로는\n부족합니다. 줄을 어디서\n끊는지가 더 중요합니다.",bar:.33,foot:"분당 130단어 · 탭: 멈춤",
+    acts:{tap:{to:"pause",say:"멈췄습니다."},swipeB:{to:"r1",say:"되감았습니다."}},hint:"줄은 문장 가운데서 끊지 않고 숨 쉬는 데서 끊습니다."},
+  back:{step:4,head:"프롬프터",title:"11 / 48",read:"오늘은 작은 화면에서\n글이 어떻게 읽히는지\n이야기하겠습니다.",bar:.23,foot:"한 줄 되감음 · 멈춤",
+    acts:{tap:{to:"r1",say:"이어서 읽습니다."}},hint:"말이 막혔을 때 <b>뒤로 쓸기</b> 한 번이면 한 줄 돌아갑니다."},
+  pause:{step:3,head:"프롬프터",title:"멈춤 · 16 / 48",read:"글자를 키우는 것만으로는\n부족합니다. 줄을 어디서\n끊는지가 더 중요합니다.",bar:.33,foot:"탭: 이어서 · 뒤로 쓸기: 되감기",
+    acts:{tap:{to:"r2",say:"이어서 읽습니다."},swipeB:{to:"back",say:"되감았습니다."}},hint:"멈춘 동안 화면은 그대로 둡니다. 어디까지 읽었는지 잃지 않습니다."},
+  follow:{step:4,head:"프롬프터 · 따라가기",hot:1,title:"24 / 48",read:"그래서 줄을 미리 나눠\n두고, 한 쪽씩 넘기는\n쪽을 골랐습니다.",mic:1,foot:"내 말을 따라 올라갑니다",
+    acts:{tap:{to:"r1",say:"손으로 넘기는 쪽으로 돌아갑니다."}},hint:"속도를 정하지 않고 <b>내가 읽은 데까지</b> 알아듣고 올립니다. 빨라져도 느려져도 맞습니다."}
+ }
+},
+{
+ id:"talk",name:"라이브 통역",en:"Glim Talk",icon:ICON.talk,tag:"추천",chip:"plan",
+ why:"마이크 5개로 상대 말과 내 말을 나눠 듣습니다. 상대 말은 내 렌즈에, 내 말은 상대 쪽 소리로. 문장이 끝나기 전에도 중간 결과를 띄우고 끝나면 고쳐 적습니다.",
+ beats:"eung.pe.kr의 EK Trans는 이미 글로 된 영어를 한국어로 옮깁니다. rokid-ar-translator · Rokid Focus는 상대 말을 옮겨 주지만 한쪽 방향입니다. 여기서는 대화 모드가 핵심입니다. 두 사람 말을 방향으로 가려 듣고 양쪽으로 돌려 줍니다.",
+ compat:"글래스 2 · 1세대 호환 목표",input:"탭 · 두 번 탭 · 음성",needs:"마이크 · 모델 주소 또는 안경 안 모델",
+ steps:["<b>탭</b>해서 언어 두 개를 고릅니다","상대 말이 들리는 대로 중간 결과가 뜹니다","문장이 끝나면 고쳐 적고 번역을 아래에 답니다","<b>두 번 탭</b>하면 내 말을 상대 쪽으로 돌립니다","손이 바쁘면 소리로 읽어 줍니다"],
+ start:"idle",
+ S:{
+  idle:{step:1,head:"라이브 통역",title:"대화 모드",rows:[["내 말","한국어"],["상대 말","영어"],["듣는 방식","마이크 5개 · 방향"],["모델","안경 안"]],foot:"탭: 시작 · 두 번 탭: 방향 바꾸기",
+    acts:{tap:{to:"partial",say:"듣기 시작합니다."}},hint:"어느 쪽에서 나는 소리인지로 상대와 나를 가립니다. 버튼을 번갈아 누르지 않습니다."},
+  partial:{step:2,head:"상대 · 영어",hot:1,title:"듣는 중",body:"so the glasses can show",caret:1,mic:1,foot:"중간 결과 · 아직 안 고침",
+    acts:{tap:{to:"final",say:"문장이 끝났습니다."}},hint:"끝나기를 기다리지 않고 들리는 대로 띄웁니다. 대화가 끊기지 않습니다."},
+  final:{step:3,head:"상대 · 영어",title:"so the glasses can show the translation right there",tr:"그러면 안경이 번역을\n바로 거기에 띄울 수\n있다는 거죠",foot:"고쳐 적음 · 0.4초",
+    acts:{tap:{to:"mine",say:"내 말을 돌립니다."},dtap:{to:"mine",say:"내 말을 돌립니다."}},hint:"중간 결과를 고쳐 적고 번역은 아래에 답니다. 원문을 지우지 않습니다."},
+  mine:{step:4,head:"내 말 · 한국어",hot:1,title:"네, 그게 핵심입니다",mic:1,tr:"Yes, that is the key part.",foot:"상대 쪽 스피커로 나감",
+    acts:{tap:{to:"partial",say:"다시 상대 말을 듣습니다."}},hint:"내 말은 상대 휴대폰이나 안경 스피커로 나갑니다. 상대는 아무것도 안 깔아도 됩니다."}
+ }
+}
+];
+
+var scr=document.getElementById("scr"),lens=document.getElementById("lens"),hint=document.getElementById("hint"),
+    padg=document.getElementById("padg"),padname=document.getElementById("padname"),picker=document.getElementById("picker");
+var cur=APPS[0],state=cur.start,announce="";
+
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function clock(){var d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+var ARROWS={
+ right:'<svg class="l-arrow" viewBox="0 0 100 70"><path d="M22 60V40c0-10 8-18 18-18h30"/><polyline points="56,8 78,22 56,36"/></svg>',
+ up:'<svg class="l-arrow" viewBox="0 0 100 70"><path d="M50 62V18"/><polyline points="28,34 50,10 72,34"/></svg>',
+ spin:'<svg class="l-arrow" viewBox="0 0 100 70" style="animation:spin 4.5s ease-in-out infinite;transform-origin:50% 60%"><path d="M22 60V40c0-10 8-18 18-18h30"/><polyline points="56,8 78,22 56,36"/></svg>'
+};
+function bar(v){var on=Math.round(Math.max(0,Math.min(1,v))*20);return"■".repeat(on)+"□".repeat(20-on)}
+
+function render(){
+ var s=cur.S[state],h=[];
+ h.push('<div class="l-head"><span'+(s.hot?' class="hot"':'')+">"+(s.hot?"▲":"◆")+" "+esc(s.head)+'</span><span class="num">'+clock()+"</span></div>");
+ h.push('<i class="l-rule"></i>');
+ if(s.arrow)h.push(ARROWS[s.arrow]);
+ if(s.big)h.push('<p class="l-big">'+esc(s.big)+"<span> "+esc(s.unit||"")+"</span></p>");
+ if(s.title)h.push('<p class="l-title">'+esc(s.title)+"</p>");
+ if(s.sub)h.push('<p class="l-sub">'+esc(s.sub)+"</p>");
+ if(s.shot)h.push('<div class="l-shot">'+s.shot+"</div>");
+ if(s.read)h.push('<p class="l-read">'+esc(s.read)+"</p>");
+ if(s.body)h.push('<p class="l-body'+(s.caret?" l-caret":"")+'">'+esc(s.body)+"</p>");
+ if(s.tr)h.push('<p class="l-read l-tr">'+esc(s.tr)+"</p>");
+ if(s.rows){var r='<div class="l-rows">',i;for(i=0;i<s.rows.length;i++)r+="<div><span>"+esc(s.rows[i][0])+"</span><b>"+esc(s.rows[i][1])+"</b></div>";h.push(r+"</div>")}
+ if(s.links){var l='<div class="l-rows l-links">',j;for(j=0;j<s.links.length;j++)l+="<div><span><b>"+esc(s.links[j][0])+"</b>"+esc(s.links[j][1])+"</span></div>";h.push(l+"</div>")}
+ if(s.mic){var m='<div class="l-mic">',k;for(k=0;k<14;k++)m+='<i style="animation-delay:'+(k*73%520)+'ms"></i>';h.push(m+"</div>")}
+ if(typeof s.bar==="number")h.push('<p class="l-bar">'+bar(s.bar)+"</p>");
+ h.push('<i class="l-rule l-spacer"></i><p class="l-foot">'+esc(s.foot||"")+"</p>");
+ scr.innerHTML=h.join("");
+ lens.setAttribute("aria-label","렌즈 화면: "+[s.title,s.big?s.big+(s.unit||""):"",s.body,s.read,s.tr,s.sub,s.foot].filter(Boolean).join(". "));
+ drawPad();drawSteps();
+}
+
+var ACTS=[
+ {k:"tap",label:"탭",kbd:"한 번",icon:'<circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8.4" stroke-dasharray="2 3"/>'},
+ {k:"dtap",label:"두 번 탭",kbd:"두 번",icon:'<circle cx="9" cy="12" r="2.6"/><circle cx="16.5" cy="12" r="2.6"/>'},
+ {k:"hold",label:"길게",kbd:"1초",icon:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M21.5 12h-3M12 21.5v-3M2.5 12h3"/>'},
+ {k:"swipeF",label:"앞으로 쓸기",kbd:"다음",icon:'<path d="M5 12h13"/><polyline points="13,7 19,12 13,17"/>'},
+ {k:"swipeB",label:"뒤로 쓸기",kbd:"이전",icon:'<path d="M19 12H6"/><polyline points="11,7 5,12 11,17"/>'},
+ {k:"voice",label:"음성",kbd:"말하기",icon:'<rect x="9.5" y="3" width="5" height="10" rx="2.5"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/>'}
+];
+function drawPad(){
+ var s=cur.S[state],h="",i;
+ for(i=0;i<ACTS.length;i++){
+  var a=ACTS[i],on=!!(s.acts&&s.acts[a.k]);
+  h+='<button type="button" data-act="'+a.k+'"'+(on?"":" disabled")+' aria-label="'+a.label+(on?"":", 이 화면에서는 쓰지 않습니다")+'">'
+    +'<svg viewBox="0 0 24 24" aria-hidden="true">'+a.icon+"</svg>"+a.label+"<kbd>"+a.kbd+"</kbd></button>";
+ }
+ padg.innerHTML=h;
+ hint.innerHTML=(announce?"<b>"+esc(announce)+"</b> ":"")+(s.hint||"");
+}
+function drawSteps(){
+ var s=cur.S[state],h="",i;
+ for(i=0;i<cur.steps.length;i++)h+='<li data-on="'+(i===s.step?"1":"0")+'"><span>'+cur.steps[i]+"</span></li>";
+ document.getElementById("d-steps").innerHTML=h;
+}
+padg.addEventListener("click",function(e){
+ var b=e.target.closest("button[data-act]");if(!b||b.disabled)return;
+ var go=cur.S[state].acts[b.dataset.act];if(!go)return;
+ announce=go.say||"";state=go.to;render();
+});
+
+function pick(id){
+ var i;for(i=0;i<APPS.length;i++)if(APPS[i].id===id){cur=APPS[i];break}
+ state=cur.start;announce="";
+ var bs=picker.querySelectorAll("button");
+ for(i=0;i<bs.length;i++)bs[i].setAttribute("aria-pressed",String(bs[i].getAttribute("data-id")===id));
+ padname.textContent=cur.name;
+ document.getElementById("d-name").innerHTML=esc(cur.name)+' <em id="d-en">'+esc(cur.en)+"</em>";
+ document.getElementById("d-why").textContent=cur.why;
+ document.getElementById("d-cmp").innerHTML=
+   "<div><dt>기존과 다른 점</dt><dd>"+esc(cur.beats)+"</dd></div>"
+  +"<div><dt>호환</dt><dd>"+esc(cur.compat)+"</dd></div>"
+  +"<div><dt>조작</dt><dd>"+esc(cur.input)+"</dd></div>"
+  +"<div><dt>필요한 것</dt><dd>"+esc(cur.needs)+"</dd></div>";
+ render();
+}
+(function(){var h="",i;
+ for(i=0;i<APPS.length;i++)h+='<button type="button" data-id="'+APPS[i].id+'" aria-pressed="'+(i===0)+'">'+APPS[i].name+" <span>"+APPS[i].tag+"</span></button>";
+ picker.innerHTML=h;
+ picker.addEventListener("click",function(e){var b=e.target.closest("button[data-id]");if(b)pick(b.getAttribute("data-id"))});
+})();
+
+(function(){var h="",i,CH={must:"필수",plan:"계획",build:"만드는 중"};
+ for(i=0;i<APPS.length;i++){var a=APPS[i];
+  h+='<article class="card"><div class="card-h"><svg viewBox="0 0 24 24" aria-hidden="true">'+a.icon+"</svg>"
+   +"<h3>"+esc(a.name)+"<em>"+esc(a.en)+"</em></h3>"
+   +'<span class="chip '+a.chip+'">'+CH[a.chip]+"</span></div>"
+   +'<p class="w">'+esc(a.why)+"</p>"
+   +'<p class="beats"><b>기존과 다른 점</b>'+esc(a.beats)+"</p>"
+   +'<div class="meta"><span>'+esc(a.compat)+"</span><span>"+esc(a.input)+"</span></div>"
+   +'<button type="button" class="go" data-goto="'+a.id+'">렌즈에서 써 보기 →</button></article>';
+ }
+ var g=document.getElementById("appgrid");
+ g.innerHTML=h;
+ g.addEventListener("click",function(e){
+  var b=e.target.closest("button[data-goto]");if(!b)return;
+  pick(b.getAttribute("data-goto"));
+  document.getElementById("top").scrollIntoView({behavior:"smooth",block:"start"});
+ });
+})();
+
+(function(){
+ var ST={ask:["설계 끝","만드는 중","필요 없음","아직"],read:["설계 끝","아직","필요 없음","아직"],
+  web:["설계 끝","아직","필요 없음","아직"],route:["설계 끝","아직","아직","아직"],
+  bridge:["설계 끝","아직","아직","아직"],cue:["설계 끝","아직","대본 넣기만","아직"],talk:["설계 끝","아직","필요 없음","아직"]};
+ function cell(t){var c=t==="설계 끝"?"ok":t==="만드는 중"?"go":"";return'<span class="dot '+c+'"><i></i>'+t+"</span>"}
+ var h="",i;
+ for(i=0;i<APPS.length;i++){var a=APPS[i],s=ST[a.id];
+  h+="<tr><td><b>"+esc(a.name)+"</b><small>"+esc(a.en)+"</small></td><td>"+cell(s[0])+"</td><td>"+cell(s[1])+"</td><td>"+cell(s[2])+"</td><td>"+cell(s[3])+"</td></tr>";
+ }
+ document.getElementById("sttbody").innerHTML=h;
+})();
+
+pick("ask");
+setInterval(function(){var el=scr.querySelector(".l-head .num");if(el)el.textContent=clock()},20000);
+})();
+</script>
+</body>
+</html>
