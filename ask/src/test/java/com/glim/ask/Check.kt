@@ -70,6 +70,49 @@ object Check {
         ok("모델이 없으면 거른다", Setup.parse("GLIM1 url=http://a.b") is Setup.Result.Bad)
         ok("http 가 아니면 거른다", Setup.parse("GLIM1 url=ftp://a.b model=m") is Setup.Result.Bad)
         ok("키는 없어도 된다", (Setup.parse("GLIM1 url=http://a.b model=m") as Setup.Result.Ok).conf.key == "")
+
+        // ---- 집·밖 두 주소 ----
+        val both = (Setup.parse(
+            "GLIM1 url=http://192.168.0.10:11434/v1 away=https://ask.example.com/v1 model=m " +
+                "cfid=abc.access cfsecret=s3cret key=sk-1"
+        ) as Setup.Result.Ok).conf
+        val HOME = Setup.Conf.Road.HOME
+        val AWAY = Setup.Conf.Road.AWAY
+
+        ok("밖 주소를 읽는다", both.away == "https://ask.example.com/v1", both.away)
+        ok("두 길 다 있다", both.has(HOME) && both.has(AWAY))
+        ok("집부터 가 본다", both.order() == listOf(HOME, AWAY), both.order())
+        ok("밖 끝점", both.chatUrl(AWAY) == "https://ask.example.com/v1/chat/completions", both.chatUrl(AWAY))
+        ok("집 끝점", both.chatUrl(HOME) == "http://192.168.0.10:11434/v1/chat/completions")
+        ok("밖 호스트", both.host(AWAY) == "ask.example.com", both.host(AWAY))
+        ok("밖은 집 안이 아니다", !both.isLocal(AWAY))
+        ok("집은 집 안이다", both.isLocal(HOME))
+
+        // Access 토큰은 밖 주소에만 붙입니다
+        ok("집에는 Access 토큰을 안 붙인다",
+            both.headers(HOME).keys == setOf("Authorization"), both.headers(HOME).keys)
+        ok("밖에는 붙인다",
+            both.headers(AWAY).keys == setOf("Authorization", "CF-Access-Client-Id", "CF-Access-Client-Secret"),
+            both.headers(AWAY).keys)
+        ok("토큰 값", both.headers(AWAY)["CF-Access-Client-Secret"] == "s3cret")
+        ok("키가 없으면 Authorization 도 없다",
+            (Setup.parse("GLIM1 url=http://a.b model=m away=https://c.d") as Setup.Result.Ok)
+                .conf.headers(AWAY).isEmpty())
+        ok("토큰이 반쪽이면 안 붙인다",
+            (Setup.parse("GLIM1 url=http://a.b model=m away=https://c.d cfid=only") as Setup.Result.Ok)
+                .conf.headers(AWAY).isEmpty())
+
+        val homeOnly = (Setup.parse("GLIM1 url=http://192.168.0.10:11434/v1 model=m") as Setup.Result.Ok).conf
+        ok("밖 주소가 없으면 집 하나만", homeOnly.order() == listOf(HOME), homeOnly.order())
+        ok("밖 주소가 없으면 has 는 false", !homeOnly.has(AWAY))
+
+        ok("밖 주소도 http 로 시작해야 한다",
+            Setup.parse("GLIM1 url=http://a.b model=m away=ftp://c.d") is Setup.Result.Bad)
+
+        ok("길 이름", both.roadName(AWAY) == "밖" && both.roadName(HOME) == "집",
+            both.roadName(HOME))
+        ok("이름을 넣었으면 집 쪽에 그 이름",
+            (Setup.parse("GLIM1 url=http://a.b model=m name=작업실") as Setup.Result.Ok).conf.roadName(HOME) == "작업실")
     }
 
     private fun lens() {

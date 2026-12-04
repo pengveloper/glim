@@ -40,6 +40,8 @@ class MainActivity : AppCompatActivity() {
     private var jpeg: ByteArray? = null
     private var thumb: Bitmap? = null
     private var learnScreen = false
+    /** 지금 어느 길로 물었는지. 집인지 밖인지 렌즈 아랫줄에 적습니다. */
+    private var road: Setup.Conf.Road? = null
 
     private val ui = Handler(Looper.getMainLooper())
     private val hhmm = SimpleDateFormat("HH:mm", Locale.getDefault())
@@ -149,6 +151,7 @@ class MainActivity : AppCompatActivity() {
     // ---- 바깥일 ----
 
     private fun capture() {
+        road = null
         shot.take(
             ok = { bytes, small ->
                 jpeg = bytes; thumb = small
@@ -200,6 +203,7 @@ class MainActivity : AppCompatActivity() {
         vision = v
         thread(name = "glim-ask") {
             v.ask(bytes, st.question, vault.lang, object : Vision.Watcher {
+                override fun road(r: Setup.Conf.Road) { ui.post { road = r; draw() } }
                 override fun piece(whole: String) { ui.post { st = Flow.onPiece(st, whole); draw() } }
                 override fun done(whole: String) { ui.post { st = Flow.onFinished(st, whole); draw() } }
                 override fun failed(reason: String) { ui.post { st = Flow.onFailed(st, reason); draw() } }
@@ -223,8 +227,17 @@ class MainActivity : AppCompatActivity() {
                 foot = "뒤로 쓸기 또는 뒤로 가기로 나감", hot = true,
             )
         }
-        val name = st.conf?.label().orEmpty()
-        val where = st.conf?.let { if (it.isLocal()) "집 안" else "바깥" }.orEmpty()
+        val conf = st.conf
+        val name = conf?.label().orEmpty()
+        val where = conf?.let {
+            when {
+                it.has(Setup.Conf.Road.AWAY) && it.has(Setup.Conf.Road.HOME) -> "집·밖"
+                it.isLocal() -> "집 안"
+                else -> "바깥"
+            }
+        }.orEmpty()
+        // 받는 중과 답에서는 실제로 어느 길로 갔는지 보여 줍니다.
+        val via = road?.let { conf?.roadName(it) }.orEmpty()
         val model = st.conf?.model.orEmpty()
 
         return when (st.stage) {
@@ -257,12 +270,12 @@ class MainActivity : AppCompatActivity() {
             Flow.Stage.STREAM -> Lens.Card(
                 head = "보고 묻기", title = short(st.question),
                 lines = Lens.tail(Lens.wrap(st.answer.ifBlank { "…" }, COLS), Lens.LINES - 1),
-                foot = "$model · 받는 중", caret = true,
+                foot = (if (via.isNotEmpty()) "$model · $via · 받는 중" else "$model · 받는 중"), caret = true,
             )
             Flow.Stage.DONE -> Lens.Card(
                 head = "보고 묻기", title = short(st.question),
                 lines = Lens.tail(Lens.wrap(st.answer, COLS), Lens.LINES - 1),
-                foot = "$model · ${st.turn}번째 답 · 탭: 이어 묻기",
+                foot = (if (via.isNotEmpty()) "$model · $via · 탭: 이어 묻기" else "$model · ${st.turn}번째 답 · 탭: 이어 묻기"),
             )
             Flow.Stage.FAILED -> Lens.Card(
                 head = "보고 묻기", title = "되지 않았습니다",

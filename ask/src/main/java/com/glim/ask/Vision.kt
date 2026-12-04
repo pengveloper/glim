@@ -16,7 +16,10 @@ import javax.net.ssl.SSLException
  *
  * OpenAI 꼴 `/v1/chat/completions` 하나만 씁니다. Ollama, LM Studio, vLLM, OpenAI,
  * OpenRouter가 모두 이 모양을 받으므로 집 PC에 띄운 모델이든 클라우드든 주소만 바꾸면 됩니다.
- * 사진은 설정에 적힌 그 주소 한 곳 말고는 어디에도 가지 않습니다.
+ *
+ * 주소가 둘(집·밖)이면 닿는 쪽을 알아서 고릅니다. 집부터 가 보고, 집 Wi-Fi 밖이라 곧바로
+ * 막히면 밖 주소로 넘어갑니다. 사람이 고르지 않고, 어느 쪽으로 갔는지만 렌즈 아랫줄에 적습니다.
+ * 사진은 설정에 적힌 그 주소들 말고는 어디에도 가지 않습니다.
  */
 class Vision(private val conf: Setup.Conf) {
 
@@ -30,6 +33,8 @@ class Vision(private val conf: Setup.Conf) {
         fun done(whole: String)
         /** 렌즈에 그대로 띄울 한 줄. */
         fun failed(reason: String)
+        /** 어느 길로 갔는지. 집에서 밖으로 넘어가면 한 번 더 부릅니다. */
+        fun road(road: Setup.Conf.Road) {}
     }
 
     /**
@@ -38,25 +43,48 @@ class Vision(private val conf: Setup.Conf) {
      * @param lang "ko" 또는 "en". 답하는 말을 맞춥니다.
      */
     fun ask(jpeg: ByteArray, question: String, lang: String, w: Watcher) {
+        val roads = conf.order()
+        for ((i, road) in roads.withIndex()) {
+            val last = i == roads.size - 1
+            // 마지막 길이 아니면 짧게 끊고 다음 길로 넘어갑니다. 집 안 주소는 밖에서 곧바로 막힙니다.
+            val sent = one(jpeg, question, lang, road, firstByteOnly = !last, w = w)
+            if (sent) return
+            if (cancelled.get()) return
+        }
+    }
+
+    /** @return 답을 하나라도 받았으면 true. false 면 다음 길로 넘어갑니다. */
+    private fun one(
+        jpeg: ByteArray,
+        question: String,
+        lang: String,
+        road: Setup.Conf.Road,
+        firstByteOnly: Boolean,
+        w: Watcher,
+    ): Boolean {
         var conn: HttpURLConnection? = null
+        var started = false
         try {
-            conn = (URL(conf.chatUrl()).openConnection() as HttpURLConnection).apply {
+            conn = (URL(conf.chatUrl(road)).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
-                connectTimeout = 8000
-                readTimeout = 45000
+                // 다음 길이 남아 있으면 짧게 기다립니다. 마지막 길에서는 넉넉히 기다립니다.
+                connectTimeout = if (firstByteOnly) 2500 else 8000
+                readTimeout = if (firstByteOnly) 12000 else 45000
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json; charset=utf-8")
                 setRequestProperty("Accept", "text/event-stream")
-                if (conf.key.isNotBlank()) setRequestProperty("Authorization", "Bearer ${conf.key}")
+                for ((k, v) in conf.headers(road)) setRequestProperty(k, v)
             }
+            w.road(road)
 
             conn.outputStream.use { it.write(body(jpeg, question, lang).toString().toByteArray(Charsets.UTF_8)) }
 
             val code = conn.responseCode
             if (code !in 200..299) {
                 val detail = conn.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                // 서버가 답은 했는데 거절한 경우입니다. 다른 길로 가 봐야 같은 답이 옵니다.
                 w.failed(httpReason(code, detail))
-                return
+                return true
             }
 
             val sse = Sse()

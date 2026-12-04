@@ -23,6 +23,11 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
 .presets{display:flex;flex-wrap:wrap;gap:6px}
 .presets button{font:600 12.5px/1 system-ui,sans-serif;color:var(--ink2);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:7px 11px;cursor:pointer}
 .presets button:hover{color:var(--accent);border-color:var(--accent)}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:14px 14px 16px;margin:4px 0 0;display:grid;gap:12px}
+legend{font-size:13px;font-weight:600;color:var(--ink);padding:0 6px}
+legend span{font-weight:400;color:var(--ink2);font-size:12px;margin-left:4px}
+.why{margin:0;font-size:12.5px;line-height:1.55;color:var(--ink2)}
+label.tight{margin-top:-6px}
 .out{position:sticky;top:20px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;text-align:center}
 #qr{width:260px;height:260px;margin:0 auto;background:#fff;border-radius:8px;padding:10px}
 #qr canvas,#qr img{width:100%;height:auto;display:block;image-rendering:pixelated}
@@ -64,6 +69,23 @@ code{font:400 13px/1.4 ui-monospace,monospace;background:var(--card);border:1px 
         <input id="key" name="key" type="password" placeholder="(없으면 비워 두세요)">
       </label>
 
+      <fieldset>
+        <legend>밖에서 쓸 주소 <span>선택</span></legend>
+        <p class="why">안경은 집보다 밖에서 더 많이 씁니다. 여기에 주소를 하나 더 넣어 두면, 집 Wi-Fi 안에서는 위 주소로 가고 밖에서는 이 주소로 앱이 알아서 넘어갑니다. 집 PC로 뚫은 터널 주소든, 클라우드 모델 주소든 됩니다.</p>
+
+        <label for="away">밖 주소
+          <i>예: <code>https://ask.oddunit.co.kr/v1</code> (집 PC 터널) 또는 클라우드 주소</i>
+          <input id="away" name="away" type="url" placeholder="(없으면 비워 두세요)">
+        </label>
+
+        <label for="cfid">Cloudflare Access 서비스 토큰 <i>터널 앞을 Access 로 잠갔을 때만. 주소를 알아도 남이 못 쓰게 합니다. 밖 주소에만 붙습니다.</i>
+          <input id="cfid" name="cfid" placeholder="Client ID (….access)">
+        </label>
+        <label for="cfsecret" class="tight">
+          <input id="cfsecret" name="cfsecret" type="password" placeholder="Client Secret">
+        </label>
+      </fieldset>
+
       <label for="name">이 서버 이름 <i>렌즈 아랫줄에 보입니다. 비우면 주소를 보여 줍니다.</i>
         <input id="name" name="name" placeholder="집 PC">
       </label>
@@ -81,6 +103,7 @@ code{font:400 13px/1.4 ui-monospace,monospace;background:var(--card);border:1px 
     <li><b>이 화면을 봅니다.</b> 안경을 쓴 채로 QR 쪽을 1초쯤 바라보면 읽힙니다. 읽히면 바로 대기 화면으로 넘어갑니다.</li>
     <li><b>관자놀이를 탭합니다.</b> 앞을 한 장 찍고, 보낼지 확인한 뒤 말로 묻습니다.</li>
     <li><b>키는 안경 안 금고에 들어갑니다.</b> 금고를 못 쓰는 기기면 앱 전용 저장소에 들어가고, 앱 첫 화면이 어느 쪽인지 알려 줍니다.</li>
+    <li><b>밖에서는 저절로 넘어갑니다.</b> 집 Wi-Fi 안이면 집 주소로, 밖이면 밖 주소로. 지금 어느 쪽으로 갔는지는 렌즈 아랫줄에 "집" 또는 "밖"으로 뜹니다.</li>
   </ol>
 </div>
 
@@ -98,9 +121,12 @@ code{font:400 13px/1.4 ui-monospace,monospace;background:var(--card);border:1px 
     var url = f.url.value.trim(), model = f.model.value.trim(),
         key = f.key.value.trim(), name = f.name.value.trim();
     if (!url || !model) return null;
+    var away = f.away.value.trim(), cfid = f.cfid.value.trim(), cfsecret = f.cfsecret.value.trim();
     var out = "GLIM1 url=" + quote(url) + " model=" + quote(model);
+    if (away) out += " away=" + quote(away);
     if (key) out += " key=" + quote(key);
     if (name) out += " name=" + quote(name);
+    if (cfid && cfsecret) { out += " cfid=" + quote(cfid) + " cfsecret=" + quote(cfsecret); }
     return out;
   }
 
@@ -109,6 +135,12 @@ code{font:400 13px/1.4 ui-monospace,monospace;background:var(--card);border:1px 
       return "127.0.0.1 은 안경에서 자기 자신을 가리킵니다. PC의 Wi-Fi 주소(192.168. 로 시작하는 것)를 넣으세요.";
     if (/^http:\/\//.test(url) && !/^http:\/\/(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|.*\.local)/.test(url))
       return "암호화하지 않는 http 로 바깥 주소에 보냅니다. 집 안 주소가 아니면 https 를 쓰세요.";
+
+    var away = f.away.value.trim();
+    if (away && away.indexOf("http://") === 0)
+      return "밖 주소는 인터넷을 지나갑니다. https 를 쓰세요.";
+    if (away && !(f.cfid.value.trim() && f.cfsecret.value.trim()))
+      return "밖 주소를 Access 로 잠그지 않으면, 주소를 아는 사람이 모델을 쓸 수 있습니다.";
     return "";
   }
 
@@ -138,7 +170,10 @@ code{font:400 13px/1.4 ui-monospace,monospace;background:var(--card);border:1px 
     try {
       box.appendChild(paint(QR.make(t)));
       // 키는 화면에 그대로 띄우지 않습니다. 어깨 너머로 읽히지 않게.
-      raw.textContent = t.replace(/key=("[^"]*"|\S+)/, "key=………");
+      // 키와 토큰은 화면에 그대로 띄우지 않습니다. 어깨 너머로 읽히지 않게.
+      raw.textContent = t
+        .replace(/key=("[^"]*"|\S+)/, "key=………")
+        .replace(/cfsecret=("[^"]*"|\S+)/, "cfsecret=………");
     } catch (e) {
       raw.textContent = "QR을 만들지 못했습니다: " + e.message;
       w = "설정이 너무 깁니다. 이름을 줄이거나 키를 짧게 해 보세요.";

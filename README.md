@@ -65,7 +65,8 @@ OpenAI 꼴 끝점 하나만 씁니다. Ollama, LM Studio, vLLM, OpenAI, OpenRout
 QR 안에 들어가는 글:
 
 ```
-GLIM1 url=http://192.168.0.10:11434/v1 model=qwen2.5vl:7b key=sk-… name="집 PC"
+GLIM1 url=http://192.168.0.10:11434/v1 away=https://ask.example.com/v1
+      model=qwen2.5vl:7b key=sk-… name="집 PC" cfid=… cfsecret=…
 ```
 
 키는 기기 금고(EncryptedSharedPreferences)에 넣습니다. 금고를 못 쓰는 기기에서는 앱 전용
