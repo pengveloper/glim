@@ -88,20 +88,29 @@ class Vision(private val conf: Setup.Conf) {
             }
 
             val sse = Sse()
+            var stop = false
             BufferedReader(InputStreamReader(conn.inputStream, Charsets.UTF_8)).use { r ->
-                while (true) {
-                    if (cancelled.get()) return
+                while (!stop) {
+                    if (cancelled.get()) { stop = true; break }
                     val line = r.readLine() ?: break
                     val piece = sse.line(line)
-                    sse.error?.let { w.failed(Sse.tidy(it, 90)); return }
-                    if (piece.isNotEmpty()) w.piece(Sse.tidy(sse.text()))
+                    val bad = sse.error
+                    if (bad != null) { w.failed(Sse.tidy(bad, 90)); stop = true; break }
+                    if (piece.isNotEmpty()) { started = true; w.piece(Sse.tidy(sse.text())) }
                     if (sse.done) break
                 }
             }
-            if (cancelled.get()) return
+            if (stop || cancelled.get()) return true
             w.done(Sse.tidy(sse.text()))
+            return true
         } catch (e: Exception) {
-            if (!cancelled.get()) w.failed(reasonOf(e))
+            if (cancelled.get()) return true
+            // 글자가 이미 오기 시작했으면 다른 길로 다시 보내지 않습니다. 답이 둘로 갈립니다.
+            if (started) { w.failed(reasonOf(e)); return true }
+            // 조용히 다음 길로. 마지막 길이면 여기서 알려 줍니다.
+            if (firstByteOnly) return false
+            w.failed(reasonOf(e))
+            return true
         } finally {
             try { conn?.disconnect() } catch (_: Exception) {}
         }
