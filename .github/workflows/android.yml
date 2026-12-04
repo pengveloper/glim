@@ -50,9 +50,12 @@ jobs:
           name: glim-ask-debug-apk
           path: ask/build/outputs/apk/debug/*.apk
 
+  # main 에 들어갈 때마다 같은 자리의 릴리스(ask-latest)를 갈아 끼웁니다. 내려받는 주소가
+  # 바뀌지 않아 홈페이지의 받기 단추와 QR 이 늘 최신을 가리킵니다.
+  # ask-v* 태그를 달면 그 번호로 따로 한 벌 더 냅니다.
   release:
     needs: build
-    if: startsWith(github.ref, 'refs/tags/ask-v')
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -104,19 +107,34 @@ jobs:
         run: |
           mkdir -p out
           src=$(ls "$APK_DIR"/*.apk | head -1)
-          cp "$src" "out/glim-ask-${GITHUB_REF_NAME#ask-v}.apk"
           cp "$src" "out/glim-ask.apk"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            cp "$src" "out/glim-ask-${GITHUB_REF_NAME#ask-v}.apk"
+          fi
           ls -l out
+
+      - name: 어느 자리에 낼지
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            echo "TAG=${GITHUB_REF_NAME}" >> "$GITHUB_ENV"
+            echo "TITLE=보고 묻기 ${GITHUB_REF_NAME#ask-v}" >> "$GITHUB_ENV"
+          else
+            echo "TAG=ask-latest" >> "$GITHUB_ENV"
+            echo "TITLE=보고 묻기 · 최신 빌드" >> "$GITHUB_ENV"
+          fi
 
       - name: 릴리스 만들기
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.TAG }}
+          name: ${{ env.TITLE }}
+          make_latest: true
           files: out/*.apk
           body: |
-            보고 묻기 (Glim Ask) ${{ github.ref_name }}
+            ${{ env.TITLE }} · ${{ github.sha }}
 
             **받기** — 휴대폰 브라우저에서 바로:
-            https://github.com/${{ github.repository }}/releases/latest/download/glim-ask.apk
+            https://github.com/${{ github.repository }}/releases/download/ask-latest/glim-ask.apk
 
             **안경에 넣기** — Hi Rokid → 홈 → 도구상자 → 안경 앱 관리에서 받은 APK 를 고릅니다.
 
