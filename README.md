@@ -52,6 +52,43 @@ OpenAI 꼴 끝점 하나만 씁니다. Ollama, LM Studio, vLLM, OpenAI, OpenRout
 4. 답이 오는 대로 글자가 차오릅니다
 5. 답에서 **탭** → 같은 사진으로 이어 묻습니다. 다시 찍지 않습니다
 
+### 집 밖에서 집 모델 쓰기
+
+안경은 집보다 밖에서 더 많이 씁니다. 그런데 `192.168.…` 는 현관을 나서는 순간 닿지
+않습니다. 그래서 설정 QR 에 주소를 **두 개** 넣습니다.
+
+```
+GLIM1 url=http://192.168.0.10:11434/v1 away=https://ask.example.com/v1
+      model=qwen2.5vl:7b cfid=… cfsecret=…
+```
+
+집 주소를 먼저 가 봅니다. 집 Wi-Fi 밖이면 2.5초 안에 막히므로 기다림이 거의 없고,
+그러면 밖 주소로 넘어갑니다. 지금 어느 쪽으로 갔는지는 렌즈 아랫줄에 `집` · `밖`
+으로 뜹니다. 밖 주소에는 클라우드 모델 주소를 그냥 넣어도 됩니다.
+
+집 PC 의 모델을 밖에서 쓰려면 포트를 여는 대신 터널을 씁니다. 공유기를 건드리지 않고,
+집 IP 가 바뀌어도 그대로입니다.
+
+1. Cloudflare 대시보드 → Zero Trust → Networks → Tunnels → **Create a tunnel**
+   (Cloudflared). 이름은 아무거나, 예: `home-model`
+2. 나오는 설치 명령을 **집 PC 에서** 한 번 실행합니다. 윈도면 `.msi`, 맥·리눅스면
+   `cloudflared service install <토큰>` 한 줄입니다
+3. 같은 화면 **Public Hostname** 에 한 줄 넣습니다
+
+   | 칸 | 값 |
+   |---|---|
+   | Subdomain | `ask` |
+   | Domain | 내 도메인 |
+   | Service | `HTTP` · `localhost:11434` (Ollama 기준) |
+
+4. Zero Trust → Access → Applications 에서 그 주소를 **Self-hosted** 앱으로 두고,
+   정책에 **Service Auth** 를 넣습니다. Access → Service Auth 에서 서비스 토큰을
+   만들어 `cfid` · `cfsecret` 에 넣으세요. 이걸 빼면 주소를 아는 사람은 누구나
+   내 PC 의 모델을 쓸 수 있습니다
+
+그러고 나서 `tools/setup-qr.html` 에서 밖 주소와 토큰을 채워 QR 을 다시 만들어
+안경에 보여 주면 끝입니다.
+
 ### 받아 둔 문서도 읽습니다
 
 브라우저는 인터넷의 쪽만 읽지 않습니다. 안경에 받아 둔 **PDF · HTML · 글**(`.txt` ·

@@ -504,7 +504,7 @@ var APPS=[
  }
 },
 {
- id:"ask",name:"보고 묻기",en:"Glim Ask",icon:ICON.ask,tag:"추천",chip:"build",
+ id:"ask",name:"보고 묻기",en:"Glim Ask",icon:ICON.ask,tag:"나왔음",chip:"out",
  why:"앞을 한 장 찍어 그 사진을 읽는 모델에게 묻고, 답을 렌즈에 띄웁니다. 한 번 묻고 끝이 아니라 같은 사진을 두고 이어서 물을 수 있고, 모델 주소를 직접 넣기 때문에 집 PC에 띄운 모델이든 클라우드든 고를 수 있습니다. 주소는 집·밖 두 개를 넣어 두면 어디에 있든 앱이 닿는 쪽을 알아서 고릅니다.",
  beats:"eung.pe.kr의 Persona는 관상·손금만 보고 EK Find Price는 가격만 찾습니다. 커뮤니티의 Gemini·OpenAI 연동 앱들은 클라우드 한 곳에 묶여 있고 질문이 한 번으로 끝납니다. 여기서는 사진을 보낼지 렌즈에서 먼저 확인하고, 답이 오는 동안 글자가 차오르고, 같은 사진으로 이어 묻습니다. 집에서는 집 PC로, 밖에서는 터널이나 클라우드로 저절로 넘어가는 것도 다른 앱에는 없습니다.",
  compat:"글래스 2 · 1세대 호환 목표",input:"탭 · 음성",needs:"카메라 · 마이크 · 모델 주소",
@@ -552,7 +552,7 @@ var APPS=[
  }
 },
 {
- id:"web",name:"브라우저",en:"Glim Web",icon:ICON.web,tag:"필수",chip:"must",
+ id:"web",name:"브라우저",en:"Glim Web",icon:ICON.web,tag:"나왔음",chip:"out",
  why:"읽기 모드를 기본으로 두는 브라우저입니다. 페이지에서 본문만 걷어내 480 폭으로 다시 흘리고 한 쪽씩 쓸기로 넘깁니다. 포인터가 없는 기기라 링크에는 번호를 붙여 번호로 따라갑니다. 안경에 받아 둔 PDF·HTML·글도 같은 엔진으로 읽습니다.",
  beats:"Dew Browser · rokid-browser · Pocket Web은 일반 웹 화면을 안경에 그대로 띄우고 스크롤하게 합니다. 시야 25도에서 그게 가장 불편합니다. 여기서는 스크롤을 없애고 쪽으로 넘기며, 링크를 번호로 고르고, 읽을 것은 담아 두어 Wi-Fi 없이도 읽습니다. 받아 둔 PDF 를 읽는 안경 앱은 아직 없습니다 — 종이 폭에 맞춰 끊긴 줄을 풀어 렌즈 폭으로 다시 흘리고, 쪽마다 되풀이되는 머리글과 쪽 번호를 걷어냅니다.",
  compat:"글래스 2 · 1세대 호환 목표",input:"탭 · 두 번 탭 · 길게 · 쓸기 · 음성",needs:"Wi-Fi · (요약 쓸 때) 모델 주소",
@@ -762,7 +762,7 @@ function pick(id){
  picker.addEventListener("click",function(e){var b=e.target.closest("button[data-id]");if(b)pick(b.getAttribute("data-id"))});
 })();
 
-(function(){var h="",i,CH={must:"필수",plan:"계획",build:"만드는 중"};
+(function(){var h="",i,CH={must:"필수",plan:"계획",build:"만드는 중",out:"나왔음"};
  for(i=0;i<APPS.length;i++){var a=APPS[i];
   h+='<article class="card"><div class="card-h"><svg viewBox="0 0 24 24" aria-hidden="true">'+a.icon+"</svg>"
    +"<h3>"+esc(a.name)+"<em>"+esc(a.en)+"</em></h3>"
