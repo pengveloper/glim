@@ -46,6 +46,18 @@ android {
         unitTests.isReturnDefaultValues = false
     }
 
+    // PDFBox 가 끌고 오는 META-INF 파일들이 서로 부딪칩니다. 묶을 때 뺍니다.
+    packaging {
+        resources {
+            excludes += setOf(
+                "META-INF/DEPENDENCIES",
+                "META-INF/INDEX.LIST",
+                "META-INF/LICENSE*",
+                "META-INF/NOTICE*",
+            )
+        }
+    }
+
     lint {
         checkReleaseBuilds = false
     }
@@ -58,6 +70,11 @@ kotlin {
 dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.core:core-ktx:1.13.1")
+
+    // PDF 에서 글자를 뽑습니다. 안드로이드에는 PDF 글자를 읽는 길이 없고(PdfRenderer 는
+    // 그림만 그립니다), 그림을 글자로 바꾸는 쪽은 느리고 틀립니다. 이쪽은 글자를 그대로
+    // 꺼내므로 안경에서도 빠르고, 인터넷도 쓰지 않습니다.
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 
     testImplementation("junit:junit:4.13.2")
 }
