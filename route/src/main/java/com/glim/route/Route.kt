@@ -1,5 +1,7 @@
 package com.glim.route
 
+import com.glim.kit.Geo
+
 /**
  * 경로 한 벌 — 꺾이는 자리들의 줄.
  *

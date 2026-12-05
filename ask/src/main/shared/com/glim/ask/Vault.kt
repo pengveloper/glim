@@ -32,12 +32,17 @@ class Vault(ctx: Context) {
         val url = p.getString("url", "").orEmpty()
         val model = p.getString("model", "").orEmpty()
         if (url.isBlank() || model.isBlank()) return null
-        return Setup.Conf(url, model, p.getString("key", "").orEmpty(), p.getString("name", "").orEmpty())
+        return Setup.Conf(
+            url, model, p.getString("key", "").orEmpty(), p.getString("name", "").orEmpty(),
+            // 집 밖 주소와 접근 관문 열쇠. 이것을 빠뜨리면 앱을 다시 켤 때마다 밖 길이 사라집니다.
+            p.getString("away", "").orEmpty(), p.getString("cfid", "").orEmpty(), p.getString("cfsecret", "").orEmpty(),
+        )
     }
 
     fun save(c: Setup.Conf) {
         p.edit().putString("url", c.url).putString("model", c.model)
-            .putString("key", c.key).putString("name", c.name).apply()
+            .putString("key", c.key).putString("name", c.name)
+            .putString("away", c.away).putString("cfid", c.cfId).putString("cfsecret", c.cfSecret).apply()
     }
 
     /** 설정 지우기. 안경을 남에게 넘길 때 씁니다. */

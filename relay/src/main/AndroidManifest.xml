@@ -9,6 +9,16 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
+    <!--
+      안경에 GPS 가 없어서 휴대폰의 자리를 빌려 줍니다. 사람이 이 앱에서 켰을 때만,
+      그리고 안경이 물을 때만 GPS 를 켭니다. 켜져 있는 동안 알림줄에 늘 보입니다.
+    -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -40,5 +50,10 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <service
+            android:name=".Where"
+            android:exported="false"
+            android:foregroundServiceType="location" />
     </application>
 </manifest>

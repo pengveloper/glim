@@ -54,6 +54,22 @@
             android:visibility="gone"
             android:text="짝 지우기" />
 
+        <Button
+            android:id="@+id/loc"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="자리 빌려주기 켜기" />
+
+        <TextView
+            android:id="@+id/locState"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textSize="14sp"
+            android:lineSpacingMultiplier="1.3"
+            android:alpha="0.75" />
+
         <TextView
             android:id="@+id/how"
             android:layout_width="match_parent"

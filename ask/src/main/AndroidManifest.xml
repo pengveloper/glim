@@ -20,6 +20,12 @@
         </intent>
     </queries>
 
+    <!-- Glim 앱끼리만 나누는 것을 지킵니다. 같은 열쇠로 서명된 앱에만 주어집니다. -->
+    <permission
+        android:name="com.glim.permission.SHARE"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.glim.permission.SHARE" />
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -39,5 +45,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- 여기 넣은 모델 설정을 다른 Glim 앱이 같이 씁니다. 서명이 같은 앱만 읽습니다. -->
+        <provider
+            android:name=".Share"
+            android:authorities="com.glim.ask.conf"
+            android:exported="true"
+            android:permission="com.glim.permission.SHARE" />
     </application>
 </manifest>

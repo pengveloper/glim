@@ -118,19 +118,18 @@ class Link(val key: String) {
 
             when {
                 req.method == "POST" && req.path == "/n" -> {
-                    val n = req.contentLength.coerceAtMost(Http.BODY_MAX)
-                    val buf = CharArray(n)
-                    var read = 0
-                    while (read < n) {
-                        val got = reader.read(buf, read, n - read)
-                        if (got < 0) break
-                        read += got
-                    }
-                    val notes = Note.read(String(buf, 0, read))
+                    val notes = Note.read(body(reader, req.contentLength))
                     if (notes.isNotEmpty()) watcher?.let { w -> post { w.came(notes) } }
                     send(c, Http.text(200, drain()))
                 }
                 req.path == "/pull" -> send(c, Http.text(200, drain()))
+                // 휴대폰의 자리. 안경에 GPS 가 없어서 빌려 씁니다.
+                req.method == "POST" && req.path == "/loc" -> {
+                    Note.readLoc(body(reader, req.contentLength), System.currentTimeMillis())?.let { Hub.spot = it }
+                    send(c, Http.text(200, signals()))
+                }
+                // 명령은 건드리지 않고, 자리가 필요한지만 묻는 길.
+                req.path == "/want" -> send(c, Http.text(200, signals()))
                 req.path == "/" -> send(c, Http.text(200, "glim-hud ok"))
                 else -> send(c, Http.text(404, "없는 길입니다"))
             }
@@ -142,8 +141,23 @@ class Link(val key: String) {
     }
 
     /** 밀린 시킬 일을 모두 꺼내 한 글로. */
+    private fun body(reader: BufferedReader, length: Int): String {
+        val n = length.coerceIn(0, Http.BODY_MAX)
+        val buf = CharArray(n)
+        var read = 0
+        while (read < n) {
+            val got = reader.read(buf, read, n - read)
+            if (got < 0) break
+            read += got
+        }
+        return String(buf, 0, read)
+    }
+
+    /** 누군가 자리를 묻고 있으면 휴대폰에 알립니다. 묻는 동안에만 휴대폰이 GPS 를 켭니다. */
+    private fun signals(): String = if (Hub.wanted) Note.WANT_LOC + "\n" else ""
+
     private fun drain(): String {
-        val out = StringBuilder()
+        val out = StringBuilder(signals())
         while (true) {
             val d = todo.poll() ?: break
             out.append(Note.writeDo(d)).append('\n')

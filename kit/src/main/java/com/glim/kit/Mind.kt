@@ -1,0 +1,119 @@
+package com.glim.kit
+
+import android.content.Context
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * 내 모델에게 묻기. 글만, 또는 사진과 함께.
+ *
+ * 설정은 '보고 묻기' 앱이 들고 있고, 같은 서명으로 묶인 Glim 앱에만 내어 줍니다.
+ * 답은 흘러오는 대로 화면 스레드에서 알려 줍니다.
+ */
+class Mind(private val ctx: Context) {
+
+    interface To {
+        /** 지금까지 온 답 전부. */
+        fun piece(whole: String) {}
+        fun done(whole: String)
+        fun failed(reason: String)
+    }
+
+    companion object {
+        val CONF: Uri = Uri.parse("content://com.glim.ask.conf/now")
+        const val NEED = "먼저 '보고 묻기' 앱에서 설정 QR 을 읽어 주세요. 그 설정을 같이 씁니다."
+    }
+
+    private val ui = Handler(Looper.getMainLooper())
+    @Volatile private var live: AtomicBoolean? = null
+
+    /** 보고 묻기에 넣어 둔 설정. 없으면 null. */
+    fun conf(): Model.Conf? = try {
+        ctx.contentResolver.query(CONF, null, null, null, null)?.use { c ->
+            if (c.moveToFirst()) Model.parse(c.getString(0)) else null
+        }
+    } catch (e: Exception) { null }
+
+    fun cancel() { live?.set(true); live = null }
+
+    val busy: Boolean get() = live != null
+
+    /**
+     * @param jpeg 사진이 있으면 같이 보냅니다.
+     * @param tokens 답의 길이 한도.
+     */
+    fun ask(system: String, user: String, jpeg: ByteArray? = null, tokens: Int = 200, max: Int = 400, to: To) {
+        cancel()
+        val stop = AtomicBoolean(false)
+        live = stop
+        Thread({
+            val conf = conf()
+            if (conf == null) { tell(stop) { to.failed(NEED) }; return@Thread }
+            val b64 = jpeg?.let { java.util.Base64.getEncoder().encodeToString(it) }
+            val body = Model.body(conf.model, system, user, b64, tokens).toByteArray(Charsets.UTF_8)
+            val roads = conf.order()
+            for ((i, road) in roads.withIndex()) {
+                if (stop.get()) return@Thread
+                if (one(conf, road, body, i < roads.size - 1, max, stop, to)) break
+            }
+            if (live === stop) live = null
+        }, "glim-mind").apply { isDaemon = true; start() }
+    }
+
+    private fun tell(stop: AtomicBoolean, run: () -> Unit) { ui.post { if (!stop.get()) run() } }
+
+    /** @return 이 길에서 끝났으면(답이든 거절이든) true. 다음 길로 가야 하면 false. */
+    private fun one(conf: Model.Conf, road: Model.Road, body: ByteArray, more: Boolean, max: Int,
+                    stop: AtomicBoolean, to: To): Boolean {
+        var conn: HttpURLConnection? = null
+        var started = false
+        try {
+            conn = (URL(conf.chatUrl(road)).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                // 다음 길이 남아 있으면 짧게 기다립니다. 집 안 주소는 밖에서 곧바로 막힙니다.
+                connectTimeout = if (more) 2500 else 8000
+                readTimeout = if (more) 12000 else 60000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("Accept", "text/event-stream")
+                for ((k, v) in conf.headers(road)) setRequestProperty(k, v)
+            }
+            conn.outputStream.use { it.write(body) }
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                val detail = conn.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                tell(stop) { to.failed(Model.httpReason(code, detail)) }
+                return true
+            }
+            val s = Model.Stream()
+            BufferedReader(InputStreamReader(conn.inputStream, Charsets.UTF_8)).use { r ->
+                while (!stop.get()) {
+                    val line = r.readLine() ?: break
+                    val piece = s.line(line)
+                    val bad = s.error
+                    if (bad != null) { tell(stop) { to.failed(Model.tidy(bad, 90)) }; return true }
+                    if (piece.isNotEmpty()) { started = true; val whole = Model.tidy(s.text(), max); tell(stop) { to.piece(whole) } }
+                    if (s.done) break
+                }
+            }
+            val whole = Model.tidy(s.text(), max)
+            tell(stop) { to.done(whole) }
+            return true
+        } catch (e: Exception) {
+            if (stop.get()) return true
+            // 글자가 이미 오기 시작했으면 다른 길로 다시 보내지 않습니다. 답이 둘로 갈립니다.
+            if (!started && more) return false
+            val why = Model.reason(e.javaClass.simpleName, e.message.orEmpty())
+            tell(stop) { to.failed(why) }
+            return true
+        } finally {
+            try { conn?.disconnect() } catch (e: Exception) {}
+        }
+    }
+}

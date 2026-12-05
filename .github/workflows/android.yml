@@ -1,4 +1,4 @@
-name: ask
+name: glim
 
 on:
   push:
@@ -11,6 +11,7 @@ permissions:
   contents: write
 
 jobs:
+  # 모듈 이름을 여기에 적지 않습니다. settings.gradle.kts 에 있는 것을 전부 시험하고 빌드합니다.
   build:
     runs-on: ubuntu-latest
     steps:
@@ -30,35 +31,35 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      # 디버그 서명 키는 빌드 기계가 그때그때 새로 만듭니다. 그러면 빌드마다 서명이 달라져
+      # 새 판을 덮어 깔 수 없고, 앱끼리 설정과 자리를 나누는 서명 권한도 어긋납니다.
+      # 그래서 한 번 만든 키를 이어 씁니다. 저장소에 넣지 않고, 남의 PR 에는 주지 않습니다.
+      - name: 디버그 서명 키 이어 쓰기
+        if: github.event_name == 'push'
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: glim-debug-keystore-v1
+
       - name: 단위 시험
-        run: gradle :ask:testDebugUnitTest :pad:testDebugUnitTest :web:testDebugUnitTest :route:testDebugUnitTest :hud:testDebugUnitTest :read:testDebugUnitTest :cue:testDebugUnitTest :talk:testDebugUnitTest :bus:testDebugUnitTest --no-daemon
+        run: gradle testDebugUnitTest --no-daemon
 
       - name: 시험 결과 올리기
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: ask-test-report
-          path: ask/build/reports/tests/
+          name: glim-test-reports
+          path: "*/build/reports/tests/"
           if-no-files-found: ignore
 
       - name: 디버그 APK
-        run: gradle :ask:assembleDebug :pad:assembleDebug :web:assembleDebug :route:assembleDebug :hud:assembleDebug :relay:assembleDebug :read:assembleDebug :cue:assembleDebug :talk:assembleDebug :bus:assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon
 
       - name: 디버그 APK 올리기
         uses: actions/upload-artifact@v4
         with:
-          name: glim-ask-debug-apk
-          path: |
-            ask/build/outputs/apk/debug/*.apk
-            pad/build/outputs/apk/debug/*.apk
-            web/build/outputs/apk/debug/*.apk
-            route/build/outputs/apk/debug/*.apk
-            hud/build/outputs/apk/debug/*.apk
-            relay/build/outputs/apk/debug/*.apk
-            read/build/outputs/apk/debug/*.apk
-            cue/build/outputs/apk/debug/*.apk
-            talk/build/outputs/apk/debug/*.apk
-            bus/build/outputs/apk/debug/*.apk
+          name: glim-debug-apk
+          path: "*/build/outputs/apk/debug/*.apk"
 
   # main 에 들어갈 때마다 같은 자리의 릴리스(ask-latest)를 갈아 끼웁니다. 내려받는 주소가
   # 바뀌지 않아 홈페이지의 받기 단추와 QR 이 늘 최신을 가리킵니다.
@@ -70,18 +71,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.9"
-
       # 처음 설치부터 같은 키로 서명해야 다음 버전이 설정을 지우지 않고 덮입니다.
-      # 키는 저장소에 없고, 비밀값에서 임시 파일로 풀어 씁니다.
-      # 비밀값이 아직 없으면 서명 없이 빌드하고, 그 사실을 로그에 남깁니다.
+      # 릴리스 키는 저장소에 없고, 비밀값에서 임시 파일로 풀어 씁니다.
       - name: 서명 키 풀기
         env:
           KEY_B64: ${{ secrets.GLIM_KEYSTORE_BASE64 }}
@@ -89,51 +80,73 @@ jobs:
           if [ -n "$KEY_B64" ]; then
             printf '%s' "$KEY_B64" | base64 -d > "$RUNNER_TEMP/glim.p12"
             echo "GLIM_KEYSTORE=$RUNNER_TEMP/glim.p12" >> "$GITHUB_ENV"
-            echo "서명 키를 찾았습니다."
-          else
-            echo "::warning::GLIM_KEYSTORE_BASE64 비밀값이 없어 서명하지 않고 빌드합니다. 서명 없는 APK 는 안경에 설치되지 않을 수 있습니다."
-          fi
-
-      # 서명 없는 APK 는 안드로이드가 설치를 거부합니다. 릴리스 키가 아직 없으면
-      # 디버그 키로 서명된 빌드를 올려서, 내려받는 쪽이 늘 설치할 수 있게 합니다.
-      - name: APK 빌드
-        env:
-          GLIM_KEYSTORE_PASSWORD: ${{ secrets.GLIM_KEYSTORE_PASSWORD }}
-        run: |
-          if [ -n "$GLIM_KEYSTORE" ]; then
-            gradle :ask:assembleRelease :pad:assembleRelease :web:assembleRelease :route:assembleRelease :hud:assembleRelease :relay:assembleRelease :read:assembleRelease :cue:assembleRelease :talk:assembleRelease :bus:assembleRelease --no-daemon
             echo "KIND=release" >> "$GITHUB_ENV"
             echo "SIGNED_WITH=릴리스 키" >> "$GITHUB_ENV"
           else
-            gradle :ask:assembleDebug :pad:assembleDebug :web:assembleDebug :route:assembleDebug :hud:assembleDebug :relay:assembleDebug :read:assembleDebug :cue:assembleDebug :talk:assembleDebug :bus:assembleDebug --no-daemon
+            echo "::warning::GLIM_KEYSTORE_BASE64 비밀값이 없어 디버그 키로 서명한 빌드를 올립니다."
             echo "KIND=debug" >> "$GITHUB_ENV"
-            echo "SIGNED_WITH=디버그 키" >> "$GITHUB_ENV"
+            echo "SIGNED_WITH=디버그 키 (빌드 사이에 이어 씁니다. 릴리스 키를 넣으면 한 번 지우고 다시 깔아야 합니다)" >> "$GITHUB_ENV"
           fi
+
+      # 릴리스 키가 있을 때만 다시 빌드합니다.
+      - uses: actions/setup-java@v4
+        if: env.GLIM_KEYSTORE != ''
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        if: env.GLIM_KEYSTORE != ''
+        with:
+          gradle-version: "8.9"
+
+      - name: 릴리스 APK
+        if: env.GLIM_KEYSTORE != ''
+        env:
+          GLIM_KEYSTORE_PASSWORD: ${{ secrets.GLIM_KEYSTORE_PASSWORD }}
+        run: gradle assembleRelease --no-daemon
+
+      # 릴리스 키가 없으면 앞 작업이 만든 디버그 빌드를 그대로 올립니다. 두 번 빌드하지 않습니다.
+      - name: 디버그 APK 받기
+        if: env.GLIM_KEYSTORE == ''
+        uses: actions/download-artifact@v4
+        with:
+          name: glim-debug-apk
+          path: .
 
       # 두 벌을 올립니다. 판 번호가 붙은 것과, 늘 같은 이름인 것.
       # 같은 이름 덕에 이 주소가 항상 최신을 가리킵니다:
-      #   https://github.com/<저장소>/releases/latest/download/glim-ask.apk
+      #   https://github.com/<저장소>/releases/download/ask-latest/glim-<앱>.apk
       - name: 이름 붙이기
         run: |
           mkdir -p out
-          for app in ask pad web route hud relay read cue talk bus; do
-            src=$(ls "$app/build/outputs/apk/$KIND"/*.apk | head -1)
+          built=""
+          for dir in */build/outputs/apk/"$KIND"; do
+            [ -d "$dir" ] || continue
+            app="${dir%%/*}"
+            src=$(ls "$dir"/*.apk 2>/dev/null | head -1)
+            [ -n "$src" ] || continue
             cp "$src" "out/glim-$app.apk"
             if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
               cp "$src" "out/glim-$app-${GITHUB_REF_NAME#ask-v}.apk"
             fi
+            built="$built $app"
           done
           ls -l out
+          echo "BUILT=$built" >> "$GITHUB_ENV"
 
       - name: 어느 자리에 낼지
         run: |
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             echo "TAG=${GITHUB_REF_NAME}" >> "$GITHUB_ENV"
-            echo "TITLE=보고 묻기 ${GITHUB_REF_NAME#ask-v}" >> "$GITHUB_ENV"
+            echo "TITLE=Glim ${GITHUB_REF_NAME#ask-v}" >> "$GITHUB_ENV"
           else
             echo "TAG=ask-latest" >> "$GITHUB_ENV"
-            echo "TITLE=보고 묻기 · 최신 빌드" >> "$GITHUB_ENV"
+            echo "TITLE=Glim · 최신 빌드" >> "$GITHUB_ENV"
           fi
+
+      - name: 안내 글 만들기
+        run: python3 tools/release-notes.py $BUILT > "$RUNNER_TEMP/notes.md" && cat "$RUNNER_TEMP/notes.md"
 
       - name: 릴리스 만들기
         uses: softprops/action-gh-release@v2
@@ -142,28 +155,4 @@ jobs:
           name: ${{ env.TITLE }}
           make_latest: true
           files: out/*.apk
-          body: |
-            ${{ env.TITLE }} · ${{ github.sha }}
-
-            **받기** — 휴대폰 브라우저에서 바로
-
-            - 안경 조작: https://github.com/${{ github.repository }}/releases/download/ask-latest/glim-pad.apk
-            - 보고 묻기: https://github.com/${{ github.repository }}/releases/download/ask-latest/glim-ask.apk
-            - 브라우저: https://github.com/${{ github.repository }}/releases/download/ask-latest/glim-web.apk
-            - 길 안내: https://github.com/${{ github.repository }}/releases/download/ask-latest/glim-route.apk
-            - HUD 커넥터: https://github.com/${{ github.repository }}/releases/download/ask-latest/glim-hud.apk
-            - HUD 커넥터 (휴대폰에 넣는 쪽): https://github.com/${{ github.repository }}/releases/download/ask-latest/glim-relay.apk
-            - 확대·읽기: https://github.com/${{ github.repository }}/releases/download/ask-latest/glim-read.apk
-            - 프롬프터: https://github.com/${{ github.repository }}/releases/download/ask-latest/glim-cue.apk
-            - 라이브 통역: https://github.com/${{ github.repository }}/releases/download/ask-latest/glim-talk.apk
-            - 버스: https://github.com/${{ github.repository }}/releases/download/ask-latest/glim-bus.apk
-
-            **안경에 넣기** — Hi Rokid → 홈 → 도구상자 → 안경 앱 관리에서 받은 APK 를 고릅니다.
-
-            **처음 켜면** 설정 QR 을 묻습니다. `tools/setup-qr.html` 을 휴대폰이나 PC 에서 열어
-            모델 주소를 넣고 만든 QR 을 안경을 쓴 채 보세요.
-
-            서명: ${{ env.SIGNED_WITH }}.
-            디버그 키로 서명된 빌드는 나중에 릴리스 키로 바뀔 때 한 번 지우고 다시 설치해야 합니다.
-
-            실제 로키드 글래스 2 에서 확인했는지는 README 의 진행 상황 표를 보세요.
+          body_path: ${{ runner.temp }}/notes.md

@@ -67,6 +67,9 @@ kotlin {
 }
 
 dependencies {
+    // 렌즈·자리·방위 같은 공통 뼈대.
+    implementation(project(":kit"))
+
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-ktx:1.9.2")

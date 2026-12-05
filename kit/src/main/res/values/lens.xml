@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="lens_black">#FF000000</color>
+    <color name="lens_icon_bg">#04140B</color>
+
+    <!--
+      도파관에서 검은색은 투명합니다. 창을 검게 두면 앞이 가려지지 않고, 켜는 화소가 줄어
+      263 mAh 배터리를 덜 씁니다. 글자와 선은 LensActivity 가 직접 그립니다.
+    -->
+    <style name="Theme.Lens" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/lens_black</item>
+        <item name="android:colorBackground">@color/lens_black</item>
+        <item name="android:statusBarColor">@color/lens_black</item>
+        <item name="android:navigationBarColor">@color/lens_black</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+</resources>

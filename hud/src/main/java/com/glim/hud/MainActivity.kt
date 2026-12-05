@@ -85,20 +85,21 @@ class MainActivity : AppCompatActivity() {
         store = Store(this)
         book = store.rules()
         hear = Hear(this)
-        link = Link(store.key())
-
-        val ok = link.start(object : Link.Watcher {
+        // 휴대폰을 받는 자리는 화면과 따로 살아 있습니다. 다른 Glim 앱이 자리를 물을 때도 써야 해서.
+        val shared = Hub.link(this)
+        link = shared ?: Link(store.key())
+        if (shared == null) note = "자리(8724)를 열지 못했습니다. 앱을 다시 켜 보세요"
+        Hub.watch(object : Link.Watcher {
             override fun came(notes: List<Note.Item>) { ui.post { onNotes(notes) } }
             override fun linked(on: Boolean) { ui.post { if (!linked) { linked = true; if (stage == Stage.PAIR) stage = Stage.CARDS; draw() } } }
         })
-        if (!ok) note = "자리(8724)를 열지 못했습니다. 앱을 다시 켜 보세요"
 
         ui.post(tick)
         draw()
     }
 
     override fun onDestroy() {
-        link.stop()
+        Hub.watch(null)
         hear?.stop()
         ui.removeCallbacksAndMessages(null)
         super.onDestroy()
@@ -134,7 +135,10 @@ class MainActivity : AppCompatActivity() {
             return true
         }
         when (Keys.meaning(code)) {
-            Keys.Act.TAP -> { tap(); return true }
+            Keys.Act.TAP -> {
+                if ((e?.repeatCount ?: 0) == 0) { held = false; ui.removeCallbacks(holdRun); ui.postDelayed(holdRun, HOLD_MS) }
+                return true
+            }
             Keys.Act.NEXT -> { next(); return true }
             Keys.Act.BACK -> { back(); return true }
             else -> {}
@@ -143,9 +147,21 @@ class MainActivity : AppCompatActivity() {
         return super.onKeyDown(code, e)
     }
 
-    override fun onKeyLongPress(code: Int, e: KeyEvent?): Boolean {
-        if (code in Keys.TAP) { hold(); return true }
-        return super.onKeyLongPress(code, e)
+    // 길게 누르기는 누르고 있는 동안 스스로 잽니다. 전에는 시스템이 알려 주기를 기다렸는데,
+    // 그 신호는 따로 청하지 않으면 오지 않아서 길게 누르기가 통하지 않았습니다.
+    // 이제 기기가 반복 키를 보내든 말든 똑같이 동작하고, 탭은 손을 뗄 때 셉니다.
+    private val HOLD_MS = 550L
+    private var held = false
+    private val holdRun = Runnable { held = true; hold() }
+
+    override fun onKeyUp(code: Int, e: KeyEvent?): Boolean {
+        if (code in Keys.TAP) {
+            ui.removeCallbacks(holdRun)
+            if (!held && !learning) tap()
+            held = false
+            return true
+        }
+        return super.onKeyUp(code, e)
     }
 
     private fun note(what: String) {

@@ -21,6 +21,7 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "glim"
+include(":kit")
 include(":ask")
 include(":pad")
 include(":web")
@@ -31,3 +32,4 @@ include(":read")
 include(":cue")
 include(":talk")
 include(":bus")
+include(":caption")

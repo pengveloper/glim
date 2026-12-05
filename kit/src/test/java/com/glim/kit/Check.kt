@@ -1,0 +1,295 @@
+package com.glim.kit
+
+import kotlin.math.cos
+import kotlin.math.sin
+
+/** 공통 뼈대의 순수 로직: 글 폭, 머리 자세, 고갯짓, 방위, 자리. */
+object Check : Checks() {
+
+    fun run(): Int {
+        start()
+        lens(); pose(); nod(); flick(); aim(); fix(); json(); model()
+        return done()
+    }
+
+    private fun lens() {
+        part("Lens · 글 폭과 접기")
+        same("한글은 두 칸", Lens.width("가나다"), 6)
+        same("섞인 글", Lens.width("버스 7016"), 9)
+        same("넘치지 않으면 그대로", Lens.clip("abc", 5), "abc")
+        same("넘치면 … 로", Lens.clip("abcdefgh", 5), "abcd…")
+        ok("한글을 반으로 자르지 않는다", Lens.width(Lens.clip("가나다라마바사", 8)) <= 8, Lens.clip("가나다라마바사", 8))
+        same("양 끝 맞춤의 폭", Lens.width(Lens.row("왼쪽", "3분", 20)), 20)
+        ok("양 끝 맞춤은 오른쪽을 지킨다", Lens.row("아주 긴 왼쪽 글이 여기 있습니다", "12분", 16).endsWith("12분"))
+        same("가운데", Lens.center("ab", 6), "  ab")
+
+        val w = Lens.wrap("하나 둘 셋 넷 다섯 여섯 일곱", 10)
+        ok("접은 줄은 모두 폭 안", w.all { Lens.width(it) <= 10 }, w)
+        same("낱말을 잃지 않는다", w.joinToString(" "), "하나 둘 셋 넷 다섯 여섯 일곱")
+        val long = Lens.wrap("abcdefghijklmnopqrstuvwxyz", 10)
+        same("긴 낱말은 글자에서 끊는다", long, listOf("abcdefghij", "klmnopqrst", "uvwxyz"))
+        same("줄바꿈을 지킨다", Lens.wrap("가\n나", 10), listOf("가", "나"))
+        same("문단 사이 빈 줄 하나", Lens.wrap("가\n\n\n나", 10), listOf("가", "", "나"))
+        same("빈 글", Lens.wrap("  \n ", 10), emptyList<String>())
+        same("쪽 나누기", Lens.pages(listOf("1", "2", "3", "4", "5"), 2).size, 3)
+        same("빈 쪽", Lens.pages(emptyList(), 3).size, 0)
+        same("막대 반", Lens.bar(0.5, 8), "████░░░░")
+        same("막대는 넘치지 않는다", Lens.bar(7.0, 4), "████")
+        same("쪽 번호", Lens.pageNo(2, 7), "3/7")
+        same("한 쪽이면 번호 없음", Lens.pageNo(0, 1), "")
+        same("시계", Lens.clock(65), "1:05")
+        same("시계 한 시간 넘게", Lens.clock(3723), "1:02:03")
+        same("숫자 끝의 0", Lens.num(3.0), "3")
+        same("숫자 소수", Lens.num(3.14159, 2), "3.14")
+    }
+
+    /** 방위 yaw(시계 방향), 끄덕임 pitch 로 머리를 둔 회전 행렬. 기본 축 기준. */
+    private fun matrix(yaw: Double, pitch: Double, roll: Double = 0.0): FloatArray {
+        val y = Math.toRadians(yaw); val p = Math.toRadians(pitch); val r = Math.toRadians(roll)
+        // 세계: x 동, y 북, z 위. 앞 f, 오른쪽 rt, 위 up 을 만든 뒤 기기축(오른쪽, 위, 뒤)의 열로 둡니다.
+        val f = Pose.V(sin(y) * cos(p), cos(y) * cos(p), sin(p))
+        val flatRight = Pose.V(cos(y), -sin(y), 0.0)
+        val up0 = flatRight.cross(f)
+        val rt = flatRight * cos(r) + up0 * -sin(r)
+        val up = rt.cross(f)
+        val b = f * -1.0
+        return floatArrayOf(
+            rt.x.toFloat(), up.x.toFloat(), b.x.toFloat(),
+            rt.y.toFloat(), up.y.toFloat(), b.y.toFloat(),
+            rt.z.toFloat(), up.z.toFloat(), b.z.toFloat(),
+        )
+    }
+
+    private fun pose() {
+        part("Pose · 머리 자세")
+        val a = Pose.look(matrix(90.0, 0.0))
+        near("동쪽을 본다", a.yaw, 90.0, 0.1); near("수평", a.pitch, 0.0, 0.1); near("기울지 않음", a.roll, 0.0, 0.1)
+        near("위를 본다", Pose.look(matrix(10.0, 30.0)).pitch, 30.0, 0.1)
+        near("아래를 본다", Pose.look(matrix(10.0, -40.0)).pitch, -40.0, 0.1)
+        near("끄덕여도 방위는 그대로", Pose.look(matrix(200.0, -40.0)).yaw, 200.0, 0.1)
+        near("오른쪽으로 기울임", Pose.look(matrix(0.0, 0.0, 20.0)).roll, 20.0, 0.1)
+        near("왼쪽으로 기울임", Pose.look(matrix(0.0, 0.0, -15.0)).roll, -15.0, 0.1)
+        near("바닥을 똑바로 봐도 방위가 남는다", Pose.look(matrix(120.0, -85.0)).yaw, 120.0, 0.5)
+        near("하늘을 똑바로 봐도", Pose.look(matrix(300.0, 86.0)).yaw, 300.0, 0.5)
+
+        val (p0, r0) = Pose.tilt(Pose.V(0.0, 9.8, 0.0))
+        near("중력만: 똑바로", p0, 0.0, 0.01); near("중력만: 기울지 않음", r0, 0.0, 0.01)
+        near("중력만: 30도 숙임", Pose.tilt(Pose.V(0.0, cos(Math.toRadians(30.0)), sin(Math.toRadians(30.0)))).first, -30.0, 0.01)
+        near("중력만: 오른쪽 20도", Pose.tilt(Pose.V(-sin(Math.toRadians(20.0)), cos(Math.toRadians(20.0)), 0.0)).second, 20.0, 0.01)
+
+        near("왼쪽으로 돌면 −", Pose.turnRate(Pose.V(0.0, 1.0, 0.0), Pose.V(0.0, 9.8, 0.0)), -57.3, 0.1)
+        near("끄덕임은 돌림이 아니다", Pose.turnRate(Pose.V(1.0, 0.0, 0.0), Pose.V(0.0, 9.8, 0.0)), 0.0, 0.001)
+
+        // 센서가 옆으로 누워 달린 기기: 머리 위가 기기 x, 머리 뒤가 기기 y.
+        val ax = Pose.learn(Pose.V(9.8, 0.0, 0.0), Pose.V(9.8 * cos(0.6), 9.8 * sin(0.6), 0.0))
+        ok("축을 배운다", ax != null)
+        near("위 축", ax!!.u.x, 1.0, 0.001); near("뒤 축", ax.b.y, 1.0, 0.001); near("오른쪽 축", ax.r.z, 1.0, 0.001)
+        near("배운 축으로 숙임을 잰다", Pose.tilt(Pose.V(cos(0.3), sin(0.3), 0.0), ax).first, -Math.toDegrees(0.3), 0.01)
+        ok("두 자세가 같으면 못 배운다", Pose.learn(Pose.V(0.0, 9.8, 0.0), Pose.V(0.0, 9.7, 0.5)) == null)
+        val back = Pose.Axes.read(ax.write())
+        ok("축을 적었다 읽는다", back != null && back.u.x > 0.999, back)
+        ok("엉뚱한 글은 축이 아니다", Pose.Axes.read("1 2 3") == null && Pose.Axes.read(null) == null)
+    }
+
+    /** 50Hz 로 사인 흔들림을 넣습니다. */
+    private fun shake(w: Nod.Watch, t0: Long, ms: Long, yawAmp: Double, pitchAmp: Double, hz: Double,
+                      baseYaw: Double = 100.0): Nod.Sign? {
+        var got: Nod.Sign? = null
+        var t = 0L
+        while (t <= ms) {
+            val ph = 2 * Math.PI * hz * t / 1000.0
+            val s = w.feed(t0 + t, Geo.norm(baseYaw + yawAmp * sin(ph)), pitchAmp * sin(ph))
+            if (s != null && got == null) got = s
+            t += 20
+        }
+        return got
+    }
+
+    private fun nod() {
+        part("Nod · 끄덕임과 가로젓기")
+        same("끄덕이면 예", shake(Nod.Watch(), 0, 1500, 0.0, 8.0, 2.0), Nod.Sign.YES)
+        same("가로저으면 아니오", shake(Nod.Watch(), 0, 1500, 14.0, 0.0, 2.0), Nod.Sign.NO)
+        same("북쪽을 넘나들며 저어도", shake(Nod.Watch(), 0, 1500, 14.0, 0.0, 2.0, baseYaw = 358.0), Nod.Sign.NO)
+        same("작게 까딱인 것은 아니다", shake(Nod.Watch(), 0, 1500, 0.0, 2.0, 2.0), null)
+        same("천천히 위아래로 훑는 것은 아니다", shake(Nod.Watch(), 0, 6000, 0.0, 20.0, 0.3), null)
+        same("천천히 둘러보는 것도 아니다", shake(Nod.Watch(), 0, 6000, 60.0, 0.0, 0.25), null)
+        same("끄덕이며 살짝 돌아가도 예", shake(Nod.Watch(), 0, 1500, 3.0, 9.0, 2.0), Nod.Sign.YES)
+
+        val w = Nod.Watch()
+        same("한 번 알아챈다", shake(w, 0, 1200, 0.0, 8.0, 2.0), Nod.Sign.YES)
+        var again: Nod.Sign? = null
+        for (i in 0..40) again = again ?: w.feed(1220L + i * 20, 100.0, 0.0)
+        same("멈추면 더 세지 않는다", again, null)
+        same("쉬고 나면 다시 받는다", shake(w, 4000, 1500, 14.0, 0.0, 2.0), Nod.Sign.NO)
+
+        // 걸을 때 머리는 위아래로 2Hz 쯤 1~2도 흔들립니다.
+        same("걸음에 속지 않는다", shake(Nod.Watch(), 0, 5000, 1.0, 1.8, 2.0), null)
+    }
+
+    private fun flickTo(f: Nod.Flick, t0: Long, yaw: Double, pitch: Double): Pair<Nod.Way?, Long> {
+        var t = t0; var got: Nod.Way? = null
+        // 0.25초에 걸쳐 갔다가 0.25초에 돌아옵니다.
+        for (i in 1..12) { t += 20; got = got ?: f.feed(t, Geo.norm(50 + yaw * i / 12), pitch * i / 12) }
+        for (i in 11 downTo 0) { t += 20; got = got ?: f.feed(t, Geo.norm(50 + yaw * i / 12), pitch * i / 12) }
+        for (i in 0..20) { t += 20; got = got ?: f.feed(t, 50.0, 0.0) }
+        return got to t
+    }
+
+    private fun flick() {
+        part("Nod.Flick · 한쪽으로 까딱")
+        fun fresh(): Nod.Flick { val f = Nod.Flick(); for (i in 0..30) f.feed(i * 20L, 50.0, 0.0); return f }
+        same("위", flickTo(fresh(), 700, 0.0, 14.0).first, Nod.Way.UP)
+        same("아래", flickTo(fresh(), 700, 0.0, -14.0).first, Nod.Way.DOWN)
+        same("오른쪽", flickTo(fresh(), 700, 20.0, 0.0).first, Nod.Way.RIGHT)
+        same("왼쪽", flickTo(fresh(), 700, -20.0, 0.0).first, Nod.Way.LEFT)
+        same("조금 움직인 것은 아니다", flickTo(fresh(), 700, 5.0, 3.0).first, null)
+
+        val f = fresh()
+        val (a, t1) = flickTo(f, 700, 0.0, 14.0)
+        val (b, t2) = flickTo(f, t1, 20.0, 0.0)
+        val (c, _) = flickTo(f, t2, 0.0, -14.0)
+        same("이어서 세 번", listOf(a, b, c), listOf(Nod.Way.UP, Nod.Way.RIGHT, Nod.Way.DOWN))
+
+        // 고개를 돌린 채 머물면 거기가 새 기준이 됩니다.
+        val g = fresh(); var t = 700L; var n = 0
+        for (i in 1..10) { t += 20; if (g.feed(t, 50.0 + 3.0 * i, 0.0) != null) n++ }
+        for (i in 0..100) { t += 20; if (g.feed(t, 80.0, 0.0) != null) n++ }
+        same("돌린 채 머물면 한 번만", n, 1)
+        var back: Nod.Way? = null
+        for (i in 1..10) { t += 20; back = back ?: g.feed(t, 80.0 - 2.0 * i, 0.0) }
+        same("새 기준에서 다시 받는다", back, Nod.Way.LEFT)
+    }
+
+    private fun aim() {
+        part("Aim · 나침반 없이 방위")
+        val here = Geo.At(37.5745, 126.9590)
+        fun step(from: Geo.At, bearing: Double, m: Double): Geo.At {
+            val r = Math.toRadians(bearing)
+            return Geo.At(from.lat + m * cos(r) / 111_320.0, from.lon + m * sin(r) / (111_320.0 * cos(Math.toRadians(from.lat))))
+        }
+        var st = Aim.State()
+        ok("처음엔 모른다", Aim.heading(st, 10.0) == null && Aim.trust(st, 0) == Aim.Trust.NONE)
+
+        // 센서 방위는 참 방위보다 70도 작게 나오는 기기. 동쪽(90)으로 걷습니다.
+        var at = here; var now = 0L
+        for (i in 0..20) { st = Aim.walked(st, at, 5.0, 20.0, now); at = step(at, 90.0, 1.4); now += 1000 }
+        near("걸으면 맞는다", Aim.heading(st, 20.0)!!, 90.0, 3.0)
+        ok("한 번 맞추면 대강", Aim.trust(Aim.walked(Aim.walked(Aim.State(), here, 5.0, 20.0, 0), step(here, 90.0, 20.0), 5.0, 20.0, 9000), 9000) == Aim.Trust.ROUGH)
+        ok("여러 번이면 믿는다", Aim.trust(st, now) == Aim.Trust.GOOD, st.fixes)
+        ok("오래되면 낮춘다", Aim.trust(st, now + Aim.STALE_MS + 1) == Aim.Trust.ROUGH)
+        near("고개를 돌리면 따라 돈다", Aim.heading(st, 110.0)!!, 180.0, 3.0)
+
+        // 두리번거리며 걸으면 그 구간은 버립니다.
+        var s2 = Aim.State(); at = here; now = 0L
+        for (i in 0..20) { s2 = Aim.walked(s2, at, 5.0, if (i % 2 == 0) 0.0 else 60.0, now); at = step(at, 90.0, 1.4); now += 1000 }
+        ok("두리번거리면 맞추지 않는다", Aim.heading(s2, 0.0) == null)
+
+        // 조금 옮긴 것(GPS 떨림)으로는 맞추지 않습니다.
+        var s3 = Aim.State()
+        s3 = Aim.walked(s3, here, 5.0, 0.0, 0); s3 = Aim.walked(s3, step(here, 0.0, 6.0), 5.0, 0.0, 3000)
+        ok("자리 떨림에 속지 않는다", Aim.heading(s3, 0.0) == null)
+        var s4 = Aim.State()
+        s4 = Aim.walked(s4, here, 40.0, 0.0, 0); s4 = Aim.walked(s4, step(here, 0.0, 20.0), 40.0, 0.0, 9000)
+        ok("오차가 크면 더 멀리 걸어야", Aim.heading(s4, 0.0) == null)
+
+        val p = Aim.point(Aim.State(), 350.0, 10.0, 5)
+        near("짚으면 바로 맞는다", Aim.heading(p, 350.0)!!, 10.0, 0.001)
+        ok("짚은 것은 믿는다", Aim.trust(p, 6) == Aim.Trust.GOOD)
+        near("북쪽 건너 섞기", Aim.blend(350.0, 10.0, 0.5), 0.0, 0.001)
+        var c = Aim.State()
+        for (i in 0..30) c = Aim.compass(c, 100.0, if (i % 2 == 0) 138.0 else 142.0, i.toLong())
+        near("나침반은 떨림을 줄여 받는다", Aim.heading(c, 100.0)!!, 140.0, 1.5)
+    }
+
+    private fun fix() {
+        part("Fix · 자리 고르기")
+        val a = Fix.read("37.574500 126.959000 12 1000", Fix.From.PHONE)
+        ok("읽는다", a != null && a.acc == 12.0 && a.ms == 1000L, a)
+        same("적었다 읽으면 같다", Fix.read(a!!.write(), Fix.From.PHONE), a)
+        ok("칸이 모자라면 아니다", Fix.read("37.5 126.9", Fix.From.PHONE) == null)
+        ok("지구 밖은 아니다", Fix.read("137.5 126.9 5 1", Fix.From.PHONE) == null)
+        ok("0,0 은 못 잡았다는 뜻", Fix.read("0 0 5 1", Fix.From.PHONE) == null)
+        ok("null", Fix.read(null, Fix.From.PHONE) == null)
+
+        val at = Geo.At(37.0, 127.0)
+        val phone = Fix(at, 15.0, 100_000, Fix.From.PHONE)
+        val glass = Fix(at, 40.0, 100_500, Fix.From.GLASSES)
+        val old = Fix(at, 3.0, 10_000, Fix.From.GLASSES)
+        val saved = Fix(at, 0.0, 0, Fix.From.SAVED)
+        same("싱싱한 것 중 정확한 것", Fix.pick(listOf(phone, glass, old, saved), 101_000), phone)
+        same("싱싱한 게 없으면 가장 늦은 것", Fix.pick(listOf(phone, old, saved), 900_000), phone)
+        same("아무것도 없으면 박아 둔 자리", Fix.pick(listOf(saved), 900_000), saved)
+        same("하나도 없으면 null", Fix.pick(emptyList(), 0), null)
+        ok("박아 둔 자리는 싱싱하다고 하지 않는다", !saved.fresh(1))
+        same("방금 잡힌 자리", phone.say(101_000), "휴대폰 ±15m")
+        same("조금 된 자리", phone.say(160_000), "휴대폰 60초 전")
+        same("오래된 자리", phone.say(100_000 + 600_000), "휴대폰 10분 전")
+    }
+
+    private fun json() {
+        part("Json · 읽고 쓰기")
+        val o = Json.obj("""{"a":1,"b":[true,null,"x\ny"],"c":{"d":"\uac00"},"e":-2.5e1}""")
+        ok("읽는다", o != null)
+        same("숫자", Json.num(o, "a"), 1.0)
+        same("배열 속", Json.at(o, "b.0"), true)
+        same("줄바꿈 풀기", Json.str(o, "b.2"), "x\ny")
+        same("유니코드 풀기", Json.str(o, "c.d"), "가")
+        same("지수", Json.num(o, "e"), -25.0)
+        same("없는 길", Json.at(o, "c.z.q"), null)
+        same("글로 온 숫자도", Json.num(Json.obj("""{"n":"37.5"}"""), "n"), 37.5)
+        same("하나뿐인 것을 목록으로", Json.list(Json.obj("""{"item":{"k":1}}"""), "item").size, 1)
+        same("없으면 빈 목록", Json.list(o, "nope").size, 0)
+        ok("반쪽은 null", Json.parse("""{"a":""") == null)
+        ok("뒤에 군더더기가 있으면 null", Json.parse("""{"a":1} x""") == null)
+        ok("빈 객체와 배열", Json.obj("{}")!!.isEmpty() && (Json.parse("[]") as List<*>).isEmpty())
+        same("쓰기", Json.write(linkedMapOf("a" to 1, "b" to listOf("x\"y", 2.5, null, true))), """{"a":1,"b":["x\"y",2.5,null,true]}""")
+        same("썼다 읽으면 같다", Json.str(Json.obj(Json.write(mapOf("t" to "탭\t줄\n끝"))), "t"), "탭\t줄\n끝")
+    }
+
+    private fun model() {
+        part("Model · 설정과 흘러오는 답")
+        val c = Model.parse("GLIM1 url=http://192.168.0.7:11434 away=https://ask.example.kr model=qwen2.5vl key=k name=\"집 PC\" cfid=i cfsecret=s")
+        ok("설정을 읽는다", c != null && c.name == "집 PC" && c.model == "qwen2.5vl", c)
+        same("집 안부터", c!!.order(), listOf(Model.Road.HOME, Model.Road.AWAY))
+        same("끝점을 붙인다", c.chatUrl(Model.Road.HOME), "http://192.168.0.7:11434/v1/chat/completions")
+        ok("관문 머리글은 밖 길에만", c.headers(Model.Road.HOME).size == 1 && c.headers(Model.Road.AWAY).size == 3)
+        same("적었다 읽으면 같다", Model.parse(Model.write(c)), c)
+        ok("밖 주소만 있어도 된다", Model.parse("GLIM1 away=https://a.b model=m")?.order() == listOf(Model.Road.AWAY))
+        ok("모델 이름이 없으면 아니다", Model.parse("GLIM1 url=http://a.b") == null)
+        ok("주소가 이상하면 아니다", Model.parse("GLIM1 url=ftp://a.b model=m") == null)
+        ok("남의 QR", Model.parse("GLIMB1 key=1") == null && Model.parse(null) == null)
+        same("이름이 없으면 주소로 부른다", Model.parse("GLIM1 url=http://10.0.0.2:1234/v1 model=m")!!.label(), "10.0.0.2")
+
+        val b = Json.obj(Model.body("m", "시스템", "뭐가 보여?", "QUJD", 99))
+        same("사진을 같이 넣는다", Json.str(b, "messages.1.content.1.image_url.url"), "data:image/jpeg;base64,QUJD")
+        same("물음", Json.str(b, "messages.1.content.0.text"), "뭐가 보여?")
+        same("길이 한도", Json.num(b, "max_tokens"), 99.0)
+        same("글만 보낼 때", Json.str(Json.obj(Model.body("m", "s", "안녕", null, 5)), "messages.1.content"), "안녕")
+
+        val s = Model.Stream()
+        s.line("data: {\"choices\":[{\"delta\":{\"role\":\"assistant\"}}]}")
+        s.line("data: {\"choices\":[{\"delta\":{\"content\":\"빨간 \"}}]}")
+        s.line(": keep-alive")
+        s.line("data: {\"choices\":[{\"delta\":{\"content\":\"사과\"},\"finish_reason\":null}]}")
+        ok("이어 붙인다", s.text() == "빨간 사과" && !s.done, s.text())
+        s.line("data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}")
+        ok("끝을 안다", s.done)
+        val o = Model.Stream(); o.line("{\"message\":{\"content\":\"안녕\"},\"done\":false}"); o.line("{\"message\":{\"content\":\"\"},\"done\":true}")
+        ok("Ollama 꼴도", o.text() == "안녕" && o.done)
+        val e = Model.Stream(); e.line("data: {\"error\":{\"message\":\"model not found\"}}")
+        same("거절을 읽는다", e.error, "model not found")
+        val d = Model.Stream(); d.line("data: [DONE]")
+        ok("DONE", d.done)
+        same("기호를 걷어낸다", Model.tidy("**굵게**  `코드`\n\n\n다음"), "굵게 코드\n다음")
+        ok("길면 자른다", Model.tidy("가".repeat(500), 10).length == 11)
+        ok("키 거절은 어디서 고치는지 알려 준다", Model.httpReason(401, "").contains("보고 묻기"))
+        same("서버가 준 까닭", Model.httpReason(400, "{\"error\":{\"message\":\"bad image\"}}"), "bad image")
+        ok("연결 거절", Model.reason("ConnectException", "Connection refused").contains("PC"))
+        same("색 바꾸기: 흰색", Tint.rgb(255.0, 128.0, 128.0), Tint.Rgb(255, 255, 255))
+        ok("색 바꾸기: 빨강 쪽", Tint.rgb(81.0, 90.0, 240.0).let { it.r > 200 && it.g < 60 && it.b < 60 })
+    }
+}
+
+fun main() {
+    kotlin.system.exitProcess(Check.run())
+}

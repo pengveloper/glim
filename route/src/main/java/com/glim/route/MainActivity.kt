@@ -1,5 +1,6 @@
 package com.glim.route
 
+import com.glim.kit.Geo
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -130,17 +131,16 @@ class MainActivity : AppCompatActivity() {
     override fun onRequestPermissionsResult(req: Int, perms: Array<out String>, res: IntArray) {
         super.onRequestPermissionsResult(req, perms, res)
         if (req != ASK_WHERE) return
-        if (granted()) listen()
-        else { stage = Stage.FAILED; reason = "위치 권한이 없으면 길을 안내할 수 없습니다"; draw() }
+        // 권한을 주지 않아도 휴대폰의 자리를 빌려 쓸 수 있습니다. 늘 듣기 시작합니다.
+        listen()
     }
 
     private fun listen() {
-        val ok = where.start(object : Where.Watcher {
+        where.start(object : Where.Watcher {
             override fun moved(fix: Guide.Fix) { ui.post { onMove(fix) } }
             override fun looked(deg: Double) { ui.post { onLook(deg) } }
             override fun lost(why: String) { ui.post { reason = why; draw() } }
         })
-        if (!ok) { stage = Stage.FAILED; reason = "위치를 읽을 수 없습니다. 설정에서 켜 주세요" }
         draw()
     }
 
@@ -184,7 +184,7 @@ class MainActivity : AppCompatActivity() {
         val from = where.last()
         if (from == null) {
             stage = Stage.FAILED
-            reason = "아직 내 자리를 못 찾았습니다. 하늘이 보이는 데서 잠시 기다려 주세요"
+            reason = where.say()
             draw(); return
         }
         stage = Stage.FINDING; reason = q; draw()
@@ -245,7 +245,10 @@ class MainActivity : AppCompatActivity() {
             return true
         }
         when (Keys.meaning(code)) {
-            Keys.Act.TAP -> { tap(); return true }
+            Keys.Act.TAP -> {
+                if ((e?.repeatCount ?: 0) == 0) { held = false; ui.removeCallbacks(holdRun); ui.postDelayed(holdRun, HOLD_MS) }
+                return true
+            }
             Keys.Act.NEXT -> { return true }
             Keys.Act.BACK -> { back(); return true }
             else -> {}
@@ -254,9 +257,21 @@ class MainActivity : AppCompatActivity() {
         return super.onKeyDown(code, e)
     }
 
-    override fun onKeyLongPress(code: Int, e: KeyEvent?): Boolean {
-        if (code in Keys.TAP) { hold(); return true }
-        return super.onKeyLongPress(code, e)
+    // 길게 누르기는 누르고 있는 동안 스스로 잽니다. 전에는 시스템이 알려 주기를 기다렸는데,
+    // 그 신호는 따로 청하지 않으면 오지 않아서 길게 누르기가 통하지 않았습니다.
+    // 이제 기기가 반복 키를 보내든 말든 똑같이 동작하고, 탭은 손을 뗄 때 셉니다.
+    private val HOLD_MS = 550L
+    private var held = false
+    private val holdRun = Runnable { held = true; hold() }
+
+    override fun onKeyUp(code: Int, e: KeyEvent?): Boolean {
+        if (code in Keys.TAP) {
+            ui.removeCallbacks(holdRun)
+            if (!held && !learning) tap()
+            held = false
+            return true
+        }
+        return super.onKeyUp(code, e)
     }
 
     private fun note(what: String) {
@@ -319,7 +334,7 @@ class MainActivity : AppCompatActivity() {
                 vStreet.text = if (typing.isBlank())
                     "휴대폰의 안경 조작에서 목적지를 보내세요.\n좌표도 됩니다: 37.5745,126.9590"
                 else ""
-                vFoot.text = if (where.last() == null) "내 자리를 찾는 중" else "관자놀이를 길게: 입력 배우기"
+                vFoot.text = if (where.last() == null) where.say() else where.say() + " · 길게: 입력 배우기"
             }
             Stage.FINDING -> {
                 vHead.text = "◆ 길 안내"
@@ -350,7 +365,7 @@ class MainActivity : AppCompatActivity() {
         val t = trip ?: return
         val s = Guide.stepOf(t, guide) ?: return
 
-        // 화살표를 땅에 박습니다. 나침반이 없으면 할 일만 보고 눕힙니다.
+        // 화살표를 땅에 박습니다. 보는 쪽을 아직 모르면 할 일만 보고 눕힙니다.
         val rel = Arrow.lock(guide.aim, heading)
         if (rel != null) {
             shown = Arrow.blend(shown, rel)
@@ -376,7 +391,8 @@ class MainActivity : AppCompatActivity() {
         vFoot.text = buildString {
             append("남은 ${Geo.say(guide.toEnd)}")
             if (rel != null) append(" · ${Arrow.where(shown)}")
-            else append(" · 나침반 없음")
+            // 방위는 걸으면 맞춰집니다. 그 전에는 화살표를 길 기준으로만 보여 줍니다.
+            else append(" · 조금 걸으면 화살표가 땅에 붙습니다")
             if (stage == Stage.OFF) append(" · 다시 찾는 중")
         }
     }

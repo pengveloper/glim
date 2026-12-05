@@ -71,6 +71,11 @@ object Check {
         ok("http 가 아니면 거른다", Setup.parse("GLIM1 url=ftp://a.b model=m") is Setup.Result.Bad)
         ok("키는 없어도 된다", (Setup.parse("GLIM1 url=http://a.b model=m") as Setup.Result.Ok).conf.key == "")
 
+        // 다른 Glim 앱에 넘겨줄 때는 같은 한 줄로 적습니다.
+        val whole = Setup.Conf("http://192.168.0.7:11434", "qwen2.5vl", "sk-1", "거실 PC", "https://ask.example.kr", "id.access", "s3cret")
+        ok("적었다 읽으면 같다", (Setup.parse(Setup.write(whole)) as? Setup.Result.Ok)?.conf == whole, Setup.write(whole))
+        ok("빈 칸은 적지 않는다", Setup.write(Setup.Conf("http://a.b", "m")) == "GLIM1 url=http://a.b model=m", Setup.write(Setup.Conf("http://a.b", "m")))
+
         // ---- 집·밖 두 주소 ----
         val both = (Setup.parse(
             "GLIM1 url=http://192.168.0.10:11434/v1 away=https://ask.example.com/v1 model=m " +

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+      Glim 앱끼리만 나누는 것(모델 설정, 휴대폰에서 받은 자리)을 지키는 권한입니다.
+      같은 열쇠로 서명된 앱에만 주어지므로 다른 앱은 읽지 못합니다.
+      어느 앱이 먼저 깔리든 되도록 모든 앱이 같이 선언합니다.
+    -->
+    <permission
+        android:name="com.glim.permission.SHARE"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.glim.permission.SHARE" />
+
+    <queries>
+        <package android:name="com.glim.ask" />
+        <package android:name="com.glim.hud" />
+    </queries>
+</manifest>

@@ -130,6 +130,31 @@ object Note {
 
     fun readDos(text: String): List<Do> = text.split('\n').mapNotNull { readDo(it) }
 
+    /** 안경이 휴대폰에 "지금 자리가 필요하다" 고 알리는 줄. 명령 줄 사이에 섞여 갑니다. */
+    const val WANT_LOC = "!loc"
+
+    fun wantsLoc(text: String): Boolean = text.split('\n').any { it.trim() == WANT_LOC }
+
+    /** 휴대폰이 보내는 자리: "위도 경도 오차(m) 나이(ms)". 시계가 서로 달라서 시각 대신 나이를 보냅니다. */
+    fun writeLoc(lat: Double, lon: Double, acc: Double, ageMs: Long): String =
+        "%.6f %.6f %.0f %d".format(java.util.Locale.US, lat, lon, acc, ageMs.coerceAtLeast(0))
+
+    /**
+     * 받은 자리를 안경 시계로 옮깁니다: "위도 경도 오차 시각(ms)".
+     * 말이 안 되는 값이면 null.
+     */
+    fun readLoc(body: String, now: Long): String? {
+        val p = body.trim().split(' ')
+        if (p.size < 4) return null
+        val lat = p[0].toDoubleOrNull() ?: return null
+        val lon = p[1].toDoubleOrNull() ?: return null
+        val acc = p[2].toDoubleOrNull() ?: return null
+        val age = p[3].toLongOrNull() ?: return null
+        if (lat !in -90.0..90.0 || lon !in -180.0..180.0 || (lat == 0.0 && lon == 0.0)) return null
+        if (acc < 0 || age < 0 || age > 10 * 60_000L) return null
+        return "%.6f %.6f %.0f %d".format(java.util.Locale.US, lat, lon, acc, now - age)
+    }
+
     /**
      * 답장 글에는 빈칸도 한글도 들어갑니다. 줄 단위 글꼴이라 퍼센트로 감쌉니다.
      * UTF-8 바이트를 그대로 감싸므로 어떤 글자든 지나갑니다.

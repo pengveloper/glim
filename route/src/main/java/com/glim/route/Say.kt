@@ -1,5 +1,7 @@
 package com.glim.route
 
+import com.glim.kit.Geo
+
 /**
  * 안내 문구와, 그걸 **언제** 말할지.
  *

@@ -1,0 +1,347 @@
+package com.glim.kit
+
+import android.app.Activity
+import android.content.pm.PackageManager
+import android.graphics.Typeface
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.InputDevice
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowManager
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+import kotlin.math.abs
+
+/**
+ * 렌즈 한 장과 그 위의 손짓. 모든 Glim 앱이 이것을 이어받습니다.
+ *
+ * 화면은 다섯 자리뿐입니다: 머리줄, 제목, 큰 글자, 본문, 발줄. 검은색은 도파관에서
+ * 투명하므로 바탕을 채우지 않고, 바뀐 글자만 다시 그립니다.
+ *
+ * 손짓은 넷입니다: 탭, 앞으로 쓸기, 뒤로 쓸기, 길게. 로키드 안경이 어떤 키를 보내는지
+ * 공개된 표가 없어서, 모르는 입력이 세 번 이어지면 '입력 배우기'가 저절로 열립니다.
+ * 길게 누르기는 키를 뗄 때가 아니라 누르고 있는 동안 스스로 잽니다 — 기기가 반복 키를
+ * 보내든 말든 똑같이 동작합니다.
+ */
+abstract class LensActivity : Activity() {
+
+    companion object {
+        const val LENS = 0xFF6EF7A0.toInt()
+        const val DIM = 0xFF3F9E68.toInt()
+        const val HOT = 0xFFFFF0AD.toInt()
+        const val RULE = 0xFF1E4F34.toInt()
+        const val HOLD_MS = 550L
+        private const val SWIPE_PX = 60f
+        private const val SWIPE_MS = 700L
+        private const val ASK_PERMS = 4711
+    }
+
+    protected val ui = Handler(Looper.getMainLooper())
+
+    private lateinit var vHead: TextView
+    private lateinit var vTitle: TextView
+    private lateinit var vBig: TextView
+    private lateinit var vBody: TextView
+    private lateinit var vFoot: TextView
+    /** 본문 자리. 그림을 그리는 앱은 여기에 자기 View 를 얹습니다. */
+    protected lateinit var canvas: FrameLayout
+
+    // ---- 앱이 채우는 것 ----
+
+    /** 지금 상태를 렌즈에 그립니다. */
+    protected abstract fun draw()
+    protected open fun tap() {}
+    protected open fun next() {}
+    protected open fun prev() {}
+    protected open fun hold() {}
+    protected open fun digit(d: Int) {}
+    /** 뒤로 가기 키. 앱 안에서 처리했으면 true, 아니면 앱을 닫습니다. */
+    protected open fun back(): Boolean = false
+
+    // ---- 화면 ----
+
+    override fun onCreate(saved: Bundle?) {
+        super.onCreate(saved)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        setContentView(build())
+    }
+
+    private fun dp(v: Float): Int =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
+
+    private fun text(size: Float, color: Int, bold: Boolean = false): TextView = TextView(this).apply {
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
+        setTextColor(color)
+        typeface = Typeface.create(Typeface.MONOSPACE, if (bold) Typeface.BOLD else Typeface.NORMAL)
+        includeFontPadding = false
+    }
+
+    private fun rule(): View = View(this).apply { setBackgroundColor(RULE) }
+
+    private fun build(): View {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(0xFF000000.toInt())
+            setPadding(dp(18f), dp(14f), dp(18f), dp(14f))
+            isFocusable = true; isFocusableInTouchMode = true
+        }
+        val wrap = LinearLayout.LayoutParams.WRAP_CONTENT
+        val fill = LinearLayout.LayoutParams.MATCH_PARENT
+
+        vHead = text(13f, DIM).apply { isSingleLine = true }
+        vTitle = text(17f, LENS, bold = true).apply { maxLines = 2 }
+        vBig = text(52f, LENS, bold = true).apply { gravity = Gravity.CENTER; isSingleLine = true; visibility = View.GONE }
+        vBody = text(16f, LENS).apply { setLineSpacing(0f, 1.3f) }
+        vFoot = text(13f, DIM).apply { maxLines = 2 }
+        canvas = FrameLayout(this)
+        canvas.addView(vBody, FrameLayout.LayoutParams(fill, fill))
+
+        root.addView(vHead, LinearLayout.LayoutParams(fill, wrap))
+        root.addView(rule(), LinearLayout.LayoutParams(fill, dp(1f)).apply { topMargin = dp(7f); bottomMargin = dp(9f) })
+        root.addView(vTitle, LinearLayout.LayoutParams(fill, wrap))
+        root.addView(vBig, LinearLayout.LayoutParams(fill, wrap).apply { topMargin = dp(6f) })
+        root.addView(canvas, LinearLayout.LayoutParams(fill, 0, 1f).apply { topMargin = dp(9f) })
+        root.addView(rule(), LinearLayout.LayoutParams(fill, dp(1f)).apply { bottomMargin = dp(7f) })
+        root.addView(vFoot, LinearLayout.LayoutParams(fill, wrap))
+        return root
+    }
+
+    private fun put(v: TextView, s: String) { if (v.text.toString() != s) v.text = s }
+
+    /**
+     * 렌즈를 채웁니다. 바뀐 자리만 다시 그립니다.
+     * @param big 숫자 하나처럼 크게 보여 줄 것. 비우면 그 자리는 접힙니다.
+     * @param hot 머리줄을 주의 색으로.
+     */
+    protected fun paint(
+        head: String, title: String = "", body: String = "", foot: String = "",
+        big: String = "", hot: Boolean = false,
+    ) {
+        put(vHead, head); put(vTitle, title); put(vBody, body); put(vFoot, foot)
+        val color = if (hot) HOT else DIM
+        if (vHead.currentTextColor != color) vHead.setTextColor(color)
+        // 제목이 없으면 그 줄을 접어 본문에 한 줄을 더 줍니다.
+        val tv = if (title.isEmpty()) View.GONE else View.VISIBLE
+        if (vTitle.visibility != tv) vTitle.visibility = tv
+        val vis = if (big.isEmpty()) View.GONE else View.VISIBLE
+        if (vBig.visibility != vis) vBig.visibility = vis
+        if (big.isNotEmpty()) {
+            // 글자가 많으면 줄여서 한 줄에 넣습니다.
+            val size = when { Lens.width(big) <= 7 -> 52f; Lens.width(big) <= 11 -> 38f; else -> 28f }
+            vBig.setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
+            put(vBig, big)
+        }
+    }
+
+    /** 줄들을 본문으로. */
+    protected fun paint(head: String, title: String, lines: List<String>, foot: String = "", hot: Boolean = false) =
+        paint(head, title, lines.joinToString("\n"), foot, hot = hot)
+
+    /** 모달이 떠 있지 않을 때만 앱 화면을 다시 그립니다. */
+    protected fun redraw() { val m = modal; if (m != null) m.draw() else draw() }
+
+    // ---- 잠깐 화면을 차지하는 것들: 입력 배우기, 고르기 ----
+
+    protected interface Modal {
+        fun draw()
+        fun tap() {}
+        fun next() {}
+        fun prev() {}
+        fun hold() {}
+        /** 닫힐 때. */
+        fun gone() {}
+    }
+
+    private var modal: Modal? = null
+    protected val busy: Boolean get() = modal != null
+
+    protected fun open(m: Modal) { modal?.gone(); modal = m; m.draw() }
+    protected fun close() { val m = modal ?: return; modal = null; m.gone(); draw() }
+
+    /** 몇 가지 중에 고르기. 쓸어서 옮기고 탭으로 고릅니다. */
+    protected fun choose(title: String, items: List<Pair<String, () -> Unit>>, foot: String = "쓸기: 옮김 · 탭: 고름") {
+        if (items.isEmpty()) return
+        open(object : Modal {
+            var at = 0
+            override fun draw() {
+                val from = (at / Lens.LINES) * Lens.LINES
+                val rows = items.drop(from).take(Lens.LINES).mapIndexed { i, it ->
+                    (if (from + i == at) "▸ " else "  ") + Lens.clip(it.first, Lens.COLS - 2)
+                }
+                paint("◆ $title", "", rows, Lens.pageNo(at, items.size).let { if (it.isEmpty()) foot else "$it · $foot" })
+            }
+            override fun tap() { val run = items[at].second; close(); run() }
+            override fun next() { at = (at + 1) % items.size; draw() }
+            override fun prev() { at = (at - 1 + items.size) % items.size; draw() }
+        })
+    }
+
+    private val seen = LinkedHashMap<String, Int>()
+    private var strange = 0
+    private val learnOff: Runnable = Runnable { if (modal === learner) close() }
+
+    private val learner: Modal = object : Modal {
+        override fun draw() {
+            val rows = if (seen.isEmpty()) listOf("아직 받은 입력이 없습니다.")
+                else seen.entries.reversed().take(Lens.LINES).map { Lens.clip("${it.key} × ${it.value}") }
+            paint("▲ 입력 배우기", "무엇이든 눌러 보세요", rows, "뒤로 가기, 또는 20초 두면 닫힘", hot = true)
+        }
+        override fun gone() { ui.removeCallbacks(learnOff) }
+    }
+
+    /** 이 안경이 어떤 입력을 보내는지 보여 주는 화면. */
+    protected fun learn() { strange = 0; open(learner); ui.removeCallbacks(learnOff); ui.postDelayed(learnOff, 20_000) }
+    private val learning: Boolean get() = modal === learner
+
+    private fun note(what: String, known: Boolean) {
+        seen[what] = (seen.remove(what) ?: 0) + 1
+        while (seen.size > 24) seen.remove(seen.keys.first())
+        if (learning) { learner.draw(); ui.removeCallbacks(learnOff); ui.postDelayed(learnOff, 20_000); return }
+        if (known) strange = 0 else if (++strange >= 3) learn()
+    }
+
+    // ---- 손짓을 뜻으로 ----
+
+    private fun fire(a: Int) {
+        if (learning) return
+        val m = modal
+        when (a) {
+            0 -> if (m != null) m.tap() else tap()
+            1 -> if (m != null) m.next() else next()
+            2 -> if (m != null) m.prev() else prev()
+            3 -> if (m != null) m.hold() else hold()
+        }
+    }
+
+    private var held = false
+    private var holdKey = 0
+    private val holdRun = Runnable { held = true; note("길게 (키 $holdKey)", true); fire(3) }
+
+    override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        val code = e.keyCode
+        val down = e.action == KeyEvent.ACTION_DOWN
+        val first = down && e.repeatCount == 0
+        val act = Keys.meaning(code)
+        val name = "키 $code " + KeyEvent.keyCodeToString(code).removePrefix("KEYCODE_")
+
+        if (code == KeyEvent.KEYCODE_BACK) {
+            if (e.action != KeyEvent.ACTION_UP) return true
+            when {
+                modal != null -> close()
+                !back() -> finish()
+            }
+            return true
+        }
+        if (act == Keys.Act.TAP) {
+            if (first) { held = false; holdKey = code; ui.removeCallbacks(holdRun); ui.postDelayed(holdRun, HOLD_MS) }
+            if (e.action == KeyEvent.ACTION_UP) {
+                ui.removeCallbacks(holdRun)
+                if (!held) { note(name, true); fire(0) }
+                held = false
+            }
+            return true
+        }
+        if (act != null) {
+            if (first) { note(name, true); fire(if (act == Keys.Act.NEXT) 1 else 2) }
+            return true
+        }
+        val d = Keys.digit(code)
+        if (d != null) {
+            if (first) { note(name, true); if (modal == null) digit(d) }
+            return true
+        }
+        if (first) note(name, false)
+        return super.dispatchKeyEvent(e)
+    }
+
+    private var touchX = 0f
+    private var touchY = 0f
+    private var touchT = 0L
+    private val touchHold = Runnable { held = true; note("손가락 길게", true); fire(3) }
+
+    private fun motion(e: MotionEvent): Boolean {
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                touchX = e.x; touchY = e.y; touchT = e.eventTime; held = false
+                ui.removeCallbacks(touchHold); ui.postDelayed(touchHold, HOLD_MS)
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (abs(e.x - touchX) > SWIPE_PX / 2 || abs(e.y - touchY) > SWIPE_PX / 2) ui.removeCallbacks(touchHold)
+                return true
+            }
+            MotionEvent.ACTION_CANCEL -> { ui.removeCallbacks(touchHold); held = false; return true }
+            MotionEvent.ACTION_UP -> {
+                ui.removeCallbacks(touchHold)
+                if (held) { held = false; return true }
+                val dx = e.x - touchX; val dy = e.y - touchY
+                val quick = e.eventTime - touchT < SWIPE_MS
+                // 관자놀이 패드는 앞뒤로 쓸지만, 위아래로 오는 기기도 있어 큰 쪽을 봅니다.
+                val d = if (abs(dx) >= abs(dy)) dx else dy
+                when {
+                    quick && d > SWIPE_PX -> { note("앞으로 쓸기 ${d.toInt()}px", true); fire(1) }
+                    quick && d < -SWIPE_PX -> { note("뒤로 쓸기 ${d.toInt()}px", true); fire(2) }
+                    else -> { note("탭", true); fire(0) }
+                }
+                return true
+            }
+        }
+        return false
+    }
+
+    override fun onTouchEvent(e: MotionEvent): Boolean = motion(e) || super.onTouchEvent(e)
+
+    /** 화면에 붙지 않은 터치패드와 휠은 이 길로 옵니다. */
+    override fun onGenericMotionEvent(e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_SCROLL) {
+            val v = e.getAxisValue(MotionEvent.AXIS_HSCROLL).let { if (it != 0f) it else -e.getAxisValue(MotionEvent.AXIS_VSCROLL) }
+            if (v != 0f) { note(if (v > 0) "굴림 앞" else "굴림 뒤", true); fire(if (v > 0) 1 else 2); return true }
+        }
+        if (e.isFromSource(InputDevice.SOURCE_TOUCHPAD) && motion(e)) return true
+        return super.onGenericMotionEvent(e)
+    }
+
+    // ---- 시간 ----
+
+    /** [ms] 마다 되풀이합니다. 앱이 닫히면 저절로 멈춥니다. 돌려준 것을 [stop] 에 주면 그만둡니다. */
+    protected fun every(ms: Long, run: () -> Unit): Runnable {
+        val r = object : Runnable { override fun run() { run(); ui.postDelayed(this, ms) } }
+        ui.postDelayed(r, ms)
+        return r
+    }
+    protected fun later(ms: Long, run: () -> Unit): Runnable { val r = Runnable { run() }; ui.postDelayed(r, ms); return r }
+    protected fun stop(r: Runnable?) { if (r != null) ui.removeCallbacks(r) }
+
+    // ---- 권한 ----
+
+    private var asked: ((Boolean) -> Unit)? = null
+
+    protected fun has(perm: String): Boolean = checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED
+
+    /** 권한을 받고 나서 이어 갑니다. 이미 있으면 바로. */
+    protected fun need(vararg perms: String, then: (Boolean) -> Unit) {
+        val lack = perms.filter { !has(it) }
+        if (lack.isEmpty()) { then(true); return }
+        asked = then
+        try { requestPermissions(lack.toTypedArray(), ASK_PERMS) } catch (e: Exception) { asked = null; then(false) }
+    }
+
+    override fun onRequestPermissionsResult(req: Int, perms: Array<out String>, res: IntArray) {
+        super.onRequestPermissionsResult(req, perms, res)
+        if (req != ASK_PERMS) return
+        val then = asked ?: return
+        asked = null
+        then(res.isNotEmpty() && res.all { it == PackageManager.PERMISSION_GRANTED })
+    }
+
+    override fun onDestroy() {
+        ui.removeCallbacksAndMessages(null)
+        super.onDestroy()
+    }
+}

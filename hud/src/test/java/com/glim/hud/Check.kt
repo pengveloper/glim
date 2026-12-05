@@ -65,6 +65,17 @@ object Check {
         ok("모르는 명령은 null", Note.readDo("dance k1") == null)
         ok("값 없는 명령은 null", Note.readDo("drop") == null)
         ok("여러 줄 명령", Note.readDos("drop a\nopen b\n????\n").size == 2)
+
+        // 휴대폰의 자리 빌려 쓰기
+        ok("자리를 묻는 줄은 명령이 아니다", Note.readDos("!loc\ndrop a\n").size == 1)
+        ok("자리를 묻는 줄을 알아챈다", Note.wantsLoc("drop a\n!loc\n") && !Note.wantsLoc("drop a\n"))
+        val loc = Note.writeLoc(37.5745, 126.959, 12.4, 1500)
+        ok("자리 한 줄", loc == "37.574500 126.959000 12 1500", loc)
+        ok("안경 시계로 옮긴다", Note.readLoc(loc, 100_000) == "37.574500 126.959000 12 98500", Note.readLoc(loc, 100_000))
+        ok("지구 밖은 버린다", Note.readLoc("97.0 126.9 5 0", 1) == null)
+        ok("0,0 은 못 잡았다는 뜻", Note.readLoc("0 0 5 0", 1) == null)
+        ok("너무 오래된 자리는 버린다", Note.readLoc("37.5 126.9 5 900000", 1_000_000) == null)
+        ok("칸이 모자라면 버린다", Note.readLoc("37.5 126.9", 1) == null)
         ok("감싸고 풀기", Note.unesc(Note.esc("가 나/다?라")) == "가 나/다?라")
     }
 

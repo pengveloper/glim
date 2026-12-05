@@ -146,6 +146,17 @@ object Setup {
     /**
      * `a=1 b="두 낱말" c=3` 을 map 으로. 따옴표 안의 빈칸은 지키고, 모르는 열쇠는 그냥 담아 둡니다.
      */
+    /** 설정을 QR 과 같은 한 줄로. 다른 Glim 앱에 넘겨줄 때 씁니다. [parse] 로 되읽힙니다. */
+    fun write(c: Conf): String {
+        fun q(v: String) = if (v.any { it.isWhitespace() }) "\"$v\"" else v
+        val sb = StringBuilder(PREFIX)
+        for ((k, v) in listOf("url" to c.url, "away" to c.away, "model" to c.model, "key" to c.key,
+            "name" to c.name, "cfid" to c.cfId, "cfsecret" to c.cfSecret)) {
+            if (v.isNotBlank()) sb.append(' ').append(k).append('=').append(q(v))
+        }
+        return sb.toString()
+    }
+
     internal fun fields(s: String): Map<String, String> {
         val out = LinkedHashMap<String, String>()
         var i = 0

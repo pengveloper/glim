@@ -1,127 +1,85 @@
 package com.glim.route
 
 import android.content.Context
-import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
-import android.hardware.SensorManager
-import android.location.Location
-import android.location.LocationListener
-import android.location.LocationManager
-import android.os.Bundle
-import android.os.Looper
+import com.glim.kit.Aim
+import com.glim.kit.Fix
+import com.glim.kit.Geo
+import com.glim.kit.Head
+import com.glim.kit.Spot
+import kotlin.math.abs
 
 /**
  * 안경이 어디에 있고 어디를 보는지.
  *
- * 두 가지를 같이 읽습니다. **위치**는 GPS 에서, **보는 쪽**은 안경의 나침반에서.
- * 휴대폰 길 안내와 다른 점이 여기입니다. 휴대폰은 손에 들고 흔드니 나침반을 믿기
- * 어렵지만, 안경은 머리에 고정돼 있어 "지금 보고 있는 쪽" 이 정확히 읽힙니다.
- * 그래서 화살표를 땅에 박아 둘 수 있습니다([Arrow]).
+ * **자리** — 이 안경에는 GPS 가 없는 것으로 보입니다. 그래서 안경 자체에 위치 장치가
+ * 있으면 그것을, 없으면 휴대폰의 자리를 HUD 커넥터를 통해 빌려 씁니다([Spot]).
  *
- * 진행 방위(GPS 가 주는 것)도 따로 들고 있습니다. 고개만 돌린 것인지 몸이 돈 것인지
- * 가리는 데 씁니다.
+ * **보는 쪽** — 나침반이 있는지도 확실하지 않습니다. 자이로는 얼마나 돌았는지는 정확히
+ * 알지만 어디가 북쪽인지는 모릅니다. 그 빈 조각을 걸음으로 채웁니다: 사람은 걸을 때
+ * 가는 쪽을 보므로, 십여 미터 걸으면 걸어간 방향이 곧 머리 방위입니다([Aim]).
+ * 맞춰지기 전에는 화살표를 땅에 박지 않고 길 기준으로만 보여 줍니다.
  */
-class Where(private val ctx: Context) : SensorEventListener {
+class Where(ctx: Context) {
 
     interface Watcher {
         fun moved(fix: Guide.Fix)
-        /** 머리가 보는 방위(0 북, 시계 방향). */
+        /** 머리가 보는 방위(0 북, 시계 방향). 방위를 알게 된 뒤에만 옵니다. */
         fun looked(heading: Double)
         /** 렌즈에 그대로 띄울 한 줄. */
         fun lost(reason: String)
     }
 
+    private val spot = Spot(ctx)
+    private val head = Head(ctx)
     private var watcher: Watcher? = null
-    private val lm by lazy { ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager }
-    private val sm by lazy { ctx.getSystemService(Context.SENSOR_SERVICE) as SensorManager }
-
-    private val rot = FloatArray(9)
-    private val adj = FloatArray(9)
-    private val ori = FloatArray(3)
+    private var aim = Aim.State()
+    private var yaw = 0.0
     private var lastHeading = -1.0
+    private var prev: Fix? = null
 
-    /** GPS 가 주는 진행 방위. 멈춰 있으면 믿을 수 없어 빠르게 움직일 때만 갱신합니다. */
+    /** 걸어가는 방향. 멈춰 있으면 믿을 수 없어 움직일 때만 갱신합니다. */
     var bodyHeading: Double? = null
         private set
 
-    private val onFix = object : LocationListener {
-        override fun onLocationChanged(l: Location) {
-            if (l.speed > 1.0f && l.hasBearing()) bodyHeading = l.bearing.toDouble()
-            watcher?.moved(
-                Guide.Fix(
-                    at = Geo.At(l.latitude, l.longitude),
-                    acc = if (l.hasAccuracy()) l.accuracy.toDouble() else 0.0,
-                    heading = if (l.hasBearing() && l.speed > 1.0f) l.bearing.toDouble() else null,
-                    at_ms = l.time,
-                )
-            )
-        }
+    /** 보는 쪽을 얼마나 믿을 수 있는지. */
+    val trust: Aim.Trust get() = Aim.trust(aim, System.currentTimeMillis())
 
-        // 옛 기기에서 이 셋이 없으면 LocationListener 를 못 만듭니다.
-        override fun onProviderEnabled(p: String) {}
-        override fun onProviderDisabled(p: String) {
-            watcher?.lost("위치가 꺼져 있습니다. 설정에서 켜 주세요")
-        }
-        @Deprecated("오래된 자리")
-        override fun onStatusChanged(p: String?, s: Int, e: Bundle?) {}
-    }
+    /** 자리가 어디서 오는지 한 줄. 아직 없으면 왜 없는지. */
+    fun say(): String = spot.now()?.takeIf { it.from != Fix.From.SAVED }?.say(System.currentTimeMillis()) ?: spot.why()
 
-    /** @return 시작했으면 true. 권한이 없으면 false. */
-    fun start(w: Watcher): Boolean {
+    fun start(w: Watcher) {
+        stop()
         watcher = w
-        val ok = try {
-            // 1초마다, 자리를 1 m 옮길 때마다. 걷는 속도에 맞춘 값입니다.
-            var any = false
-            for (p in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
-                if (!lm.allProviders.contains(p)) continue
-                lm.requestLocationUpdates(p, 1000L, 1f, onFix, Looper.getMainLooper())
-                any = true
+        head.start(fast = false) { look, _ ->
+            yaw = look.yaw
+            val now = System.currentTimeMillis()
+            head.north?.let { aim = Aim.compass(aim, yaw, it, now) }
+            val h = Aim.heading(aim, yaw) ?: return@start
+            // 1도 미만의 떨림은 버립니다. 화면을 다시 그리는 값이라 아낄수록 좋습니다.
+            if (lastHeading < 0 || abs(Geo.delta(lastHeading, h)) >= 1.0) {
+                lastHeading = h
+                watcher?.looked(h)
             }
-            any
-        } catch (e: SecurityException) {
-            false
-        } catch (e: Exception) {
-            false
         }
-        if (!ok) return false
-
-        val s = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
-            ?: sm.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR)
-        if (s != null) sm.registerListener(this, s, SensorManager.SENSOR_DELAY_UI)
-        return true
+        spot.start { f ->
+            if (f.from == Fix.From.SAVED) return@start
+            val p = prev
+            if (p != null && f.ms > p.ms) {
+                val d = Geo.meters(p.at, f.at)
+                val secs = (f.ms - p.ms) / 1000.0
+                if (d >= 4.0 && d / secs > 0.7 && secs < 15) bodyHeading = Geo.bearing(p.at, f.at)
+                if (d >= 4.0 || secs >= 15) prev = f
+            } else if (p == null) prev = f
+            aim = Aim.walked(aim, f.at, f.acc, yaw, f.ms)
+            watcher?.moved(Guide.Fix(at = f.at, acc = f.acc, heading = bodyHeading, at_ms = f.ms))
+        }
     }
 
     fun stop() {
-        try { lm.removeUpdates(onFix) } catch (e: Exception) {}
-        try { sm.unregisterListener(this) } catch (e: Exception) {}
-        watcher = null
+        spot.stop(); head.stop()
+        watcher = null; prev = null
     }
 
-    /** 마지막으로 알려진 자리. 처음 화면을 그릴 때 씁니다. */
-    fun last(): Geo.At? {
-        for (p in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
-            val l = try { lm.getLastKnownLocation(p) } catch (e: Exception) { null } ?: continue
-            return Geo.At(l.latitude, l.longitude)
-        }
-        return null
-    }
-
-    override fun onSensorChanged(e: SensorEvent) {
-        if (e.sensor.type != Sensor.TYPE_ROTATION_VECTOR &&
-            e.sensor.type != Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR) return
-        SensorManager.getRotationMatrixFromVector(rot, e.values)
-        // 안경은 눈앞에 세워져 있습니다. 화면이 보는 쪽(-Z)이 곧 사람이 보는 쪽이라
-        // 축을 한 번 바꿔야 "보는 방위" 가 나옵니다.
-        SensorManager.remapCoordinateSystem(rot, SensorManager.AXIS_X, SensorManager.AXIS_Z, adj)
-        SensorManager.getOrientation(adj, ori)
-        val deg = Geo.norm(Math.toDegrees(ori[0].toDouble()))
-        // 1도 미만의 떨림은 버립니다. 화면을 다시 그리는 값이라 아낄수록 좋습니다.
-        if (lastHeading < 0 || kotlin.math.abs(Geo.delta(lastHeading, deg)) >= 1.0) {
-            lastHeading = deg
-            watcher?.looked(deg)
-        }
-    }
-
-    override fun onAccuracyChanged(s: Sensor?, acc: Int) {}
+    /** 지금 자리. 오래전에 박아 둔 자리는 길의 출발점으로 쓰지 않습니다. */
+    fun last(): Geo.At? = spot.now()?.takeIf { it.from != Fix.From.SAVED }?.at
 }

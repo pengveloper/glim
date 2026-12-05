@@ -3,7 +3,6 @@ package com.glim.bus
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import android.location.LocationManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -13,6 +12,8 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import com.glim.kit.Fix
+import com.glim.kit.Spot
 
 /**
  * 버스 — 둘레 정류소와 실시간 도착.
@@ -45,6 +46,8 @@ class MainActivity : AppCompatActivity() {
     private val ui = Handler(Looper.getMainLooper())
     private lateinit var store: Store
     private var scan: Scan? = null
+    private lateinit var spot: Spot
+    private var waiting = false
     private var feed: Feed? = null
 
     private var stage = Stage.NEED_SETUP
@@ -54,6 +57,8 @@ class MainActivity : AppCompatActivity() {
     private var lines: List<Bus.Line> = emptyList()
     private var lineAt = 0
     private var reason = ""
+    /** 자리가 어디서 왔는지. 휴대폰에서 빌렸는지, 묵은 것인지 보여 줍니다. */
+    private var from = ""
     private var loading = false
     private var learning = false
     private val learn = LinkedHashMap<String, Int>()
@@ -79,13 +84,14 @@ class MainActivity : AppCompatActivity() {
         vBody = findViewById(R.id.body); vFoot = findViewById(R.id.foot)
 
         store = Store(this)
+        spot = Spot(this)
         conf = store.load()
         if (conf == null) { stage = Stage.NEED_SETUP; startScan() } else askWhere()
         draw()
     }
 
     override fun onDestroy() {
-        scan?.stop(); feed?.cancel()
+        scan?.stop(); feed?.cancel(); spot.stop()
         ui.removeCallbacksAndMessages(null)
         super.onDestroy()
     }
@@ -125,33 +131,33 @@ class MainActivity : AppCompatActivity() {
     override fun onRequestPermissionsResult(req: Int, perms: Array<out String>, res: IntArray) {
         super.onRequestPermissionsResult(req, perms, res)
         if (req != ASK_WHERE) return
-        if (granted()) findStops()
-        else { stage = Stage.FAILED; reason = "위치 권한이 없으면 둘레 정류소를 찾을 수 없습니다"; draw() }
+        // 권한을 주지 않아도 휴대폰의 자리를 빌려 쓸 수 있습니다.
+        findStops()
     }
 
-    /** 가장 늦게 알려진 자리. 정류소는 몇십 미터 차이로 안 바뀌어서 이걸로 충분합니다. */
-    private fun here(): Pair<Double, Double>? {
-        val lm = getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return null
-        for (p in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
-            val l = try { lm.getLastKnownLocation(p) } catch (e: Exception) { null } ?: continue
-            return l.latitude to l.longitude
-        }
-        return null
-    }
+    /**
+     * 지금 자리. 이 안경에는 GPS 가 없어서 안경 자체 → 휴대폰(HUD 커넥터) 차례로 묻습니다.
+     * 정류소는 몇십 미터 차이로 안 바뀌어서 조금 묵은 자리도 씁니다. 다만 오래전에 알던
+     * 곳은 쓰지 않습니다 — 엉뚱한 동네의 정류소를 보여 주느니 못 찾았다고 하는 편이 낫습니다.
+     */
+    private fun here(): Fix? = spot.now()?.takeIf { it.from != Fix.From.SAVED }
 
     private fun findStops() {
         val c = conf ?: return
+        // 자리를 듣기 시작합니다. 휴대폰은 묻는 동안에만 GPS 를 켭니다.
+        if (!waiting) { waiting = true; spot.start { f -> if (stage == Stage.FAILED && stops.isEmpty() && f.from != Fix.From.SAVED) findStops() } }
         val at = here()
         if (at == null) {
             stage = Stage.FAILED
-            reason = "아직 내 자리를 못 찾았습니다. 하늘이 보이는 데서 잠시 기다려 주세요"
+            reason = spot.why()
             draw(); return
         }
+        from = at.say(System.currentTimeMillis())
         stage = Stage.FINDING; loading = true; reason = ""; draw()
         feed?.cancel()
         val f = Feed(c)
         feed = f
-        f.near(at.first, at.second, object : Feed.Stops {
+        f.near(at.at.lat, at.at.lon, object : Feed.Stops {
             override fun got(got: List<Bus.Stop>) {
                 loading = false; stops = got; stopAt = 0; stage = Stage.STOPS; draw()
             }
@@ -200,7 +206,10 @@ class MainActivity : AppCompatActivity() {
             return true
         }
         when (Keys.meaning(code)) {
-            Keys.Act.TAP -> { tap(); return true }
+            Keys.Act.TAP -> {
+                if ((e?.repeatCount ?: 0) == 0) { held = false; ui.removeCallbacks(holdRun); ui.postDelayed(holdRun, HOLD_MS) }
+                return true
+            }
             Keys.Act.NEXT -> { next(); return true }
             Keys.Act.BACK -> { back(); return true }
             else -> {}
@@ -208,9 +217,21 @@ class MainActivity : AppCompatActivity() {
         return super.onKeyDown(code, e)
     }
 
-    override fun onKeyLongPress(code: Int, e: KeyEvent?): Boolean {
-        if (code in Keys.TAP) { hold(); return true }
-        return super.onKeyLongPress(code, e)
+    // 길게 누르기는 누르고 있는 동안 스스로 잽니다. 전에는 시스템이 알려 주기를 기다렸는데,
+    // 그 신호는 따로 청하지 않으면 오지 않아서 길게 누르기가 통하지 않았습니다.
+    // 이제 기기가 반복 키를 보내든 말든 똑같이 동작하고, 탭은 손을 뗄 때 셉니다.
+    private val HOLD_MS = 550L
+    private var held = false
+    private val holdRun = Runnable { held = true; hold() }
+
+    override fun onKeyUp(code: Int, e: KeyEvent?): Boolean {
+        if (code in Keys.TAP) {
+            ui.removeCallbacks(holdRun)
+            if (!held && !learning) tap()
+            held = false
+            return true
+        }
+        return super.onKeyUp(code, e)
     }
 
     private fun note(what: String) {
@@ -279,7 +300,7 @@ class MainActivity : AppCompatActivity() {
             Stage.FINDING -> {
                 vHead.text = "◆ 버스"
                 vTitle.text = "둘레 정류소를 찾는 중…"
-                vBody.text = "${Bus.NEAR}m 안을 봅니다."
+                vBody.text = "${Bus.NEAR}m 안을 봅니다.\n자리: $from"
                 vFoot.text = conf?.label().orEmpty()
             }
             Stage.STOPS -> {
@@ -290,7 +311,7 @@ class MainActivity : AppCompatActivity() {
                 vFoot.text = buildString {
                     if (s != null && s.ars.isNotBlank()) append(s.ars).append(" · ")
                     append(conf?.label().orEmpty())
-                    append(" · 길게: 다시 찾기")
+                    if (from.isNotEmpty()) append(" · ").append(from)
                 }
             }
             Stage.TIMES -> {
