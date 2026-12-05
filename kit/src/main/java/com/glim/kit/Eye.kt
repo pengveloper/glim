@@ -27,8 +27,17 @@ import kotlin.math.abs
  */
 class Eye(private val ctx: Context) {
 
-    /** 화면 가운데 작은 네모의 평균. */
-    data class Frame(val rgb: Tint.Rgb, val luma: Double)
+    /**
+     * 한 장에서 뽑은 것. 그림 자체는 넘기지 않습니다.
+     * @param rgb 가운데 작은 네모의 색. @param luma 그 밝기(0~255).
+     * @param sig 화면을 가로 여덟, 세로 여섯으로 나눈 칸마다의 밝기. 장면이 바뀌었는지 볼 때 씁니다.
+     */
+    class Frame(val rgb: Tint.Rgb, val luma: Double, val sig: IntArray)
+
+    companion object {
+        const val SIG_W = 8
+        const val SIG_H = 6
+    }
 
     private val ui = Handler(Looper.getMainLooper())
     private var thread: HandlerThread? = null
@@ -42,17 +51,21 @@ class Eye(private val ctx: Context) {
     private var lastFrame = 0L
     @Volatile private var want: ((ByteArray) -> Unit)? = null
     @Volatile private var onFrame: ((Frame) -> Unit)? = null
+    private var onLost: (() -> Unit)? = null
 
     val ready: Boolean get() = session != null
 
     private fun pick(sizes: Array<Size>?, area: Int): Size =
         sizes?.minByOrNull { abs(it.width * it.height - area) } ?: Size(640, 480)
 
-    /** @param onFrame 주면 초당 열 번쯤 가운데 색을 알려 줍니다. */
+    /**
+     * @param onFrame 주면 초당 열 번쯤 가운데 색과 장면의 지문을 알려 줍니다.
+     * @param lost 켜진 뒤에 카메라를 빼앗겼을 때(다른 앱이 카메라를 열었을 때). 오래 켜 두는 쪽이 다시 열 때 씁니다.
+     */
     @SuppressLint("MissingPermission")
-    fun start(onFrame: ((Frame) -> Unit)? = null, ready: () -> Unit, fail: (String) -> Unit) {
+    fun start(onFrame: ((Frame) -> Unit)? = null, lost: (() -> Unit)? = null, ready: () -> Unit, fail: (String) -> Unit) {
         stop()
-        this.onFrame = onFrame
+        this.onFrame = onFrame; this.onLost = lost
         val cm = ctx.getSystemService(Context.CAMERA_SERVICE) as CameraManager
         val id = try {
             cm.cameraIdList.firstOrNull {
@@ -98,7 +111,11 @@ class Eye(private val ctx: Context) {
             }
             cm.openCamera(id, object : CameraDevice.StateCallback() {
                 override fun onOpened(c: CameraDevice) { cam = c; begin(c, ready, fail) }
-                override fun onDisconnected(c: CameraDevice) { c.close(); cam = null; session = null }
+                override fun onDisconnected(c: CameraDevice) {
+                    val was = session != null
+                    c.close(); cam = null; session = null
+                    if (was) ui.post { onLost?.invoke() }
+                }
                 override fun onError(c: CameraDevice, e: Int) {
                     c.close(); cam = null; session = null
                     ui.post { fail("카메라를 열지 못했습니다 ($e)") }
@@ -188,11 +205,24 @@ class Eye(private val ctx: Context) {
             cy++
         }
         val yy = if (n > 0) ys / n else 0.0
-        return Frame(Tint.rgb(yy, if (m > 0) us / m else 128.0, if (m > 0) vs / m else 128.0), yy)
+        // 장면의 지문: 칸마다 몇 점만 찍어 평균 냅니다.
+        val sig = IntArray(SIG_W * SIG_H)
+        val cw = w / SIG_W; val ch = h / SIG_H
+        for (gy in 0 until SIG_H) for (gx in 0 until SIG_W) {
+            var s = 0; var k = 0
+            var py = gy * ch + ch / 6
+            while (py < (gy + 1) * ch) {
+                var px = gx * cw + cw / 6
+                while (px < (gx + 1) * cw) { s += yP.buffer.get(py * yP.rowStride + px * yP.pixelStride).toInt() and 0xFF; k++; px += (cw / 3).coerceAtLeast(1) }
+                py += (ch / 3).coerceAtLeast(1)
+            }
+            sig[gy * SIG_W + gx] = if (k > 0) s / k else 0
+        }
+        return Frame(Tint.rgb(yy, if (m > 0) us / m else 128.0, if (m > 0) vs / m else 128.0), yy, sig)
     }
 
     fun stop() {
-        want = null; onFrame = null
+        want = null; onFrame = null; onLost = null
         try { session?.close() } catch (e: Exception) {}
         try { cam?.close() } catch (e: Exception) {}
         try { stills?.close() } catch (e: Exception) {}

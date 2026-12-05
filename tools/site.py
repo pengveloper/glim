@@ -58,7 +58,8 @@ def main():
         if not line.strip() or line.startswith("#"):
             continue
         aid, name, group, blurb = (line.rstrip("\n").split("\t") + ["", "", ""])[:4]
-        if aid in FIRST:
+        # 대표작 셋은 쪽 위쪽에 만져 볼 수 있는 자리가 따로 있습니다.
+        if aid in FIRST or group == "대표작":
             continue
         if aid not in MORE:
             sys.exit("MORE 에 '%s' 의 설명이 없습니다" % aid)

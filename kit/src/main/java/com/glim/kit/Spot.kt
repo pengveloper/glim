@@ -30,6 +30,16 @@ class Spot(private val ctx: Context) {
 
     private val ui = Handler(Looper.getMainLooper())
     private val keep by lazy { ctx.getSharedPreferences("glim-kit", Context.MODE_PRIVATE) }
+
+    /**
+     * 한 번만 물어봅니다. 계속 듣지 않으므로 휴대폰의 GPS 를 오래 켜 두지 않습니다.
+     * 지나가며 "여기가 어디였는지" 를 적어 둘 때 씁니다. 휴대폰에 방금 잡힌 자리가 없으면 null.
+     */
+    fun peek(): Fix? = try {
+        ctx.contentResolver.query(PHONE, null, null, null, null)?.use { c ->
+            if (c.moveToFirst()) Fix.read(c.getString(0), Fix.From.PHONE) else null
+        }?.takeIf { System.currentTimeMillis() - it.ms < 5 * 60_000L }
+    } catch (e: Exception) { null }
     private var onFix: ((Fix) -> Unit)? = null
     private var own: Fix? = null
     private var phone: Fix? = null
