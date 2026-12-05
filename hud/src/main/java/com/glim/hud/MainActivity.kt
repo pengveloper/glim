@@ -85,7 +85,7 @@ class MainActivity : AppCompatActivity() {
         store = Store(this)
         book = store.rules()
         hear = Hear(this)
-        link = Link(this, store.key())
+        link = Link(store.key())
 
         val ok = link.start(object : Link.Watcher {
             override fun came(notes: List<Note.Item>) { ui.post { onNotes(notes) } }

@@ -1,6 +1,5 @@
 package com.glim.hud
 
-import android.content.Context
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.ServerSocket
@@ -24,7 +23,7 @@ import kotlin.concurrent.thread
  * 모든 길에 짝짓기 열쇠가 있어야 합니다. 같은 Wi-Fi 안의 다른 기기가 내 알림을 보거나
  * 내 이름으로 답장을 보내면 안 됩니다.
  */
-class Link(private val ctx: Context, val key: String) {
+class Link(val key: String) {
 
     companion object {
         const val PORT = 8724
@@ -48,7 +47,18 @@ class Link(private val ctx: Context, val key: String) {
 
     val port: Int get() = sock?.localPort ?: PORT
 
-    fun ip(): String? = Net.pick(Net.all())
+    /** 휴대폰이 찾아올 수 있는 주소. 고르는 규칙은 [Net] 에 떼어 두었습니다. */
+    fun ip(): String? = try {
+        val all = ArrayList<Net.Addr>()
+        for (ni in java.net.NetworkInterface.getNetworkInterfaces()) {
+            val up = try { ni.isUp } catch (e: Exception) { false }
+            val lo = try { ni.isLoopback } catch (e: Exception) { false }
+            for (a in ni.inetAddresses) {
+                a.hostAddress?.let { all.add(Net.Addr(ni.name, it.substringBefore('%'), up, lo)) }
+            }
+        }
+        Net.pick(all)
+    } catch (e: Exception) { null }
 
     /** 휴대폰 쪽에서 열 주소. 렌즈에 QR 로 띄웁니다. */
     fun url(): String? = ip()?.let { "http://$it:$port/?k=$key" }

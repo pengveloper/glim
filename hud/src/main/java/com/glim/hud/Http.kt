@@ -22,6 +22,25 @@ object Http {
         fun key(): String = query["k"] ?: headers["x-glim-key"].orEmpty()
     }
 
+    /** 주소에 퍼센트로 감싸인 글을 풉니다. `+` 는 빈칸입니다. */
+    internal fun unescape(s: String): String {
+        if ('%' !in s && '+' !in s) return s
+        val out = java.io.ByteArrayOutputStream(s.length)
+        var i = 0
+        while (i < s.length) {
+            val c = s[i]
+            when {
+                c == '%' && i + 2 < s.length -> {
+                    val hex = s.substring(i + 1, i + 3).toIntOrNull(16)
+                    if (hex != null) { out.write(hex); i += 3 } else { out.write(c.code); i++ }
+                }
+                c == '+' -> { out.write(' '.code); i++ }
+                else -> { out.write(c.toString().toByteArray(Charsets.UTF_8)); i++ }
+            }
+        }
+        return out.toString("UTF-8")
+    }
+
     /**
      * 요청 줄과 머리글을 읽습니다. [lines] 는 빈 줄 앞까지입니다.
      * 모양이 아니면 null 을 돌려주고, 부르는 쪽이 연결을 닫습니다.
@@ -53,8 +72,8 @@ object Http {
         for (part in s.split('&')) {
             if (part.isEmpty()) continue
             val e = part.indexOf('=')
-            if (e < 0) out[Wire.unescape(part)] = ""
-            else out[Wire.unescape(part.substring(0, e))] = Wire.unescape(part.substring(e + 1))
+            if (e < 0) out[unescape(part)] = ""
+            else out[unescape(part.substring(0, e))] = unescape(part.substring(e + 1))
         }
         return out
     }
