@@ -22,16 +22,20 @@
 
 ## 앱
 
-| 앱 | 하는 일 | 상태 |
+| 앱 | 하는 일 | 기존과 다른 점 |
 |---|---|---|
-| **안경 조작** (`pad/`) | 휴대폰을 안경의 터치패드와 키보드로. 렌즈의 QR 을 찍으면 브라우저에서 바로 조작 | 나왔음 |
-| **보고 묻기** (`ask/`) | 앞을 한 장 찍어 사진 읽는 모델에 묻고 답을 렌즈에. 같은 사진으로 이어 묻기 | 나왔음 |
-| **브라우저** (`web/`) | 읽기 모드가 기본. 본문만 480 폭으로 다시 흘리고 링크는 번호로. 받아 둔 PDF·HTML·글도 같은 엔진으로 | 나왔음 |
-| 확대·읽기 | 작은 글씨를 찍어 글자를 알아내고 렌즈 폭으로 다시 흘려 줌 | 설계 |
-| 길 안내 | 다음 회전만 크게. 안경 센서로 화살표를 실제 방위에 고정 | 설계 |
-| HUD 커넥터 | 휴대폰 알림·통화·음악을 앱마다 규칙을 두고 넘기고, 렌즈에서 음성 답장 | 설계 |
-| 프롬프터 | 대본을 렌즈 폭으로 나눠 말하는 속도에 맞춰 올림 | 설계 |
-| 라이브 통역 | 마이크 5개로 두 사람 말을 가려 듣는 대화 모드 | 설계 |
+| **안경 조작** (`pad/`) | 휴대폰을 안경의 터치패드와 키보드로 | 렌즈의 QR 을 찍으면 브라우저에서 바로. 휴대폰에 아무것도 안 깝니다 |
+| **보고 묻기** (`ask/`) | 앞을 한 장 찍어 사진 읽는 모델에 묻기 | 같은 사진으로 이어 묻기. 집·밖 두 주소를 앱이 알아서 고름 |
+| **브라우저** (`web/`) | 본문만 걷어내 렌즈 폭으로 다시 흘리기 | 스크롤 없이 쪽으로. 받아 둔 PDF·HTML·글도 같은 엔진으로 |
+| **길 안내** (`route/`) | 다음 회전 하나만 크게 | 지도를 안 그림. 화살표를 나침반으로 실제 방위에 고정 |
+| **HUD 커넥터** (`hud/` · `relay/`) | 휴대폰 알림을 렌즈로 | 앱마다 거르는 규칙, 같은 방은 한 장으로 묶기, **말로 답장** |
+| **확대·읽기** (`read/`) | 작은 글씨를 렌즈 글꼴로 다시 그리기 | 그림을 키우지 않고 글자로 바꿈. 키울수록 나빠지니까 |
+| **프롬프터** (`cue/`) | 대본을 말하는 속도에 맞춰 올리기 | 속도를 미리 안 정함. 말한 낱말로 대본의 자리를 찾음 |
+| **라이브 통역** (`talk/`) | 상대 말을 상대 얼굴 위에 | 휴대폰을 내밀었다 거뒀다 하지 않아 눈을 뗄 일이 없음 |
+
+여덟 개를 다 넣을 까닭은 없습니다. **안경 조작**을 먼저 넣고 — 안경에 글자를 넣는 길이
+그것뿐입니다 — 쓸 것만 고르세요. 보고 묻기 · 확대·읽기 · 라이브 통역은 **설정 QR 하나**를
+같이 씁니다.
 
 ## 보고 묻기
 
@@ -148,9 +152,15 @@ GLIM1 url=http://192.168.0.10:11434/v1 away=https://ask.example.com/v1
 
 휴대폰 브라우저에서 바로 받습니다. 주소는 바뀌지 않습니다.
 
-- **[안경 조작 (glim-pad.apk)](https://github.com/pengveloper/glim/releases/download/ask-latest/glim-pad.apk)** — 먼저 넣으세요. 안경에 글자를 넣을 길이 이것뿐입니다
+- **[안경 조작 (glim-pad.apk)](https://github.com/pengveloper/glim/releases/download/ask-latest/glim-pad.apk)** — 먼저 넣으세요
 - **[보고 묻기 (glim-ask.apk)](https://github.com/pengveloper/glim/releases/download/ask-latest/glim-ask.apk)**
-- **[브라우저 (glim-web.apk)](https://github.com/pengveloper/glim/releases/download/ask-latest/glim-web.apk)** — 웹과 받아 둔 PDF·HTML·글. PDF 글자를 뽑는 라이브러리가 들어 있어 20 MB 쯤 됩니다
+- **[브라우저 (glim-web.apk)](https://github.com/pengveloper/glim/releases/download/ask-latest/glim-web.apk)** — PDF 글자를 뽑는 라이브러리가 들어 있어 20 MB 쯤
+- **[길 안내 (glim-route.apk)](https://github.com/pengveloper/glim/releases/download/ask-latest/glim-route.apk)**
+- **[HUD 커넥터 (glim-hud.apk)](https://github.com/pengveloper/glim/releases/download/ask-latest/glim-hud.apk)**
+- **[HUD 커넥터 (휴대폰) (glim-relay.apk)](https://github.com/pengveloper/glim/releases/download/ask-latest/glim-relay.apk)** — **휴대폰에 넣는 쪽**. 알림은 휴대폰에 오므로 이게 있어야 합니다
+- **[확대·읽기 (glim-read.apk)](https://github.com/pengveloper/glim/releases/download/ask-latest/glim-read.apk)**
+- **[프롬프터 (glim-cue.apk)](https://github.com/pengveloper/glim/releases/download/ask-latest/glim-cue.apk)**
+- **[라이브 통역 (glim-talk.apk)](https://github.com/pengveloper/glim/releases/download/ask-latest/glim-talk.apk)**
 
 main 에 들어갈 때마다 이 자리의 릴리스를 갈아 끼웁니다. `ask-v*` 태그를 달면 그 번호로
 한 벌 더 납니다. 아직 릴리스 서명 키를 넣지 않아 디버그 키로 서명돼 있습니다. 설치는
