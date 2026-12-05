@@ -27,5 +27,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- 모은 낱말을 단어장 앱에 내어 줍니다. 서명이 같은 Glim 앱만 읽습니다. -->
+        <provider
+            android:name=".Words"
+            android:authorities="com.glim.label.words"
+            android:exported="true"
+            android:permission="com.glim.permission.SHARE" />
     </application>
 </manifest>

@@ -14,5 +14,6 @@
     <queries>
         <package android:name="com.glim.ask" />
         <package android:name="com.glim.hud" />
+        <package android:name="com.glim.label" />
     </queries>
 </manifest>

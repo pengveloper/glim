@@ -140,8 +140,8 @@ abstract class LensActivity : Activity() {
     }
 
     /** 줄들을 본문으로. */
-    protected fun paint(head: String, title: String, lines: List<String>, foot: String = "", hot: Boolean = false) =
-        paint(head, title, lines.joinToString("\n"), foot, hot = hot)
+    protected fun paint(head: String, title: String, lines: List<String>, foot: String = "", hot: Boolean = false, big: String = "") =
+        paint(head, title, lines.joinToString("\n"), foot, big = big, hot = hot)
 
     /** 모달이 떠 있지 않을 때만 앱 화면을 다시 그립니다. */
     protected fun redraw() { val m = modal; if (m != null) m.draw() else draw() }
