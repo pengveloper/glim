@@ -8,7 +8,7 @@ object Check : Checks() {
 
     fun run(): Int {
         start()
-        lens(); pose(); nod(); flick(); aim(); fix(); json(); model()
+        lens(); pose(); nod(); flick(); aim(); fix(); json(); model(); serve()
         return done()
     }
 
@@ -290,6 +290,25 @@ object Check : Checks() {
         ok("연결 거절", Model.reason("ConnectException", "Connection refused").contains("PC"))
         same("색 바꾸기: 흰색", Tint.rgb(255.0, 128.0, 128.0), Tint.Rgb(255, 255, 255))
         ok("색 바꾸기: 빨강 쪽", Tint.rgb(81.0, 90.0, 240.0).let { it.r > 200 && it.g < 60 && it.b < 60 })
+    }
+
+    private fun serve() {
+        part("Serve · 작은 웹 서버의 약속")
+        val h = Serve.head(listOf("POST /add?k=ABCD2345 HTTP/1.1", "Host: x", "Content-Length: 12"))
+        ok("요청을 읽는다", h != null && h.method == "POST" && h.path == "/add" && h.length == 12 && h.query["k"] == "ABCD2345", h)
+        ok("이상한 요청은 받지 않는다", Serve.head(listOf("PUT / HTTP/1.1")) == null && Serve.head(emptyList()) == null)
+        same("본문 한도", Serve.head(listOf("POST / HTTP/1.1", "content-length: 999999999"))!!.length, Serve.BODY_MAX)
+        same("폼 풀기", Serve.pairs("text=%EC%9A%B0%EC%9C%A0+%EC%82%AC%EA%B8%B0&x=1"), mapOf("text" to "우유 사기", "x" to "1"))
+        same("깨진 퍼센트는 그대로", Serve.decode("50%"), "50%")
+        same("HTML 에 넣을 글", Serve.esc("<b>\"a\" & b</b>"), "&lt;b&gt;&quot;a&quot; &amp; b&lt;/b&gt;")
+        val r = String(Serve.bytes(Serve.Reply(200, "가")), Charsets.UTF_8)
+        ok("답의 꼴", r.startsWith("HTTP/1.1 200 OK\r\n") && r.contains("Content-Length: 3") && r.endsWith("\r\n\r\n가"), r)
+        ok("되돌려 보내기", String(Serve.bytes(Serve.Reply(303, "/?k=A"))).contains("Location: /?k=A\r\n"))
+        var i = 0
+        val k = Serve.key(8) { i++ * 7 % it }
+        ok("열쇠", k.length == 8 && k.none { it in "0O1IL" }, k)
+        ok("열쇠 견주기", Serve.matches("ABCD2345", "abcd2345") && !Serve.matches("ABCD2345", "ABCD2346") && !Serve.matches("ABCD2345", null))
+        ok("쪽", Serve.page("메모 <1>", "<p>x</p>").contains("<title>메모 &lt;1&gt;</title>"))
     }
 }
 
