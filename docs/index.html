@@ -45,7 +45,8 @@ a{color:inherit}
     <a class="brand" href="#top"><i aria-hidden="true"></i>Glim</a>
     <nav aria-label="페이지 안내">
       <a href="#get">받기</a>
-      <a href="#apps">앱 여덟 개</a>
+      <a href="#apps">처음 여덟 개</a>
+      <a href="#more">스물일곱 개 더</a>
       <a href="#device">안경 사양</a>
       <a href="#install">설치</a>
       <a href="#status">진행 상황</a>
@@ -142,8 +143,8 @@ a{color:inherit}
   <div class="wrap">
     <div>
       <p class="eyebrow">로키드 글래스 2 · RV301 전용 · 1세대 호환 목표</p>
-      <h1 id="hero-t">안경 혼자서 쓸모 있는 앱 <b>여덟 개</b></h1>
-      <p class="lede">초록 한 색, 폭 480, 시야 25도. 이 화면에서 실제로 읽히고 손으로 조작되는 것만 만듭니다. 휴대폰 화면을 그대로 비추지 않고 렌즈용 화면을 따로 그립니다. 렌즈를 직접 만져 보세요.</p>
+      <h1 id="hero-t">안경 혼자서 쓸모 있는 앱 <b>서른다섯 개</b></h1>
+      <p class="lede">초록 한 색, 폭 480, 시야 25도. 이 화면에서 실제로 읽히고 손으로 조작되는 것만 만듭니다. 휴대폰 화면을 그대로 비추지 않고 렌즈용 화면을 따로 그립니다. 처음 여덟 개는 여기서 렌즈를 직접 만져 볼 수 있고, <a href="#more">나머지 스물일곱 개</a>는 아래에 있습니다.</p>
 
       <div class="picker" id="picker" role="group" aria-label="앱 고르기"></div>
 
@@ -207,13 +208,95 @@ a{color:inherit}
 <section class="apps" id="apps" aria-labelledby="apps-t">
   <div class="wrap">
     <div class="apps-h">
-      <p class="eyebrow">앱 여덟 개</p>
+      <p class="eyebrow">처음 여덟 개</p>
       <h2 id="apps-t">무엇을 만들고, 그게 기존 앱보다 나은 이유</h2>
       <p>브라우저 · 길 안내 · HUD 커넥터는 꼭 넣기로 한 세 개입니다. 나머지는 로키드 커뮤니티 앱 180여 개와 eung.pe.kr 라인업을 훑어 비어 있거나 약한 자리를 골랐습니다. “기존과 다른 점”에는 비교한 앱 이름을 그대로 적었습니다.</p>
     </div>
     <div class="grid" id="appgrid"></div>
   </div>
 </section>
+
+
+<style>
+/* ---- 더 있는 앱 ---- */
+.more{padding:56px 0;border-bottom:1px solid var(--line)}
+.more h2{font-size:clamp(22px,2.6vw,30px)}
+.more .lede2{color:var(--ink-2);margin-top:12px;max-width:66ch}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.tabs button{font:600 13px/1 var(--sans);color:var(--ink-2);background:var(--surface);border:1px solid var(--line-2);border-radius:999px;padding:9px 14px;cursor:pointer}
+.tabs button span{font:400 11px/1 var(--mono);color:var(--ink-3);margin-left:5px}
+.tabs button[aria-pressed="true"]{color:var(--accent-ink);background:var(--ink);border-color:var(--ink)}
+.tabs button[aria-pressed="true"] span{color:inherit;opacity:.7}
+.tabs button:focus-visible,.mcard button:focus-visible,.mcard a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mgrid{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.mcard{background:var(--surface);padding:19px;display:flex;flex-direction:column;gap:11px}
+.mcard[hidden]{display:none}
+.mhead{display:flex;align-items:center;gap:12px}
+.mglyph{flex:none;width:42px;height:42px;border-radius:10px;background:#04140b;color:var(--lens);display:grid;place-items:center;font:700 22px/1 var(--sans)}
+.mcard h3{font-size:17px}
+.mcard h3 small{display:block;font:400 11px/1.4 var(--mono);letter-spacing:.08em;color:var(--ink-3);margin-top:3px;text-transform:uppercase}
+.mcard p{font-size:14px;line-height:1.6;color:var(--ink-2)}
+.mcard p.what{color:var(--ink);font-weight:600}
+.needs{display:flex;flex-wrap:wrap;gap:5px;margin-top:auto}
+.needs span{font:600 10.5px/1 var(--mono);letter-spacing:.04em;color:var(--ink-3);border:1px solid var(--line-2);border-radius:3px;padding:4px 6px}
+.mrow{display:flex;gap:8px;align-items:center}
+.mrow a{font:600 13px/1 var(--sans);text-decoration:none;color:var(--accent-ink);background:var(--accent);border:1px solid var(--accent);border-radius:7px;padding:9px 13px}
+.mrow button{font:600 13px/1 var(--sans);color:var(--ink);background:none;border:1px solid var(--line-2);border-radius:7px;padding:9px 13px;cursor:pointer}
+.mqr{width:132px;height:132px;border:1px solid var(--line);border-radius:7px;padding:6px;background:#fff}
+.mnote{margin-top:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.mnote div{background:var(--surface);padding:16px 18px}
+.mnote h3{font-size:14px}
+.mnote p{font-size:13.5px;line-height:1.6;color:var(--ink-2);margin-top:6px}
+@media (prefers-reduced-motion:no-preference){.mcard{transition:background .15s}}
+</style>
+<section class="more" id="more" aria-labelledby="more-t">
+  <div class="wrap">
+    <p class="eyebrow"><span id="more-n">27</span>개 더</p>
+    <h2 id="more-t">안경이라서 되는 것들</h2>
+    <p class="lede2">휴대폰 앱을 작은 화면에 옮긴 것이 아닙니다. 머리에 붙어 있어서, 두 손이 비어서, 보는 곳을 같이 봐서 되는 것만 골랐습니다. 바깥 라이브러리를 쓰지 않아 앱 하나가 2.5 MB 안팎입니다.</p>
+    <div class="tabs" id="mtabs" role="group" aria-label="묶음 고르기"></div>
+    <div class="mgrid" id="mgrid"></div>
+    <div class="mnote">
+      <div><h3>‘내 모델’이 붙은 앱</h3><p>사진이나 글을 내 모델에 보냅니다. 설정은 <b>보고 묻기</b>에 QR 로 한 번만 넣으면 되고, 같은 서명으로 묶인 Glim 앱끼리만 그 설정을 나눠 씁니다.</p></div>
+      <div><h3>‘휴대폰 자리’가 붙은 앱</h3><p>이 안경에는 GPS 가 없는 것으로 보입니다. 안경과 휴대폰에 <b>HUD 커넥터</b>를 넣고 휴대폰 쪽에서 ‘자리 빌려주기’를 켜면, 안경이 물을 때에만 휴대폰이 GPS 를 켭니다.</p></div>
+      <div><h3>방위는 걸으면 맞춰집니다</h3><p>나침반이 있는지도 확실하지 않습니다. 자이로는 얼마나 돌았는지만 알기 때문에, 십여 미터 걸어간 방향으로 북쪽을 잡습니다. 별과 해 길은 달이나 해를 보고 맞출 수도 있습니다.</p></div>
+    </div>
+  </div>
+</section>
+<script src="qr.js"></script>
+<script>
+(function(){
+"use strict";
+/*MORE-DATA*/var MORE=[{"id":"bus","name":"버스","group":"자리","what":"둘레 정류소와 실시간 도착","why":"정류소에서 휴대폰을 꺼내 앱을 열고 정류소를 찾는 삼십 초를 없앱니다. 서울과 전국 공공 API 를 직접 읽습니다.","needs":["휴대폰 자리","공공 API 열쇠"],"glyph":"버"},{"id":"caption","name":"실시간 자막","group":"듣기","what":"들리는 말을 그대로 글로. 되짚어 볼 수 있습니다","why":"시끄러운 식당, 마스크 쓴 상대, 웅얼거리는 강연. 굳은 글만 위로 올려 글자가 춤추지 않고, 놓친 줄은 되짚어 봅니다.","needs":["마이크"],"glyph":"막"},{"id":"height","name":"높이 재기","group":"머리","what":"밑동을 보고 탭, 꼭대기를 보고 탭. 눈이 각도기입니다","why":"눈높이를 알면 내려다본 각이 거리이고 올려다본 각이 높이입니다. 보는 동안 숫자가 그 자리에서 바뀝니다.","needs":["머리 센서"],"glyph":"높"},{"id":"level","name":"수평","group":"머리","what":"세상 기준 수평선을 렌즈에. 두 손은 액자를 잡고 있어도 됩니다","why":"고개를 기울여도 선은 수평을 지킵니다. 그 선에 액자 윗변을 겹쳐 보면 됩니다. 경사로 기준(1/12)도 봐 줍니다.","needs":["머리 센서"],"glyph":"평"},{"id":"neck","name":"거북목","group":"머리","what":"고개를 삼 분 넘게 숙이고 있으면 알려 줍니다","why":"각도가 아니라 이어진 시간을 봅니다. 잠깐 든 것은 쉰 것으로 치지 않고, 목이 받는 무게를 kg 으로 보여 줍니다.","needs":["머리 센서"],"glyph":"목"},{"id":"stretch","name":"목 풀기","group":"머리","what":"목표 각도까지 가야 시간이 흐르는 여섯 동작","why":"스트레칭 영상은 따라 하는지 알 길이 없습니다. 여기서는 덜 가면 시간이 멈춥니다. 화면을 안 봐도 소리로 따라 합니다.","needs":["머리 센서"],"glyph":"풀"},{"id":"doze","name":"꾸벅","group":"머리","what":"졸아서 고개가 떨어지면 깨웁니다","why":"힘이 풀려 천천히 떨어졌다 홱 들리는 고개와, 책을 보려고 숙인 고개를 가려냅니다. 운전 중 안전장치는 아닙니다.","needs":["머리 센서"],"glyph":"꾸"},{"id":"count","name":"횟수","group":"머리","what":"스쿼트·팔굽혀펴기·윗몸일으키기·줄넘기를 소리 내어 세어 줍니다","why":"손목시계는 팔이 움직이는 운동만 셉니다. 머리는 몸통이 움직이면 같이 움직입니다. 하나씩 소리 내어 세어 줍니다.","needs":["머리 센서"],"glyph":"횟"},{"id":"stride","name":"달리기 폼","group":"머리","what":"케이던스, 위아래 튐, 좌우 고름. 박자도 맞춰 줍니다","why":"머리는 몸통에 붙어 있어 몸의 튐을 그대로 받습니다. 고칠 것 하나만 삼십 초에 한 번 말로 알려 줍니다.","needs":["머리 센서"],"glyph":"달"},{"id":"tilt","name":"고개 2048","group":"머리","what":"고개를 까딱인 쪽으로 미는 2048","why":"지하철 손잡이를 잡고, 장 본 봉지를 들고도 합니다. 규칙은 원래 것 그대로입니다.","needs":["머리 센서"],"glyph":"고"},{"id":"nodok","name":"끄덕 승인","group":"머리","what":"컴퓨터의 \"계속할까요?\" 에 끄덕임으로 답합니다","why":"curl 한 줄로 안경에 묻고 기다립니다. 끄덕이면 yes, 가로저으면 no, 답이 없으면 timeout. 설거지를 하다가도 답합니다.","needs":["머리 센서","같은 Wi-Fi"],"glyph":"끄"},{"id":"tune","name":"조율","group":"듣기","what":"바늘이 눈앞에 뜨는 조율기. 기타·우쿨렐레·바이올린·베이스","why":"두 손은 줄과 줄감개에 있습니다. 고개를 숙이지 않고 맞춥니다. 배음이 센 소리에서도 옥타브를 틀리지 않습니다.","needs":["마이크"],"glyph":"율"},{"id":"sound","name":"소리 알림","group":"듣기","what":"사이렌, 경보음, 갑자기 큰 소리를 눈과 떨림으로","why":"이어폰을 끼고 있거나 귀가 잘 안 들릴 때. 소리를 받아 적지 않고 크기·높이·되풀이의 모양만 봅니다.","needs":["마이크"],"glyph":"소"},{"id":"filler","name":"말버릇","group":"듣기","what":"\"약간\", \"뭔가\" 를 몇 번 말했는지, 얼마나 빠른지","why":"녹음해서 다시 들어야 아는 것을 말하는 동안 봅니다. 숫자가 올라가는 것만으로도 버릇이 줄어듭니다.","needs":["마이크"],"glyph":"말"},{"id":"timer","name":"말로 타이머","group":"듣기","what":"\"라면 3분\", \"한 시간 반 뒤에 빨래\". 여러 개를 같이","why":"\"삼 분\", \"세 시간\", \"스무 분\", \"한 시간 반\" 을 다 알아듣습니다. 손이 젖어 있어도, 타이머가 여러 개여도 됩니다.","needs":["마이크"],"glyph":"타"},{"id":"memo","name":"말로 메모","group":"듣기","what":"탭하고 말하면 끝. 휴대폰에서 꺼내고 글로 넣기","why":"메모가 사라지는 까닭은 적기까지 걸리는 시간입니다. 모은 것은 같은 Wi-Fi 의 휴대폰에서 주소로 열어 가져갑니다.","needs":["마이크"],"glyph":"메"},{"id":"sun","name":"해 길","group":"자리","what":"창 앞에서 밖을 보고 탭하면 오늘·동지·하지에 볕이 드는 시간","why":"\"남향이에요\" 가 정말인지, 겨울 오후에도 볕이 드는지. 그 시각의 해 높이까지 고개를 들어 앞이 트였는지도 봅니다.","needs":["머리 센서","휴대폰 자리"],"glyph":"해"},{"id":"star","name":"별","group":"자리","what":"고개를 들면 별과 행성의 이름. 찾을 별로 가는 길도","why":"휴대폰을 하늘로 들면 밝은 화면에 별이 덜 보입니다. 초록 글씨 몇 자는 밤눈을 덜 해칩니다. 행성 다섯과 달까지.","needs":["머리 센서","휴대폰 자리"],"glyph":"별"},{"id":"pin","name":"못","group":"자리","what":"메모를 이 자리에 박아 두면 다시 가까이 갔을 때 스스로 나타납니다","why":"메모는 대개 '언제' 가 아니라 '어디서' 필요합니다. 그 자리에서 보던 쪽까지 박혀서, 고개를 돌리면 화살표가 앞을 가리킵니다.","needs":["머리 센서","휴대폰 자리","마이크"],"glyph":"못"},{"id":"hue","name":"색 이름","group":"보기","what":"보는 곳 한가운데의 색을 이름으로. 헷갈리기 쉬운 색도 알려 줍니다","why":"옷을 맞춰 입을 때, 전선 색을 볼 때, 익은 과일을 고를 때. 사진은 찍지 않고 가운데 색만 읽습니다.","needs":["카메라"],"glyph":"색"},{"id":"price","name":"값 바꾸기","group":"보기","what":"가격표를 원으로, 파운드·마일·화씨를 우리 단위로","why":"글자는 모델이 읽고 셈은 안경이 합니다. 모델에게 셈을 맡기면 그럴듯한 틀린 숫자가 나옵니다. $12.99/lb 는 100g 값으로도.","needs":["카메라","내 모델"],"glyph":"값"},{"id":"steps","name":"단계 안내","group":"보기","what":"무엇을 할지 말하면 한 단계씩. 끄덕이면 다음, 찍어서 확인","why":"손에 밀가루가 묻었을 때가 바로 다음 단계가 궁금한 때입니다. \"5분\" 이 들어 있으면 저절로 잽니다.","needs":["내 모델","마이크","머리 센서"],"glyph":"단"},{"id":"glance","name":"곁눈","group":"보기","what":"걷는 동안 새로 눈에 띄는 것만 한 줄로","why":"계속 떠드는 안내가 아니라, 옆에서 가끔 \"저기 빵집 있네\" 하는 동행. 서 있으면 쉬고, 같은 말은 다시 하지 않습니다.","needs":["카메라","내 모델"],"glyph":"곁"},{"id":"label","name":"이름표","group":"보기","what":"보고 탭하면 외국어 이름. 모은 낱말은 단어장으로","why":"주전자를 보며 \"kettle\" 을 듣는 것과 목록에서 읽는 것은 다릅니다. 영어·일본어·중국어 등 일곱 가지 말.","needs":["카메라","내 모델"],"glyph":"표"},{"id":"vocab","name":"단어장","group":"머리","what":"끄덕이면 안다, 가로저으면 모른다. 잊을 만할 때 다시","why":"버스 손잡이를 잡고도, 설거지를 하면서도 됩니다. 아는 것은 며칠 뒤에, 모르는 것은 십 분 뒤에 다시 나옵니다.","needs":["머리 센서"],"glyph":"장"},{"id":"quote","name":"밑줄","group":"보기","what":"책의 문장을 보고 탭하면 옮겨 적어 모읍니다","why":"책을 덮고 휴대폰을 들면 읽던 흐름이 끊깁니다. 문장을 보고 탭하면 옮겨져 책별로 쌓이고, 나중에 한꺼번에 꺼냅니다.","needs":["카메라","내 모델"],"glyph":"밑"},{"id":"rsvp","name":"빠르게 읽기","group":"보기","what":"글이 한 자리에서 한 토막씩. 한국어 어절에 맞춰 묶습니다","why":"영어용 앱처럼 낱말 하나씩 띄우면 한국어는 어색합니다. 짧은 어절은 묶고, 빠르기는 글자 수로 재고, 쉼표에서 숨을 쉽니다.","needs":["카메라는 골라서"],"glyph":"빠"}];/*END-MORE-DATA*/
+var BASE="https://github.com/pengveloper/glim/releases/download/ask-latest/glim-";
+var ORDER=["머리","듣기","보기","자리"];
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+var tabs=document.getElementById("mtabs"),grid=document.getElementById("mgrid"),h="",i,g;
+var counts={};for(i=0;i<MORE.length;i++)counts[MORE[i].group]=(counts[MORE[i].group]||0)+1;
+h='<button type="button" data-g="" aria-pressed="true">전체 <span>'+MORE.length+"</span></button>";
+for(i=0;i<ORDER.length;i++)if(counts[ORDER[i]])h+='<button type="button" data-g="'+ORDER[i]+'" aria-pressed="false">'+ORDER[i]+" <span>"+counts[ORDER[i]]+"</span></button>";
+tabs.innerHTML=h;
+MORE.sort(function(a,b){return ORDER.indexOf(a.group)-ORDER.indexOf(b.group)});
+h="";
+for(i=0;i<MORE.length;i++){var a=MORE[i];
+ h+='<article class="mcard" data-g="'+esc(a.group)+'"><div class="mhead"><div class="mglyph" aria-hidden="true">'+esc(a.glyph)+"</div><h3>"+esc(a.name)+"<small>"+esc(a.group)+" · glim-"+esc(a.id)+"</small></h3></div>"
+  +'<p class="what">'+esc(a.what)+"</p><p>"+esc(a.why)+"</p>"
+  +'<div class="needs">'+a.needs.map(function(n){return"<span>"+esc(n)+"</span>"}).join("")+"</div>"
+  +'<div class="mrow"><a href="'+BASE+esc(a.id)+'.apk">받기</a><button type="button" data-qr="'+esc(a.id)+'" aria-expanded="false">QR 보기</button></div><div class="mqrbox"></div></article>';
+}
+grid.innerHTML=h;
+tabs.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;g=b.getAttribute("data-g");
+ Array.prototype.forEach.call(tabs.children,function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});
+ Array.prototype.forEach.call(grid.children,function(c){c.hidden=!!g&&c.getAttribute("data-g")!==g});});
+grid.addEventListener("click",function(e){var b=e.target.closest("button[data-qr]");if(!b)return;
+ var box=b.parentNode.nextElementSibling,open=b.getAttribute("aria-expanded")==="true";
+ if(open){box.innerHTML="";b.setAttribute("aria-expanded","false");b.textContent="QR 보기";return}
+ var m=QR.make(BASE+b.getAttribute("data-qr")+".apk"),n=m.length,q=4,d="",r,c;
+ for(r=0;r<n;r++)for(c=0;c<n;c++)if(m[r][c])d+="M"+(c+q)+" "+(r+q)+"h1v1h-1z";
+ box.innerHTML='<svg class="mqr" viewBox="0 0 '+(n+2*q)+" "+(n+2*q)+'" shape-rendering="crispEdges" role="img" aria-label="받는 주소 QR"><rect width="100%" height="100%" fill="#fff"/><path d="'+d+'"/></svg>';
+ b.setAttribute("aria-expanded","true");b.textContent="QR 접기";});
+})();
+</script>
 
 <style>
 /* ---- 받기 ---- */
@@ -342,7 +425,7 @@ a{color:inherit}
         <figure style="margin:0"><svg class="apkqr" viewBox="0 0 45 45" shape-rendering="crispEdges" role="img" aria-label="라이브 통역 APK 주소 QR"><rect width="45" height="45" fill="#fff"/><path d="M4 4h7v1h-7zM12 4h2v1h-2zM17 4h2v1h-2zM20 4h2v1h-2zM27 4h1v1h-1zM29 4h4v1h-4zM34 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM15 5h1v1h-1zM18 5h2v1h-2zM22 5h2v1h-2zM26 5h1v1h-1zM28 5h1v1h-1zM30 5h1v1h-1zM32 5h1v1h-1zM34 5h1v1h-1zM40 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM14 6h1v1h-1zM20 6h3v1h-3zM25 6h1v1h-1zM27 6h2v1h-2zM30 6h2v1h-2zM34 6h1v1h-1zM36 6h3v1h-3zM40 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM12 7h2v1h-2zM17 7h1v1h-1zM22 7h1v1h-1zM29 7h2v1h-2zM32 7h1v1h-1zM34 7h1v1h-1zM36 7h3v1h-3zM40 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM12 8h1v1h-1zM17 8h3v1h-3zM22 8h1v1h-1zM25 8h1v1h-1zM27 8h1v1h-1zM30 8h3v1h-3zM34 8h1v1h-1zM36 8h3v1h-3zM40 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h4v1h-4zM17 9h1v1h-1zM19 9h2v1h-2zM22 9h3v1h-3zM28 9h2v1h-2zM34 9h1v1h-1zM40 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM30 10h1v1h-1zM32 10h1v1h-1zM34 10h7v1h-7zM12 11h2v1h-2zM19 11h1v1h-1zM21 11h1v1h-1zM24 11h2v1h-2zM28 11h1v1h-1zM4 12h1v1h-1zM8 12h1v1h-1zM10 12h4v1h-4zM16 12h6v1h-6zM24 12h3v1h-3zM28 12h1v1h-1zM31 12h1v1h-1zM33 12h5v1h-5zM40 12h1v1h-1zM4 13h5v1h-5zM11 13h1v1h-1zM13 13h1v1h-1zM15 13h1v1h-1zM18 13h1v1h-1zM21 13h2v1h-2zM25 13h1v1h-1zM27 13h1v1h-1zM30 13h2v1h-2zM36 13h4v1h-4zM4 14h3v1h-3zM9 14h2v1h-2zM13 14h1v1h-1zM15 14h3v1h-3zM19 14h1v1h-1zM21 14h2v1h-2zM25 14h1v1h-1zM27 14h5v1h-5zM35 14h2v1h-2zM6 15h2v1h-2zM9 15h1v1h-1zM12 15h3v1h-3zM19 15h8v1h-8zM28 15h1v1h-1zM30 15h1v1h-1zM32 15h1v1h-1zM34 15h3v1h-3zM38 15h2v1h-2zM5 16h2v1h-2zM8 16h3v1h-3zM12 16h1v1h-1zM14 16h3v1h-3zM20 16h3v1h-3zM24 16h3v1h-3zM31 16h1v1h-1zM33 16h3v1h-3zM38 16h3v1h-3zM5 17h1v1h-1zM9 17h1v1h-1zM11 17h3v1h-3zM19 17h4v1h-4zM25 17h1v1h-1zM27 17h1v1h-1zM29 17h3v1h-3zM36 17h2v1h-2zM4 18h2v1h-2zM9 18h3v1h-3zM13 18h2v1h-2zM17 18h3v1h-3zM24 18h2v1h-2zM27 18h2v1h-2zM31 18h3v1h-3zM35 18h5v1h-5zM4 19h1v1h-1zM19 19h7v1h-7zM28 19h1v1h-1zM30 19h1v1h-1zM32 19h1v1h-1zM35 19h2v1h-2zM38 19h1v1h-1zM40 19h1v1h-1zM4 20h1v1h-1zM7 20h1v1h-1zM10 20h1v1h-1zM14 20h1v1h-1zM18 20h1v1h-1zM22 20h4v1h-4zM28 20h1v1h-1zM33 20h3v1h-3zM37 20h2v1h-2zM40 20h1v1h-1zM8 21h1v1h-1zM11 21h2v1h-2zM14 21h1v1h-1zM16 21h3v1h-3zM20 21h3v1h-3zM24 21h2v1h-2zM27 21h1v1h-1zM31 21h2v1h-2zM36 21h2v1h-2zM39 21h1v1h-1zM4 22h1v1h-1zM6 22h2v1h-2zM9 22h2v1h-2zM14 22h1v1h-1zM17 22h2v1h-2zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM27 22h2v1h-2zM30 22h2v1h-2zM33 22h2v1h-2zM37 22h2v1h-2zM4 23h1v1h-1zM11 23h1v1h-1zM13 23h3v1h-3zM21 23h3v1h-3zM25 23h1v1h-1zM28 23h1v1h-1zM30 23h1v1h-1zM32 23h1v1h-1zM35 23h2v1h-2zM38 23h2v1h-2zM8 24h3v1h-3zM12 24h8v1h-8zM21 24h1v1h-1zM24 24h5v1h-5zM30 24h1v1h-1zM33 24h3v1h-3zM38 24h1v1h-1zM5 25h5v1h-5zM11 25h1v1h-1zM14 25h1v1h-1zM16 25h6v1h-6zM25 25h3v1h-3zM29 25h5v1h-5zM35 25h2v1h-2zM39 25h1v1h-1zM5 26h1v1h-1zM7 26h2v1h-2zM10 26h1v1h-1zM13 26h1v1h-1zM15 26h3v1h-3zM19 26h1v1h-1zM22 26h1v1h-1zM24 26h2v1h-2zM27 26h1v1h-1zM30 26h2v1h-2zM35 26h4v1h-4zM5 27h1v1h-1zM8 27h2v1h-2zM12 27h1v1h-1zM15 27h1v1h-1zM18 27h2v1h-2zM23 27h3v1h-3zM28 27h1v1h-1zM31 27h1v1h-1zM33 27h1v1h-1zM35 27h2v1h-2zM38 27h1v1h-1zM4 28h3v1h-3zM10 28h2v1h-2zM13 28h1v1h-1zM16 28h1v1h-1zM20 28h1v1h-1zM24 28h5v1h-5zM32 28h1v1h-1zM34 28h2v1h-2zM37 28h4v1h-4zM4 29h3v1h-3zM8 29h1v1h-1zM16 29h1v1h-1zM18 29h1v1h-1zM22 29h1v1h-1zM26 29h3v1h-3zM30 29h3v1h-3zM36 29h3v1h-3zM9 30h7v1h-7zM17 30h3v1h-3zM25 30h3v1h-3zM29 30h3v1h-3zM36 30h1v1h-1zM7 31h1v1h-1zM9 31h1v1h-1zM12 31h2v1h-2zM15 31h2v1h-2zM19 31h3v1h-3zM24 31h5v1h-5zM30 31h4v1h-4zM35 31h2v1h-2zM38 31h3v1h-3zM4 32h2v1h-2zM7 32h4v1h-4zM12 32h5v1h-5zM18 32h1v1h-1zM21 32h1v1h-1zM24 32h3v1h-3zM28 32h1v1h-1zM32 32h8v1h-8zM12 33h1v1h-1zM16 33h5v1h-5zM22 33h1v1h-1zM24 33h1v1h-1zM27 33h1v1h-1zM29 33h1v1h-1zM31 33h2v1h-2zM36 33h1v1h-1zM4 34h7v1h-7zM12 34h1v1h-1zM14 34h2v1h-2zM19 34h3v1h-3zM25 34h1v1h-1zM27 34h2v1h-2zM30 34h1v1h-1zM32 34h1v1h-1zM34 34h1v1h-1zM36 34h1v1h-1zM4 35h1v1h-1zM10 35h1v1h-1zM13 35h1v1h-1zM16 35h2v1h-2zM19 35h1v1h-1zM21 35h3v1h-3zM25 35h4v1h-4zM30 35h1v1h-1zM32 35h1v1h-1zM36 35h3v1h-3zM40 35h1v1h-1zM4 36h1v1h-1zM6 36h3v1h-3zM10 36h1v1h-1zM12 36h1v1h-1zM15 36h1v1h-1zM18 36h2v1h-2zM22 36h5v1h-5zM32 36h7v1h-7zM40 36h1v1h-1zM4 37h1v1h-1zM6 37h3v1h-3zM10 37h1v1h-1zM13 37h2v1h-2zM16 37h1v1h-1zM20 37h1v1h-1zM27 37h1v1h-1zM29 37h1v1h-1zM33 37h3v1h-3zM37 37h1v1h-1zM40 37h1v1h-1zM4 38h1v1h-1zM6 38h3v1h-3zM10 38h1v1h-1zM15 38h1v1h-1zM18 38h1v1h-1zM20 38h3v1h-3zM24 38h2v1h-2zM27 38h2v1h-2zM31 38h1v1h-1zM33 38h2v1h-2zM4 39h1v1h-1zM10 39h1v1h-1zM15 39h2v1h-2zM21 39h2v1h-2zM25 39h1v1h-1zM31 39h1v1h-1zM34 39h1v1h-1zM36 39h1v1h-1zM38 39h2v1h-2zM4 40h7v1h-7zM12 40h1v1h-1zM14 40h1v1h-1zM17 40h3v1h-3zM21 40h1v1h-1zM23 40h1v1h-1zM25 40h2v1h-2zM28 40h1v1h-1zM31 40h1v1h-1zM33 40h1v1h-1zM35 40h1v1h-1zM38 40h3v1h-3z" fill="#000"/></svg><figcaption>라이브 통역</figcaption></figure>
       </div>
     </div>
-    <p class="getnote">지금 올라간 빌드는 디버그 키로 서명돼 있습니다. 설치는 되지만, 나중에 릴리스 키로 바뀌면 한 번 지우고 다시 설치해야 합니다. 지난 판과 소스는 <a href="https://github.com/pengveloper/glim">github.com/pengveloper/glim</a>에 있습니다.</p>
+    <p class="getnote">지금 올라간 빌드는 디버그 키로 서명돼 있습니다. 빌드 사이에 같은 키를 이어 쓰므로 새 판을 덮어 깔 수 있고 앱끼리 설정과 자리를 나눌 수 있지만, 나중에 릴리스 키로 바뀌면 한 번 지우고 다시 설치해야 합니다. 여기 없는 앱은 위의 <a href="#more">더 있는 앱</a>에서 받습니다. 지난 판과 소스는 <a href="https://github.com/pengveloper/glim">github.com/pengveloper/glim</a>에 있습니다.</p>
   </div>
 </section>
 
@@ -492,10 +575,10 @@ adb install -r glim-ask-0.1.0.apk</code></div>
   <div class="wrap">
     <p class="eyebrow">진행 상황</p>
     <h2 id="st-t">지금 어디까지 왔는지</h2>
-    <p class="lede2">안경에서 돌려 본 것과 아직 못 해 본 것을 구분해 적습니다. 실기 확인은 날짜를 함께 남기고, 확인하지 못한 줄은 확인하지 못했다고 씁니다. <b>지금은 어느 앱도 실제 안경에서 돌려 보지 않았습니다.</b></p>
+    <p class="lede2">안경에서 돌려 본 것과 아직 못 해 본 것을 구분해 적습니다. 실기 확인은 날짜를 함께 남기고, 확인하지 못한 줄은 확인하지 못했다고 씁니다. <b>지금은 어느 앱도 실제 안경에서 돌려 보지 않았습니다.</b> 서른여섯 개 모두 순수 로직 시험(천육백 가지 남짓)과 빌드까지만 통과한 상태입니다.</p>
     <div class="tbl"><div class="tbl-s">
       <table>
-        <caption class="eyebrow tcap">앱별 상태 · 2026-12-04 기준</caption>
+        <caption class="eyebrow tcap">앱별 상태 · 2026-12-05 기준</caption>
         <thead><tr><th>앱</th><th>설계</th><th>안경 앱</th><th>휴대폰 쪽</th><th>실제 안경에서</th></tr></thead>
         <tbody id="sttbody"></tbody>
       </table>
@@ -507,8 +590,12 @@ adb install -r glim-ask-0.1.0.apk</code></div>
         <tbody>
           <tr><td><b>안경</b></td><td>로키드 글래스 2 · RV301 중국 내수판 · 2026-12-04 도착<small>휴대폰은 갤럭시 폴드8 울트라, Hi Rokid 설치됨</small></td></tr>
           <tr><td><b>설치 경로</b></td><td>Hi Rokid 도구상자 → 안경 앱 관리로 확인<small>5핀 개발용 케이블은 없음</small></td></tr>
-          <tr><td><b>APK 빌드</b></td><td>2026-12-04 CI에서 통과<small>푸시마다 단위 시험과 디버그 APK(약 4 MB)가 나옵니다. 릴리스 서명 키는 아직 넣지 않았습니다</small></td></tr>
+          <tr><td><b>APK 빌드</b></td><td>2026-12-05 CI에서 통과<small>푸시마다 단위 시험과 디버그 APK 서른여섯 개가 나옵니다. 릴리스 서명 키는 아직 넣지 않았습니다</small></td></tr>
           <tr><td><b>저장소</b></td><td>github.com/pengveloper/glim<small>MIT</small></td></tr>
+          <tr><td><b>위치 장치(GPS)</b></td><td>없는 것으로 보고 만들었습니다<small>센서 목록에 위치 장치가 없어, 휴대폰의 자리를 HUD 커넥터로 빌려 씁니다. 안경에 있으면 그것을 먼저 씁니다</small></td></tr>
+          <tr><td><b>나침반</b></td><td>확인 못 함<small>지자기 칩이 보이지 않아, 걸어간 방향으로 북쪽을 잡습니다. 있으면 그것을 씁니다</small></td></tr>
+          <tr><td><b>받아 적기</b></td><td>확인 못 함<small>중국 내수판에 음성 서비스가 없을 수 있습니다. 말로 넣는 앱들은 휴대폰에서 글로 넣는 길을 같이 둡니다</small></td></tr>
+          <tr><td><b>센서 축 · 터치패드 키</b></td><td>확인 못 함<small>틀리면 앱 안의 ‘머리 맞추기’와 ‘입력 배우기’로 그 자리에서 맞춥니다</small></td></tr>
           <tr><td><b>1세대 RV101 호환</b></td><td>확인 못 함<small>화면 폭과 Android 버전이 같아 호환을 목표로 하지만 기기가 없어 미확인</small></td></tr>
           <tr><td><b>이름</b></td><td>Glim은 작업용<small>상표를 확인한 뒤 바꿀 수 있음</small></td></tr>
         </tbody>
@@ -846,6 +933,7 @@ function pick(id){
  for(i=0;i<APPS.length;i++){var a=APPS[i],s=ST[a.id];
   h+="<tr><td><b>"+esc(a.name)+"</b><small>"+esc(a.en)+"</small></td><td>"+cell(s[0])+"</td><td>"+cell(s[1])+"</td><td>"+cell(s[2])+"</td><td>"+cell(s[3])+"</td></tr>";
  }
+ h+='<tr><td><b>그 밖의 스물일곱 개</b><small>머리 · 듣기 · 보기 · 자리</small></td><td>'+cell("설계 끝")+"</td><td>"+cell("나왔음")+"</td><td>"+cell("필요 없음")+"</td><td>"+cell("아직")+"</td></tr>";
  document.getElementById("sttbody").innerHTML=h;
 })();
 
