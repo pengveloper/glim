@@ -31,7 +31,7 @@ jobs:
           gradle-version: "8.9"
 
       - name: 단위 시험
-        run: gradle :ask:testDebugUnitTest :pad:testDebugUnitTest :web:testDebugUnitTest :route:testDebugUnitTest :hud:testDebugUnitTest --no-daemon
+        run: gradle :ask:testDebugUnitTest :pad:testDebugUnitTest :web:testDebugUnitTest :route:testDebugUnitTest :hud:testDebugUnitTest :read:testDebugUnitTest --no-daemon
 
       - name: 시험 결과 올리기
         if: always()
@@ -42,7 +42,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: 디버그 APK
-        run: gradle :ask:assembleDebug :pad:assembleDebug :web:assembleDebug :route:assembleDebug :hud:assembleDebug :relay:assembleDebug --no-daemon
+        run: gradle :ask:assembleDebug :pad:assembleDebug :web:assembleDebug :route:assembleDebug :hud:assembleDebug :relay:assembleDebug :read:assembleDebug --no-daemon
 
       - name: 디버그 APK 올리기
         uses: actions/upload-artifact@v4
@@ -55,6 +55,7 @@ jobs:
             route/build/outputs/apk/debug/*.apk
             hud/build/outputs/apk/debug/*.apk
             relay/build/outputs/apk/debug/*.apk
+            read/build/outputs/apk/debug/*.apk
 
   # main 에 들어갈 때마다 같은 자리의 릴리스(ask-latest)를 갈아 끼웁니다. 내려받는 주소가
   # 바뀌지 않아 홈페이지의 받기 단추와 QR 이 늘 최신을 가리킵니다.
@@ -97,11 +98,11 @@ jobs:
           GLIM_KEYSTORE_PASSWORD: ${{ secrets.GLIM_KEYSTORE_PASSWORD }}
         run: |
           if [ -n "$GLIM_KEYSTORE" ]; then
-            gradle :ask:assembleRelease :pad:assembleRelease :web:assembleRelease :route:assembleRelease :hud:assembleRelease :relay:assembleRelease --no-daemon
+            gradle :ask:assembleRelease :pad:assembleRelease :web:assembleRelease :route:assembleRelease :hud:assembleRelease :relay:assembleRelease :read:assembleRelease --no-daemon
             echo "KIND=release" >> "$GITHUB_ENV"
             echo "SIGNED_WITH=릴리스 키" >> "$GITHUB_ENV"
           else
-            gradle :ask:assembleDebug :pad:assembleDebug :web:assembleDebug :route:assembleDebug :hud:assembleDebug :relay:assembleDebug --no-daemon
+            gradle :ask:assembleDebug :pad:assembleDebug :web:assembleDebug :route:assembleDebug :hud:assembleDebug :relay:assembleDebug :read:assembleDebug --no-daemon
             echo "KIND=debug" >> "$GITHUB_ENV"
             echo "SIGNED_WITH=디버그 키" >> "$GITHUB_ENV"
           fi
@@ -112,7 +113,7 @@ jobs:
       - name: 이름 붙이기
         run: |
           mkdir -p out
-          for app in ask pad web route hud relay; do
+          for app in ask pad web route hud relay read; do
             src=$(ls "$app/build/outputs/apk/$KIND"/*.apk | head -1)
             cp "$src" "out/glim-$app.apk"
             if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
@@ -149,6 +150,7 @@ jobs:
             - 길 안내: https://github.com/${{ github.repository }}/releases/download/ask-latest/glim-route.apk
             - HUD 커넥터: https://github.com/${{ github.repository }}/releases/download/ask-latest/glim-hud.apk
             - HUD 커넥터 (휴대폰에 넣는 쪽): https://github.com/${{ github.repository }}/releases/download/ask-latest/glim-relay.apk
+            - 확대·읽기: https://github.com/${{ github.repository }}/releases/download/ask-latest/glim-read.apk
 
             **안경에 넣기** — Hi Rokid → 홈 → 도구상자 → 안경 앱 관리에서 받은 APK 를 고릅니다.
 

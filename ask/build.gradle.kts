@@ -46,6 +46,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // 모델에 붙는 자리(설정 QR, 스트리밍, 금고, 카메라)는 확대·읽기(read)와 **같은 파일**을
+    // 씁니다. 두 앱이 같은 설정 QR 을 읽고 같은 주소로 가야 하므로 베껴 두면 안 됩니다.
+    sourceSets["main"].java.srcDirs("src/main/java", "src/main/shared")
+
     testOptions {
         // org.json 은 안드로이드에 들어 있어 JVM 시험에서는 비어 있습니다.
         // 아래에서 진짜 구현을 넣어 주므로 이 값은 켜지 않습니다.

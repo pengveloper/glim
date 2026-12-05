@@ -23,6 +23,10 @@ import javax.net.ssl.SSLException
  */
 class Vision(private val conf: Setup.Conf) {
 
+    /** 이번에 모델에 줄 지시와 길이 한계. 비우면 렌즈용 짧은 답이 기본입니다. */
+    @Volatile private var told: String? = null
+    @Volatile private var cap: Int = 160
+
     private val cancelled = AtomicBoolean(false)
 
     fun cancel() = cancelled.set(true)
@@ -42,7 +46,17 @@ class Vision(private val conf: Setup.Conf) {
      * @param question 말로 한 질문
      * @param lang "ko" 또는 "en". 답하는 말을 맞춥니다.
      */
-    fun ask(jpeg: ByteArray, question: String, lang: String, w: Watcher) {
+    /**
+     * @param system 모델에 줄 지시. 비우면 렌즈용 짧은 답을 쓰라는 기본 지시가 갑니다.
+     *   확대·읽기처럼 **다른 일**을 시킬 때 여기에 다른 지시를 넣습니다.
+     * @param tokens 받을 글의 길이 한계. 글자를 그대로 옮겨 적을 때는 넉넉히 둬야 합니다.
+     */
+    fun ask(
+        jpeg: ByteArray, question: String, lang: String, w: Watcher,
+        system: String? = null, tokens: Int = 160,
+    ) {
+        this.told = system
+        this.cap = tokens
         val roads = conf.order()
         for ((i, road) in roads.withIndex()) {
             val last = i == roads.size - 1
@@ -131,14 +145,14 @@ class Vision(private val conf: Setup.Conf) {
             )
 
         val messages = JSONArray()
-            .put(JSONObject().put("role", "system").put("content", system(lang)))
+            .put(JSONObject().put("role", "system").put("content", told ?: system(lang)))
             .put(JSONObject().put("role", "user").put("content", content))
 
         return JSONObject()
             .put("model", conf.model)
             .put("messages", messages)
             .put("stream", true)
-            .put("max_tokens", 160)
+            .put("max_tokens", cap)
             .put("temperature", 0.2)
     }
 

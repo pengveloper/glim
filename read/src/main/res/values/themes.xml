@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      도파관에서 검은색은 투명합니다. 창을 검게 두면 앞이 가려지지 않고, 켜는 화소가 줄어
+      263 mAh 배터리를 덜 씁니다. 그래서 바탕을 채우는 테마를 쓰지 않습니다.
+    -->
+    <style name="Theme.Glim" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/black</item>
+        <item name="android:colorBackground">@color/black</item>
+        <item name="android:textColor">@color/lens</item>
+        <item name="android:statusBarColor">@color/black</item>
+        <item name="android:navigationBarColor">@color/black</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>
