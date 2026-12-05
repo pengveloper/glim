@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 휴대폰에서 도는 쪽입니다. 렌즈가 아니라 보통 화면이라 평범한 어두운 테마를 씁니다. -->
+<resources>
+    <style name="Theme.Relay" parent="Theme.AppCompat.DayNight.NoActionBar" />
+</resources>
