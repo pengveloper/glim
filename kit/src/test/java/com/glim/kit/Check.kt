@@ -1,5 +1,6 @@
 package com.glim.kit
 
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -8,7 +9,7 @@ object Check : Checks() {
 
     fun run(): Int {
         start()
-        lens(); pose(); nod(); flick(); aim(); fix(); json(); model(); serve()
+        lens(); pose(); nod(); flick(); aim(); fix(); json(); model(); serve(); sky()
         return done()
     }
 
@@ -309,6 +310,69 @@ object Check : Checks() {
         ok("열쇠", k.length == 8 && k.none { it in "0O1IL" }, k)
         ok("열쇠 견주기", Serve.matches("ABCD2345", "abcd2345") && !Serve.matches("ABCD2345", "ABCD2346") && !Serve.matches("ABCD2345", null))
         ok("쪽", Serve.page("메모 <1>", "<p>x</p>").contains("<title>메모 &lt;1&gt;</title>"))
+    }
+
+    private fun utc(y: Int, mo: Int, d: Int, h: Int, mi: Int): Long {
+        val c = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")); c.clear(); c.set(y, mo - 1, d, h, mi); return c.timeInMillis
+    }
+
+    private fun sky() {
+        part("Sky · 해, 달, 행성")
+        near("2000년 1월 1일 정오의 날수", Sky.days(utc(2000, 1, 1, 12, 0)), 0.0, 1e-9)
+        near("그때의 항성시", Sky.gmst(0.0), 280.4606, 0.001)
+
+        val seoul = 37.5665 to 126.9780
+        // 춘분날 남중 높이는 90 − 위도.
+        val equinox = utc(2026, 3, 19, 15, 0)   // 서울의 3월 20일 자정
+        near("춘분의 해는 적도 위", Sky.sun(Sky.days(utc(2026, 3, 20, 14, 46))).dec, 0.0, 0.05)
+        near("춘분 남중 높이", Sky.noon(seoul.first, seoul.second, equinox).second, 90 - 37.5665, 0.3)
+        near("하지의 해", Sky.sun(Sky.days(utc(2026, 6, 21, 8, 0))).dec, 23.44, 0.02)
+
+        // 서울의 해 뜨고 지는 때(한국 시각): 하지 05:11 / 19:57, 동지 07:44 / 17:18.
+        fun hm(ms: Long?): Int { val m = ((ms!! + 9 * 3_600_000L) / 60_000L % 1440).toInt(); return m }
+        val june = Sky.riseSet(seoul.first, seoul.second, utc(2026, 6, 20, 15, 0))
+        near("하지 해돋이", hm(june.first).toDouble(), 5 * 60 + 11.0, 4.0)
+        near("하지 해넘이", hm(june.second).toDouble(), 19 * 60 + 57.0, 4.0)
+        val dec = Sky.riseSet(seoul.first, seoul.second, utc(2026, 12, 20, 15, 0))
+        near("동지 해돋이", hm(dec.first).toDouble(), 7 * 60 + 43.0, 4.0)
+        near("동지 해넘이", hm(dec.second).toDouble(), 17 * 60 + 17.0, 4.0)
+        ok("극지의 여름에는 해가 지지 않는다", Sky.riseSet(80.0, 0.0, utc(2026, 6, 21, 0, 0)).let { it.first == null && it.second == null })
+
+        // 해는 한낮에 남쪽을 지납니다.
+        val south = Sky.sunAt(180.0, seoul.first, seoul.second, equinox)
+        ok("남쪽을 지나는 때가 남중", south != null && abs(south.first - Sky.noon(seoul.first, seoul.second, equinox).first) < 4 * 60_000L, south)
+        ok("해는 북쪽으로는 오지 않는다", Sky.sunAt(0.0, seoul.first, seoul.second, equinox) == null)
+        val west = Sky.sunAt(250.0, seoul.first, seoul.second, equinox)
+        ok("서남서는 오후 늦게, 낮게", west != null && hm(west.first) in 16 * 60..18 * 60 && west.second in 5.0..30.0, west)
+
+        // 일식과 월식은 해와 달의 자리를 한꺼번에 시험합니다.
+        val solar = Sky.days(utc(2026, 2, 17, 12, 12))   // 금환일식
+        ok("일식 때 달은 해 바로 옆", Sky.apart(Sky.sun(solar), Sky.moon(solar)) < 1.6, Sky.apart(Sky.sun(solar), Sky.moon(solar)))
+        ok("그날은 삭", Sky.moonLit(solar).first < 0.01 && Sky.moonName(solar) == "그믐·삭")
+        val lunar = Sky.days(utc(2026, 3, 3, 11, 34))    // 개기월식
+        ok("월식 때 달은 해 맞은편", Sky.apart(Sky.sun(lunar), Sky.moon(lunar)) > 178.4, Sky.apart(Sky.sun(lunar), Sky.moon(lunar)))
+        same("그날은 보름", Sky.moonName(lunar), "보름달")
+        val half = Sky.days(utc(2026, 2, 24, 12, 28))    // 상현
+        ok("상현은 반달이고 차는 중", Sky.moonLit(half).let { it.first in 0.45..0.55 && it.second }, Sky.moonLit(half))
+        same("상현달", Sky.moonName(half), "상현달")
+
+        // 충(해 맞은편)과 합(해와 같은 쪽)으로 행성의 자리를 봅니다.
+        fun elong(p: Sky.Planet, ms: Long) = Sky.apart(Sky.sun(Sky.days(ms)), Sky.planet(p, Sky.days(ms)))
+        ok("화성의 충 2025-01-16", elong(Sky.Planet.MARS, utc(2025, 1, 16, 3, 0)) > 174.0, elong(Sky.Planet.MARS, utc(2025, 1, 16, 3, 0)))
+        ok("목성의 충 2026-01-10", elong(Sky.Planet.JUPITER, utc(2026, 1, 10, 9, 0)) > 178.0, elong(Sky.Planet.JUPITER, utc(2026, 1, 10, 9, 0)))
+        ok("토성의 충 2025-09-21", elong(Sky.Planet.SATURN, utc(2025, 9, 21, 6, 0)) > 176.0, elong(Sky.Planet.SATURN, utc(2025, 9, 21, 6, 0)))
+        ok("금성의 외합 2026-01-06", elong(Sky.Planet.VENUS, utc(2026, 1, 6, 17, 0)) < 1.5, elong(Sky.Planet.VENUS, utc(2026, 1, 6, 17, 0)))
+        ok("금성의 내합 2025-03-23", elong(Sky.Planet.VENUS, utc(2025, 3, 23, 1, 0)) < 9.5, elong(Sky.Planet.VENUS, utc(2025, 3, 23, 1, 0)))
+        ok("금성은 해에서 48도 넘게 떨어지지 않는다", (0..400).all { elong(Sky.Planet.VENUS, utc(2026, 1, 1, 0, 0) + it * 86_400_000L) < 48.0 })
+        ok("수성은 28도 넘게 떨어지지 않는다", (0..400).all { elong(Sky.Planet.MERCURY, utc(2026, 1, 1, 0, 0) + it * 86_400_000L) < 28.5 })
+
+        // 북극성의 높이는 위도와 같습니다.
+        val polaris = Sky.precess(Sky.Eq(2.5303 * 15, 89.264), Sky.days(utc(2026, 3, 1, 12, 0)))
+        near("북극성의 높이는 위도", Sky.look(polaris, seoul.first, seoul.second, Sky.days(utc(2026, 3, 1, 12, 0))).alt, 37.57, 0.8)
+        ok("북극성은 북쪽", Sky.look(polaris, seoul.first, seoul.second, 9500.0).az.let { it < 2.0 || it > 358.0 })
+        near("세차: 이십육 년에 삼분의 일 도쯤", Sky.apart(Sky.Eq(100.0, 20.0), Sky.precess(Sky.Eq(100.0, 20.0), 26 * 365.25)), 0.36, 0.06)
+        near("하늘에서의 각", Sky.apart(Sky.Look(350.0, 0.0), Sky.Look(10.0, 0.0)), 20.0, 0.001)
+        ok("달은 지평선 근처에서 조금 낮아 보인다", Sky.moonLook(seoul.first, seoul.second, lunar).alt < Sky.look(Sky.moon(lunar), seoul.first, seoul.second, lunar).alt)
     }
 }
 

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- '단' 한 글자. Noto Sans CJK 의 윤곽을 옮긴 것입니다(SIL OFL 1.1). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#6EF7A0"
+        android:pathData="M60.7 34V63.41H66.55V49.87H71.96V45.08H66.55V34ZM36.04 37.21V56.77H39.43C48.53 56.77 53.14 56.55 58.11 55.41L57.54 50.79C53.14 51.76 49.14 52.02 41.89 52.07V41.87H54.29V37.21ZM40.31 60.29V74H68V69.3H46.2V60.29Z" />
+</vector>
