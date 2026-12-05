@@ -32,6 +32,9 @@ class Mind(private val ctx: Context) {
 
     private val ui = Handler(Looper.getMainLooper())
     @Volatile private var live: AtomicBoolean? = null
+    @Volatile private var raw = false
+
+    private fun shape(s: String, max: Int): String = if (raw) s.trim().take(max) else Model.tidy(s, max)
 
     /** 보고 묻기에 넣어 둔 설정. 없으면 null. */
     fun conf(): Model.Conf? = try {
@@ -47,8 +50,10 @@ class Mind(private val ctx: Context) {
     /**
      * @param jpeg 사진이 있으면 같이 보냅니다.
      * @param tokens 답의 길이 한도.
+     * @param raw 답을 다듬지 않고 그대로 받습니다. JSON 처럼 글자 하나가 뜻을 바꾸는 답에 씁니다.
      */
-    fun ask(system: String, user: String, jpeg: ByteArray? = null, tokens: Int = 200, max: Int = 400, to: To) {
+    fun ask(system: String, user: String, jpeg: ByteArray? = null, tokens: Int = 200, max: Int = 400, raw: Boolean = false, to: To) {
+        this.raw = raw
         cancel()
         val stop = AtomicBoolean(false)
         live = stop
@@ -98,11 +103,11 @@ class Mind(private val ctx: Context) {
                     val piece = s.line(line)
                     val bad = s.error
                     if (bad != null) { tell(stop) { to.failed(Model.tidy(bad, 90)) }; return true }
-                    if (piece.isNotEmpty()) { started = true; val whole = Model.tidy(s.text(), max); tell(stop) { to.piece(whole) } }
+                    if (piece.isNotEmpty()) { started = true; val whole = shape(s.text(), max); tell(stop) { to.piece(whole) } }
                     if (s.done) break
                 }
             }
-            val whole = Model.tidy(s.text(), max)
+            val whole = shape(s.text(), max)
             tell(stop) { to.done(whole) }
             return true
         } catch (e: Exception) {

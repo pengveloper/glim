@@ -4,7 +4,9 @@ import android.content.Context
 import com.glim.hud.Note
 import java.net.HttpURLConnection
 import java.net.URL
-import java.util.concurrent.ConcurrentLinkedQueue
+import android.os.SystemClock
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 /**
@@ -17,18 +19,18 @@ import kotlin.concurrent.thread
 class Send(private val ctx: Context) {
 
     companion object {
-        /** 몰려 오는 알림을 모으는 시간(ms). */
         const val GATHER_MS = 400L
-        /** 보낼 것이 없을 때 들르는 사이(ms). */
         const val IDLE_MS = 4000L
+        /** 안경에 "시킬 일이 생기면 알려 달라" 며 기다리는 시간(초). */
+        const val WAIT_S = 25
     }
 
-    private val box = ConcurrentLinkedQueue<Note.Item>()
+    private val box = LinkedBlockingQueue<Note.Item>()
     private val store by lazy { Peer(ctx) }
     @Volatile private var alive = false
-    @Volatile private var worker: Thread? = null
+    private var poster: Thread? = null
+    private var puller: Thread? = null
 
-    /** 마지막으로 안경에 닿은 때. 짝짓기 화면에서 보여 줍니다. */
     @Volatile var seen = 0L
         private set
 
@@ -40,23 +42,37 @@ class Send(private val ctx: Context) {
         box.add(n)
     }
 
+    /**
+     * 두 갈래로 돕니다. 하나는 알림이 생기면 모아서 보내고, 하나는 안경이 시킬 일을 기다립니다.
+     * 기다리는 쪽은 안경이 답을 쥐고 있다가 일이 생기는 순간 내주므로, 끄덕임에서 휴대폰까지 일 초가 안 걸립니다.
+     */
     fun start(run: (List<Note.Do>) -> Unit) {
         if (alive) return
         alive = true
-        worker = thread(name = "glim-relay") {
+        poster = thread(name = "glim-relay-post") {
             while (alive) {
                 try {
-                    val batch = ArrayList<Note.Item>()
-                    // 몰려 오는 것을 잠깐 모읍니다.
-                    val first = box.poll()
-                    if (first != null) {
-                        batch.add(first)
-                        Thread.sleep(GATHER_MS)
-                        while (true) batch.add(box.poll() ?: break)
-                    }
-                    val dos = if (batch.isEmpty()) pull() else post(batch)
-                    if (dos != null && dos.isNotEmpty()) run(dos)
-                    if (batch.isEmpty()) Thread.sleep(IDLE_MS)
+                    val first = box.poll(30, TimeUnit.SECONDS) ?: continue
+                    val batch = arrayListOf(first)
+                    Thread.sleep(GATHER_MS)   // 몰려 오는 것을 잠깐 모읍니다.
+                    box.drainTo(batch)
+                    val dos = store.url()?.let { call(it, "/n", Note.writeAll(batch), 8000) }
+                    if (!dos.isNullOrEmpty()) run(dos)
+                } catch (e: InterruptedException) {
+                    return@thread
+                } catch (e: Throwable) {
+                    try { Thread.sleep(IDLE_MS) } catch (x: InterruptedException) { return@thread }
+                }
+            }
+        }
+        puller = thread(name = "glim-relay-pull") {
+            while (alive) {
+                try {
+                    val t0 = SystemClock.elapsedRealtime()
+                    val dos = store.url()?.let { call(it, "/pull?wait=$WAIT_S", null, (WAIT_S + 10) * 1000) }
+                    if (!dos.isNullOrEmpty()) run(dos)
+                    // 못 닿았거나, 기다려 주지 않는 옛 안경 쪽이면 쉬었다 다시 묻습니다.
+                    if (dos == null || (dos.isEmpty() && SystemClock.elapsedRealtime() - t0 < 1500)) Thread.sleep(IDLE_MS)
                 } catch (e: InterruptedException) {
                     return@thread
                 } catch (e: Throwable) {
@@ -68,28 +84,24 @@ class Send(private val ctx: Context) {
 
     fun stop() {
         alive = false
-        worker?.interrupt()
-        worker = null
+        poster?.interrupt(); puller?.interrupt()
+        poster = null; puller = null
     }
 
-    private fun post(ns: List<Note.Item>): List<Note.Do>? {
-        val base = store.url() ?: return null
-        return call(base, "/n", Note.writeAll(ns))
+    /** 시킨 일이 어떻게 됐는지 안경에 알립니다. */
+    fun done(id: String, ok: Boolean, msg: String) {
+        val base = store.url() ?: return
+        thread(name = "glim-relay-done") { call(base, "/done?id=$id&ok=${if (ok) 1 else 0}", msg.ifEmpty { " " }, 8000) }
     }
 
-    private fun pull(): List<Note.Do>? {
-        val base = store.url() ?: return null
-        return call(base, "/pull", null)
-    }
-
-    private fun call(base: String, path: String, body: String?): List<Note.Do>? {
+    private fun call(base: String, path: String, body: String?, read: Int): List<Note.Do>? {
         var conn: HttpURLConnection? = null
         try {
-            val url = base.trimEnd('/') + path + "?k=" + store.key()
+            val url = base.trimEnd('/') + path + (if (path.contains('?')) "&k=" else "?k=") + store.key()
             conn = (URL(url).openConnection() as HttpURLConnection).apply {
                 requestMethod = if (body == null) "GET" else "POST"
                 connectTimeout = 4000
-                readTimeout = 8000
+                readTimeout = read
                 setRequestProperty("Content-Type", "text/plain; charset=utf-8")
                 if (body != null) doOutput = true
             }
@@ -114,7 +126,6 @@ class Send(private val ctx: Context) {
     }
 }
 
-/** 짝지은 안경의 주소와 열쇠. 이 앱이 적어 두는 것은 이 둘뿐입니다. */
 class Peer(ctx: Context) {
 
     private val sp = ctx.getSharedPreferences("glim-relay", Context.MODE_PRIVATE)

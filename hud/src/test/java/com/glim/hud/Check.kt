@@ -66,6 +66,12 @@ object Check {
         ok("값 없는 명령은 null", Note.readDo("drop") == null)
         ok("여러 줄 명령", Note.readDos("drop a\nopen b\n????\n").size == 2)
 
+        // 다른 앱이 휴대폰에 시키는 일
+        val act = Note.Do.Act("ab12", """{"do":"copy","text":"두 줄\\n과 빈 칸"}""")
+        ok("시키는 일은 속을 건드리지 않고 지나간다", Note.readDo(Note.writeDo(act)) == act, Note.writeDo(act))
+        ok("한 줄에 하나", !Note.writeDo(act).contains('\n') && Note.writeDo(act).startsWith("act ab12 "))
+        ok("속이 비면 버린다", Note.readDo("act ab12") == null && Note.readDo("act  ") == null)
+
         // 휴대폰의 자리 빌려 쓰기
         ok("자리를 묻는 줄은 명령이 아니다", Note.readDos("!loc\ndrop a\n").size == 1)
         ok("자리를 묻는 줄을 알아챈다", Note.wantsLoc("drop a\n!loc\n") && !Note.wantsLoc("drop a\n"))

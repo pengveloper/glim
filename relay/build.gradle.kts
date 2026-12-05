@@ -59,6 +59,9 @@ kotlin {
 }
 
 dependencies {
+    // 휴대폰에 시킬 일의 꼴(Deed)을 안경과 같은 자로 잽니다.
+    implementation(project(":kit"))
+
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.core:core-ktx:1.13.1")
 

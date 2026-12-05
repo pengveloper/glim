@@ -9,7 +9,7 @@ object Check : Checks() {
 
     fun run(): Int {
         start()
-        lens(); pose(); nod(); flick(); aim(); fix(); json(); model(); serve(); sky(); world()
+        lens(); pose(); nod(); flick(); aim(); fix(); json(); model(); serve(); sky(); world(); deed()
         return done()
     }
 
@@ -423,6 +423,64 @@ object Check : Checks() {
         val over = World.arc(World.Dir(0.0, 40.0), World.Dir(180.0, 40.0), 10.0)
         ok("큰 원은 머리 위를 넘는다", over[over.size / 2].alt > 89.0, over[over.size / 2])
         same("짧으면 두 점", World.arc(World.Dir(0.0, 0.0), World.Dir(1.0, 0.0)).size, 2)
+    }
+
+    private fun deed() {
+        part("Deed · 휴대폰에 시킬 일")
+        val now = java.time.LocalDateTime.of(2026, 12, 6, 15, 40)
+        same("오늘을 말로", Deed.today(now), "2026-12-06 (일) 15:40")
+        fun ok(json: String) = (Deed.parse(json) as Deed.Parsed.Ok).deed
+        fun no(json: String) = (Deed.parse(json) as Deed.Parsed.No).why
+
+        val ev = ok("""알겠습니다. {"do":"event","title":"겨울 재즈의 밤","start":"2026-12-14 19:00","end":"2026-12-14T21:30:00","place":"블루노트"} 입니다""")
+        ok("앞뒤에 말이 붙어도 읽는다", ev.kind == Deed.Kind.EVENT && ev["start"] == "2026-12-14T19:00" && ev["end"] == "2026-12-14T21:30", ev)
+        val card = Deed.card(ev, now)
+        ok("일정 카드", card.big == "12/14 (월)" && card.title == "겨울 재즈의 밤" && card.lines == listOf("오후 7:00 ~ 오후 9:30", "블루노트") && card.warn.isEmpty(), card)
+        ok("하루 종일", Deed.card(ok("""{"do":"event","title":"휴가","start":"2026-12-24"}"""), now).lines.first() == "하루 종일")
+        ok("지난 날짜는 짚어 준다", Deed.card(ok("""{"do":"event","title":"공연","start":"2026-11-01T19:00"}"""), now).warn.contains("지난"))
+        ok("오늘 하루 종일은 지나지 않았다", Deed.card(ok("""{"do":"event","title":"x","start":"2026-12-06"}"""), now).warn.isEmpty())
+        ok("해가 다르면 해를 보여 준다", Deed.card(ok("""{"do":"event","title":"x","start":"2027-01-03T10:00"}"""), now).lines.contains("2027년"))
+        ok("달력에 없는 날", no("""{"do":"event","title":"x","start":"2026-02-30T10:00"}""").contains("날짜"))
+        ok("끝이 처음보다 앞이면 버린다", ok("""{"do":"event","title":"x","start":"2026-12-14T19:00","end":"2026-12-14T18:00"}""")["end"].isEmpty())
+        ok("제목이 없으면 안 된다", no("""{"do":"event","start":"2026-12-14"}""").contains("일정"))
+
+        val c = ok("""{"do":"contact","name":"김하늘","phone":"010-1234-5678 (휴대폰)","email":"sky@example.kr","org":"오드유닛","role":"대표"}""")
+        ok("연락처", c["phone"] == "010-1234-5678" && c["email"] == "sky@example.kr", c)
+        ok("연락처 카드", Deed.card(c, now).let { it.big == "김하늘" && it.title == "오드유닛 · 대표" && it.lines.size == 2 }, Deed.card(c, now))
+        ok("이상한 메일은 뺀다", ok("""{"do":"contact","name":"가","phone":"02 123 4567","email":"not-mail"}""")["email"].isEmpty())
+        ok("번호도 메일도 없으면 안 된다", no("""{"do":"contact","name":"가"}""").contains("전화번호"))
+
+        val w = ok("""{"do":"wifi","ssid":"Cafe_5G","password":"coffee1234"}""")
+        ok("와이파이 카드는 비밀번호 끝 네 자만", Deed.card(w, now).title == "비밀번호 ••••••1234", Deed.card(w, now).title)
+        ok("짧은 비밀번호는 잘못 읽은 것", no("""{"do":"wifi","ssid":"a","pass":"1234"}""").contains("여덟"))
+        ok("비밀번호가 없는 와이파이", Deed.card(ok("""{"do":"wifi","ssid":"Free"}"""), now).title == "비밀번호 없음")
+
+        same("알람", Deed.card(ok("""{"do":"alarm","time":"7:30","label":"출근"}"""), now).big, "오전 7:30")
+        ok("없는 시각", no("""{"do":"alarm","time":"25:00"}""").contains("없는"))
+        same("타이머는 분으로 와도", ok("""{"do":"timer","minutes":4.5}""")["seconds"], "270")
+        same("타이머 카드", Deed.card(ok("""{"do":"timer","seconds":300}"""), now).big, "5:00")
+        ok("너무 긴 타이머", no("""{"do":"timer","seconds":999999}""").contains("하루"))
+        same("길", ok("""{"do":"map","place":"성심당 본점"}""")["place"], "성심당 본점")
+        ok("전화는 걸지 않는다고 적는다", Deed.card(ok("""{"do":"call","phone":"1588-0000"}"""), now).lines.first().contains("걸지는 않습니다"))
+        ok("번호가 아니면", no("""{"do":"call","phone":"모름"}""").contains("전화번호"))
+
+        same("주소의 머리", Deed.host("https://Example.com:8443/a?b#c"), "example.com")
+        same("주소에 숨은 머리", Deed.host("https://good.com@evil.example/x"), "evil.example")
+        ok("http 가 아니면 열지 않는다", no("""{"do":"link","url":"javascript:alert(1)"}""").contains("주소") && no("""{"do":"link","url":"intent://x#Intent;end"}""").contains("주소") && no("""{"do":"link","url":"file:///sdcard/x"}""").contains("주소"))
+        ok("낯선 주소는 짚어 준다", Deed.card(ok("""{"do":"link","url":"http://192.168.0.1/login"}"""), now).warn.contains("낯섭니다") && Deed.card(ok("""{"do":"link","url":"https://xn--80ak6aa92e.com"}"""), now).warn.isNotEmpty())
+        ok("보통 주소는 조용히", Deed.card(ok("""{"do":"link","url":"https://glim.oddunit.co.kr/"}"""), now).let { it.warn.isEmpty() && it.title == "glim.oddunit.co.kr" })
+        ok("복사", Deed.card(ok("""{"do":"copy","text":"첫 줄\n둘째 줄"}"""), now).title == "8자를 휴대폰에 복사")
+
+        ok("못 정했으면 까닭", no("""{"do":"none","why":"글자가 흐립니다"}""") == "글자가 흐립니다")
+        ok("할 수 없는 일", no("""{"do":"pay","amount":5000}""").contains("할 수 없는"))
+        ok("JSON 이 아니면", no("일정을 넣겠습니다").contains("알아듣지") && no("").contains("알아듣지"))
+        ok("우리말 이름으로 와도", ok("""{"do":"일정","title":"x","start":"2026-12-14"}""").kind == Deed.Kind.EVENT)
+
+        for (d in listOf(ev, c, w, ok("""{"do":"copy","text":"따옴표 \" 와 줄\n바꿈"}"""))) same("보냈다 받으면 같다: ${d.kind.say}", (Deed.parse(Deed.write(d)) as Deed.Parsed.Ok).deed, d)
+        same("지난 일 한 줄", listOf(ev, c, w).map { Deed.line(it) }, listOf("일정 · 겨울 재즈의 밤", "연락처 · 김하늘", "와이파이 · Cafe_5G"))
+        ok("시키는 말에 오늘과 꼴이 있다", Deed.system("2026-12-06 (일) 15:40").let { it.contains("2026-12-06 (일)") && it.contains("\"do\":\"wifi\"") && it.contains("none") })
+        ok("말이 없을 때", Deed.ask("  ").contains("어울리는") && Deed.ask("일정에 넣어줘").contains("\"일정에 넣어줘\""))
+        ok("고칠 때는 앞의 것을 같이", Deed.fix(ev, "여덟 시로").let { it.contains("겨울 재즈의 밤") && it.contains("여덟 시로") })
     }
 }
 

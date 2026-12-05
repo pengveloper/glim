@@ -4,7 +4,8 @@ import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.ServerSocket
 import java.net.Socket
-import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 /**
@@ -40,7 +41,7 @@ class Link(val key: String) {
     private var sock: ServerSocket? = null
     private var alive = false
     private var watcher: Watcher? = null
-    private val todo = ConcurrentLinkedQueue<Note.Do>()
+    private val todo = LinkedBlockingQueue<Note.Do>()
 
     @Volatile var phoneSeen = 0L
         private set
@@ -122,7 +123,18 @@ class Link(val key: String) {
                     if (notes.isNotEmpty()) watcher?.let { w -> post { w.came(notes) } }
                     send(c, Http.text(200, drain()))
                 }
-                req.path == "/pull" -> send(c, Http.text(200, drain()))
+                // 휴대폰이 "시킬 일이 생기면 알려 달라" 며 기다리는 길. 일이 생기는 순간 답이 갑니다.
+                // 몇 초마다 묻는 것보다 빠르고, 오가는 것도 적습니다.
+                req.path == "/pull" -> {
+                    val wait = req.query["wait"]?.toIntOrNull()?.coerceIn(0, 30) ?: 0
+                    val first = if (wait > 0 && todo.isEmpty()) try { todo.poll(wait.toLong(), TimeUnit.SECONDS) } catch (e: InterruptedException) { null } else null
+                    send(c, Http.text(200, drain(first)))
+                }
+                // 시킨 일이 어떻게 됐는지.
+                req.method == "POST" && req.path == "/done" -> {
+                    Hub.done(req.query["id"].orEmpty(), req.query["ok"] == "1", body(reader, req.contentLength).trim())
+                    send(c, Http.text(200, ""))
+                }
                 // 휴대폰의 자리. 안경에 GPS 가 없어서 빌려 씁니다.
                 req.method == "POST" && req.path == "/loc" -> {
                     Note.readLoc(body(reader, req.contentLength), System.currentTimeMillis())?.let { Hub.spot = it }
@@ -156,8 +168,9 @@ class Link(val key: String) {
     /** 누군가 자리를 묻고 있으면 휴대폰에 알립니다. 묻는 동안에만 휴대폰이 GPS 를 켭니다. */
     private fun signals(): String = if (Hub.wanted) Note.WANT_LOC + "\n" else ""
 
-    private fun drain(): String {
+    private fun drain(first: Note.Do? = null): String {
         val out = StringBuilder(signals())
+        if (first != null) out.append(Note.writeDo(first)).append('\n')
         while (true) {
             val d = todo.poll() ?: break
             out.append(Note.writeDo(d)).append('\n')

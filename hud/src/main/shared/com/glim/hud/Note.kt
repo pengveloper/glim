@@ -103,12 +103,15 @@ object Note {
         data class Reply(val key: String, val text: String) : Do
         data class Drop(val key: String) : Do
         data class Open(val key: String) : Do
+        /** 다른 Glim 앱이 휴대폰에 시키는 일. [line] 은 그 앱과 휴대폰만 아는 꼴이고 여기서는 열어 보지 않습니다. */
+        data class Act(val id: String, val line: String) : Do
     }
 
     fun writeDo(d: Do): String = when (d) {
         is Do.Reply -> "reply ${d.key} ${esc(d.text)}"
         is Do.Drop -> "drop ${d.key}"
         is Do.Open -> "open ${d.key}"
+        is Do.Act -> "act ${d.id} ${esc(d.line)}"
     }
 
     fun readDo(line: String): Do? {
@@ -124,6 +127,11 @@ object Note {
             }
             "drop" -> Do.Drop(rest.trim())
             "open" -> Do.Open(rest.trim())
+            "act" -> {
+                val id = rest.substringBefore(' ')
+                val line = unesc(rest.substringAfter(' ', ""))
+                if (id.isBlank() || line.isBlank()) null else Do.Act(id, line)
+            }
             else -> null
         }
     }

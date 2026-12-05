@@ -70,6 +70,29 @@
             android:lineSpacingMultiplier="1.3"
             android:alpha="0.75" />
 
+        <Button
+            android:id="@+id/act"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="보고 시키기: 일정·연락처 권한 주기" />
+
+        <Button
+            android:id="@+id/direct"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="보고 시키기: 화면을 바로 열게 허용" />
+
+        <TextView
+            android:id="@+id/actState"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textSize="14sp"
+            android:lineSpacingMultiplier="1.3"
+            android:alpha="0.75" />
+
         <TextView
             android:id="@+id/how"
             android:layout_width="match_parent"

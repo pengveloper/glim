@@ -24,7 +24,7 @@ import androidx.core.content.ContextCompat
  */
 class MainActivity : AppCompatActivity() {
 
-    private companion object { const val ASK_CAM = 71; const val ASK_LOC = 72 }
+    private companion object { const val ASK_CAM = 71; const val ASK_LOC = 72; const val ASK_ACT = 73 }
 
     private val ui = Handler(Looper.getMainLooper())
     private lateinit var peer: Peer
@@ -37,6 +37,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var bAccess: Button
     private lateinit var bForget: Button
     private lateinit var bLoc: Button
+    private lateinit var bAct: Button
+    private lateinit var bDirect: Button
+    private lateinit var vAct: TextView
     private lateinit var vLoc: TextView
 
     private val tick = object : Runnable {
@@ -53,10 +56,20 @@ class MainActivity : AppCompatActivity() {
         bPair = findViewById(R.id.pair); bAccess = findViewById(R.id.access)
         bForget = findViewById(R.id.forget)
         bLoc = findViewById(R.id.loc); vLoc = findViewById(R.id.locState)
+        bAct = findViewById(R.id.act); bDirect = findViewById(R.id.direct); vAct = findViewById(R.id.actState)
 
         bPair.setOnClickListener { startScan() }
         bAccess.setOnClickListener { openAccess() }
         bForget.setOnClickListener { peer.clear(); paint() }
+        bAct.setOnClickListener {
+            val ask = arrayListOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR, Manifest.permission.WRITE_CONTACTS)
+            if (android.os.Build.VERSION.SDK_INT >= 33) ask.add(Manifest.permission.POST_NOTIFICATIONS)
+            ActivityCompat.requestPermissions(this, ask.toTypedArray(), ASK_ACT)
+        }
+        bDirect.setOnClickListener {
+            try { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:$packageName"))) }
+            catch (e: Exception) { try { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)) } catch (x: Exception) {} }
+        }
         bLoc.setOnClickListener { if (Where.on) { Where.stop(this); ui.postDelayed({ paint() }, 300) } else shareWhere() }
         paint()
     }
@@ -99,6 +112,7 @@ class MainActivity : AppCompatActivity() {
     override fun onRequestPermissionsResult(req: Int, perms: Array<out String>, res: IntArray) {
         super.onRequestPermissionsResult(req, perms, res)
         if (req == ASK_CAM && res.firstOrNull() == PackageManager.PERMISSION_GRANTED) startScan()
+        if (req == ASK_ACT) paint()
         if (req == ASK_LOC) {
             if (hasWhere()) shareWhere() else vLoc.text = "위치 권한이 없으면 안경에 자리를 빌려줄 수 없습니다"
         }
@@ -174,6 +188,16 @@ class MainActivity : AppCompatActivity() {
             Where.tracking && Where.sent > 0 -> "안경에 보내는 중 · ${(System.currentTimeMillis() - Where.sent) / 1000}초 전"
             Where.tracking -> "자리를 잡는 중…"
             else -> "켜 둠 · 안경이 물을 때만 GPS 를 켭니다"
+        }
+
+        bAct.visibility = if (Act.calendarOk(this) && Act.contactsOk(this)) View.GONE else View.VISIBLE
+        bDirect.visibility = if (Act.direct(this)) View.GONE else View.VISIBLE
+        vAct.text = buildString {
+            append("안경에서 보고 끄덕인 일을 이 휴대폰이 합니다.\n")
+            append("일정 ").append(if (Act.calendarOk(this@MainActivity)) "바로 넣음" else "달력 앱을 열어 줌")
+            append(" · 연락처 ").append(if (Act.contactsOk(this@MainActivity)) "바로 넣음" else "연락처 앱을 열어 줌").append('\n')
+            append("알람·지도·링크 ").append(if (Act.direct(this@MainActivity)) "바로 엶" else "알림을 한 번 눌러야 열림").append('\n')
+            append("돈 보내기, 메시지 보내기, 전화 걸기는 하지 않습니다.")
         }
 
         vHow.text = buildString {

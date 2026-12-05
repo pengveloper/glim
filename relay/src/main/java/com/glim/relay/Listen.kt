@@ -98,6 +98,8 @@ class Listen : NotificationListenerService() {
             is Note.Do.Drop -> try { cancelNotification(d.key) } catch (e: Exception) {}
             is Note.Do.Open -> open(d.key)
             is Note.Do.Reply -> reply(d.key, d.text)
+            // 다른 Glim 앱이 시킨 일. 사람이 안경에서 카드를 보고 끄덕인 것만 여기까지 옵니다.
+            is Note.Do.Act -> Act.run(this, d.line).let { send.done(d.id, it.ok, it.msg) }
         }
     }
 

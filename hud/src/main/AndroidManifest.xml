@@ -46,5 +46,12 @@
             android:authorities="com.glim.hud.spot"
             android:exported="true"
             android:permission="com.glim.permission.SHARE" />
+
+        <!-- 다른 Glim 앱이 휴대폰에 일을 시키는 문. 서명이 같은 앱만 씁니다(안에서 직접 확인). -->
+        <provider
+            android:name=".PhoneProvider"
+            android:authorities="com.glim.hud.phone"
+            android:exported="true"
+            android:permission="com.glim.permission.SHARE" />
     </application>
 </manifest>
