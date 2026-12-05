@@ -31,7 +31,7 @@ jobs:
           gradle-version: "8.9"
 
       - name: 단위 시험
-        run: gradle :ask:testDebugUnitTest :pad:testDebugUnitTest :web:testDebugUnitTest --no-daemon
+        run: gradle :ask:testDebugUnitTest :pad:testDebugUnitTest :web:testDebugUnitTest :route:testDebugUnitTest --no-daemon
 
       - name: 시험 결과 올리기
         if: always()
@@ -42,7 +42,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: 디버그 APK
-        run: gradle :ask:assembleDebug :pad:assembleDebug :web:assembleDebug --no-daemon
+        run: gradle :ask:assembleDebug :pad:assembleDebug :web:assembleDebug :route:assembleDebug --no-daemon
 
       - name: 디버그 APK 올리기
         uses: actions/upload-artifact@v4
@@ -52,6 +52,7 @@ jobs:
             ask/build/outputs/apk/debug/*.apk
             pad/build/outputs/apk/debug/*.apk
             web/build/outputs/apk/debug/*.apk
+            route/build/outputs/apk/debug/*.apk
 
   # main 에 들어갈 때마다 같은 자리의 릴리스(ask-latest)를 갈아 끼웁니다. 내려받는 주소가
   # 바뀌지 않아 홈페이지의 받기 단추와 QR 이 늘 최신을 가리킵니다.
@@ -94,11 +95,11 @@ jobs:
           GLIM_KEYSTORE_PASSWORD: ${{ secrets.GLIM_KEYSTORE_PASSWORD }}
         run: |
           if [ -n "$GLIM_KEYSTORE" ]; then
-            gradle :ask:assembleRelease :pad:assembleRelease :web:assembleRelease --no-daemon
+            gradle :ask:assembleRelease :pad:assembleRelease :web:assembleRelease :route:assembleRelease --no-daemon
             echo "KIND=release" >> "$GITHUB_ENV"
             echo "SIGNED_WITH=릴리스 키" >> "$GITHUB_ENV"
           else
-            gradle :ask:assembleDebug :pad:assembleDebug :web:assembleDebug --no-daemon
+            gradle :ask:assembleDebug :pad:assembleDebug :web:assembleDebug :route:assembleDebug --no-daemon
             echo "KIND=debug" >> "$GITHUB_ENV"
             echo "SIGNED_WITH=디버그 키" >> "$GITHUB_ENV"
           fi
@@ -109,7 +110,7 @@ jobs:
       - name: 이름 붙이기
         run: |
           mkdir -p out
-          for app in ask pad web; do
+          for app in ask pad web route; do
             src=$(ls "$app/build/outputs/apk/$KIND"/*.apk | head -1)
             cp "$src" "out/glim-$app.apk"
             if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
@@ -143,6 +144,7 @@ jobs:
             - 안경 조작: https://github.com/${{ github.repository }}/releases/download/ask-latest/glim-pad.apk
             - 보고 묻기: https://github.com/${{ github.repository }}/releases/download/ask-latest/glim-ask.apk
             - 브라우저: https://github.com/${{ github.repository }}/releases/download/ask-latest/glim-web.apk
+            - 길 안내: https://github.com/${{ github.repository }}/releases/download/ask-latest/glim-route.apk
 
             **안경에 넣기** — Hi Rokid → 홈 → 도구상자 → 안경 앱 관리에서 받은 APK 를 고릅니다.
 

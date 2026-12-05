@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  길 안내 한 화면. 검은색은 도파관에서 투명하므로 바탕을 채우지 않습니다.
+
+  한 화면에 한 가지입니다. 거리와 할 일이 가장 크고, 화살표가 그 옆에서 땅을 가리키고,
+  길 이름과 그다음 할 일은 작게 아래에 둡니다. 지도는 없습니다.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@android:color/black"
+    android:paddingStart="18dp"
+    android:paddingEnd="18dp"
+    android:paddingTop="14dp"
+    android:paddingBottom="14dp">
+
+    <TextView
+        android:id="@+id/head"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/lens_dim"
+        android:textSize="13sp"
+        android:fontFamily="monospace"
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:text="" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="7dp"
+        android:layout_marginBottom="10dp"
+        android:background="@color/lens_rule" />
+
+    <!-- 가운데: 화살표와 거리. 걸으면서 흘깃 봐도 읽히게 가장 크게 둡니다. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <com.glim.route.Dial
+            android:id="@+id/dial"
+            android:layout_width="96dp"
+            android:layout_height="96dp" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="16dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/far"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/lens"
+                android:textSize="34sp"
+                android:textStyle="bold"
+                android:fontFamily="monospace"
+                android:singleLine="true"
+                android:text="" />
+
+            <TextView
+                android:id="@+id/what"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="@color/lens"
+                android:textSize="19sp"
+                android:fontFamily="monospace"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:text="" />
+
+            <TextView
+                android:id="@+id/street"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="@color/lens_dim"
+                android:textSize="14sp"
+                android:fontFamily="monospace"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:text="" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!--
+      목적지 칸. 안경에는 키보드가 없어 사람이 여기 직접 치지 않습니다.
+      안경 조작(Glim Pad)이 휴대폰에서 보낸 글을 이 칸에 넣어 주므로 늘 초점을 쥐고 있습니다.
+    -->
+    <EditText
+        android:id="@+id/dest"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@null"
+        android:textColor="@color/lens"
+        android:textColorHint="@color/lens_dim"
+        android:textSize="16sp"
+        android:fontFamily="monospace"
+        android:inputType="text"
+        android:imeOptions="actionGo"
+        android:maxLines="2"
+        android:hint="휴대폰에서 목적지를 보내세요"
+        android:importantForAutofill="no"
+        android:autofillHints=""
+        android:visibility="gone" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="7dp"
+        android:background="@color/lens_rule" />
+
+    <TextView
+        android:id="@+id/foot"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/lens_dim"
+        android:textSize="13sp"
+        android:fontFamily="monospace"
+        android:maxLines="2"
+        android:ellipsize="end"
+        android:text="" />
+</LinearLayout>

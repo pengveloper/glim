@@ -24,3 +24,4 @@ rootProject.name = "glim"
 include(":ask")
 include(":pad")
 include(":web")
+include(":route")
