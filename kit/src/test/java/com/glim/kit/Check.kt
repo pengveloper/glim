@@ -9,7 +9,7 @@ object Check : Checks() {
 
     fun run(): Int {
         start()
-        lens(); pose(); nod(); flick(); aim(); fix(); json(); model(); serve(); sky()
+        lens(); pose(); nod(); flick(); aim(); fix(); json(); model(); serve(); sky(); world()
         return done()
     }
 
@@ -373,6 +373,56 @@ object Check : Checks() {
         near("세차: 이십육 년에 삼분의 일 도쯤", Sky.apart(Sky.Eq(100.0, 20.0), Sky.precess(Sky.Eq(100.0, 20.0), 26 * 365.25)), 0.36, 0.06)
         near("하늘에서의 각", Sky.apart(Sky.Look(350.0, 0.0), Sky.Look(10.0, 0.0)), 20.0, 0.001)
         ok("달은 지평선 근처에서 조금 낮아 보인다", Sky.moonLook(seoul.first, seoul.second, lunar).alt < Sky.look(Sky.moon(lunar), seoul.first, seoul.second, lunar).alt)
+    }
+
+    private fun world() {
+        part("World · 세상에 고정된 그림")
+        val eye = World.Eye(0.0, 0.0, 0.0, 480f, 640f)
+        val c = eye.at(World.Dir(0.0, 0.0))!!
+        ok("보는 곳은 한가운데", abs(c.x - 240f) < 0.01 && abs(c.y - 320f) < 0.01, c)
+        near("대각선이 25도", Math.toDegrees(2 * kotlin.math.atan(400.0 / eye.focal)), 25.0, 0.001)
+        val right = eye.at(World.Dir(5.0, 0.0))!!; val up = eye.at(World.Dir(0.0, 5.0))!!
+        ok("오른쪽 것은 오른쪽에", right.x > 240f && abs(right.y - 320f) < 0.5, right)
+        ok("위의 것은 위에(y 가 작다)", up.y < 320f && abs(up.x - 240f) < 0.5, up)
+        near("5도는 초점거리 × tan 5°", (right.x - 240f).toDouble(), eye.focal * Math.tan(Math.toRadians(5.0)), 0.05)
+        ok("등 뒤는 없다", eye.at(World.Dir(180.0, 0.0)) == null && eye.at(World.Dir(95.0, 0.0)) == null)
+        ok("화면 안팎", eye.inside(right) && !eye.inside(eye.at(World.Dir(40.0, 0.0))!!))
+
+        // 고개를 돌리면 그림은 반대로 흐릅니다.
+        val turned = World.Eye(10.0, 0.0, 0.0, 480f, 640f).at(World.Dir(10.0, 0.0))!!
+        ok("고개를 돌려 보면 다시 가운데", abs(turned.x - 240f) < 0.01)
+        ok("북쪽 건너서도", World.Eye(358.0, 0.0, 0.0, 480f, 640f).at(World.Dir(2.0, 0.0))!!.x > 240f)
+        val upEye = World.Eye(0.0, 30.0, 0.0, 480f, 640f)
+        ok("올려다보면 지평선은 아래로", upEye.at(World.Dir(0.0, 25.0))!!.y > 320f)
+        near("가운데에서의 각", upEye.off(World.Dir(0.0, 25.0)), 5.0, 0.001)
+
+        // 오른쪽 귀가 내려가면 오른쪽에 있던 것이 위로 올라가 보입니다.
+        val tilt = World.Eye(0.0, 0.0, 10.0, 480f, 640f).at(World.Dir(5.0, 0.0))!!
+        ok("고개를 기울이면 그림은 반대로 돈다", tilt.y < 320f - 3f && tilt.x > 240f, tilt)
+
+        // 코에 얹힌 기울기.
+        val fit = World.Eye(0.0, -4.0, 0.0, 480f, 640f, World.Fit(pitch0 = 4.0))
+        ok("얹힌 기울기를 더해 본다", abs(fit.at(World.Dir(0.0, 0.0))!!.y - 320f) < 0.01 && abs(fit.look.alt) < 1e-9)
+        val wide = World.Eye(0.0, 0.0, 0.0, 480f, 640f, World.Fit(fov = 50.0)).at(World.Dir(5.0, 0.0))!!
+        ok("시야가 넓으면 같은 각이 덜 벌어진다", wide.x < right.x)
+
+        ok("화면 안의 것은 화살표가 없다", eye.edge(World.Dir(3.0, 2.0), 20f) == null)
+        val e1 = eye.edge(World.Dir(60.0, 0.0), 20f)!!
+        ok("오른쪽 밖은 오른쪽 가장자리, 오른쪽을 가리킴", abs(e1.x - 460f) < 0.5 && abs(e1.y - 320f) < 1f && abs(e1.angle) < 1f, e1)
+        val e2 = eye.edge(World.Dir(0.0, 70.0), 20f)!!
+        ok("머리 위는 위쪽 가장자리, 위를 가리킴", abs(e2.y - 20f) < 0.5 && abs(e2.angle + 90f) < 1f, e2)
+        val e3 = eye.edge(World.Dir(170.0, 0.0), 20f)!!
+        ok("등 뒤 오른쪽은 오른쪽으로 돌라고", e3.x > 400f, e3)
+        ok("바로 등 뒤여도 화살표는 있다", eye.edge(World.Dir(180.0, 0.0), 20f) != null)
+        ok("그릴 만한 각", eye.reach > 12.5 && eye.reach < 16.0, eye.reach)
+
+        same("길잡이", World.guide(World.Dir(100.0, 20.0), World.Dir(140.0, 35.0)), "오른쪽 40° · 위로 15°")
+        same("다 왔으면", World.guide(World.Dir(100.0, 50.0), World.Dir(102.0, 51.0)), "거기입니다")
+        val arc = World.arc(World.Dir(350.0, 0.0), World.Dir(30.0, 0.0), 5.0)
+        ok("지평선을 따라 고르게", arc.size == 9 && arc.all { abs(it.alt) < 1e-6 } && abs(arc[4].az - 10.0) < 1e-6, arc)
+        val over = World.arc(World.Dir(0.0, 40.0), World.Dir(180.0, 40.0), 10.0)
+        ok("큰 원은 머리 위를 넘는다", over[over.size / 2].alt > 89.0, over[over.size / 2])
+        same("짧으면 두 점", World.arc(World.Dir(0.0, 0.0), World.Dir(1.0, 0.0)).size, 2)
     }
 }
 

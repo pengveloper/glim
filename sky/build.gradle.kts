@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.glim.star"
+    namespace = "com.glim.sky"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.glim.star"
+        applicationId = "com.glim.sky"
         // 로키드 글래스 2 의 YodaOS-Sprite 는 Android 12 / API 32 기반입니다.
         minSdk = 31
         targetSdk = 34

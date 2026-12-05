@@ -84,8 +84,26 @@ abstract class LensActivity : Activity() {
 
     private fun rule(): View = View(this).apply { setBackgroundColor(RULE) }
 
+    private lateinit var root: LinearLayout
+    private val chrome = ArrayList<View>()
+    private var wantBare = false
+
+    /**
+     * 글자 자리를 걷어 내고 렌즈 전체를 그림판([canvas])에 내어 줍니다. 세상에 그림을 겹쳐 그리는 앱이 씁니다.
+     * 고르기나 입력 배우기가 뜨는 동안에는 글자 자리가 잠깐 돌아옵니다.
+     */
+    protected fun bare(on: Boolean) { wantBare = on; applyBare(on && modal == null) }
+
+    private fun applyBare(on: Boolean) {
+        for (v in chrome) v.visibility = if (on) View.GONE else View.VISIBLE
+        vBody.visibility = if (on) View.GONE else View.VISIBLE
+        if (on) root.setPadding(0, 0, 0, 0) else root.setPadding(dp(18f), dp(14f), dp(18f), dp(14f))
+        (canvas.layoutParams as LinearLayout.LayoutParams).topMargin = if (on) 0 else dp(9f)
+        canvas.requestLayout()
+    }
+
     private fun build(): View {
-        val root = LinearLayout(this).apply {
+        root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(0xFF000000.toInt())
             setPadding(dp(18f), dp(14f), dp(18f), dp(14f))
@@ -102,13 +120,15 @@ abstract class LensActivity : Activity() {
         canvas = FrameLayout(this)
         canvas.addView(vBody, FrameLayout.LayoutParams(fill, fill))
 
+        val top = rule(); val bottom = rule()
         root.addView(vHead, LinearLayout.LayoutParams(fill, wrap))
-        root.addView(rule(), LinearLayout.LayoutParams(fill, dp(1f)).apply { topMargin = dp(7f); bottomMargin = dp(9f) })
+        root.addView(top, LinearLayout.LayoutParams(fill, dp(1f)).apply { topMargin = dp(7f); bottomMargin = dp(9f) })
         root.addView(vTitle, LinearLayout.LayoutParams(fill, wrap))
         root.addView(vBig, LinearLayout.LayoutParams(fill, wrap).apply { topMargin = dp(6f) })
         root.addView(canvas, LinearLayout.LayoutParams(fill, 0, 1f).apply { topMargin = dp(9f) })
-        root.addView(rule(), LinearLayout.LayoutParams(fill, dp(1f)).apply { bottomMargin = dp(7f) })
+        root.addView(bottom, LinearLayout.LayoutParams(fill, dp(1f)).apply { bottomMargin = dp(7f) })
         root.addView(vFoot, LinearLayout.LayoutParams(fill, wrap))
+        chrome.addAll(listOf(vHead, top, bottom, vFoot))
         return root
     }
 
@@ -127,9 +147,10 @@ abstract class LensActivity : Activity() {
         val color = if (hot) HOT else DIM
         if (vHead.currentTextColor != color) vHead.setTextColor(color)
         // 제목이 없으면 그 줄을 접어 본문에 한 줄을 더 줍니다.
-        val tv = if (title.isEmpty()) View.GONE else View.VISIBLE
+        val shown = !(wantBare && modal == null)
+        val tv = if (title.isEmpty() || !shown) View.GONE else View.VISIBLE
         if (vTitle.visibility != tv) vTitle.visibility = tv
-        val vis = if (big.isEmpty()) View.GONE else View.VISIBLE
+        val vis = if (big.isEmpty() || !shown) View.GONE else View.VISIBLE
         if (vBig.visibility != vis) vBig.visibility = vis
         if (big.isNotEmpty()) {
             // 글자가 많으면 줄여서 한 줄에 넣습니다.
@@ -161,8 +182,13 @@ abstract class LensActivity : Activity() {
     private var modal: Modal? = null
     protected val busy: Boolean get() = modal != null
 
-    protected fun open(m: Modal) { modal?.gone(); modal = m; m.draw() }
-    protected fun close() { val m = modal ?: return; modal = null; m.gone(); draw() }
+    protected fun open(m: Modal) { modal?.gone(); modal = m; if (wantBare) applyBare(false); m.draw() }
+    protected fun close() {
+        val m = modal ?: return
+        modal = null; m.gone()
+        if (wantBare) { paint(""); applyBare(true) }
+        draw()
+    }
 
     /** 몇 가지 중에 고르기. 쓸어서 옮기고 탭으로 고릅니다. */
     protected fun choose(title: String, items: List<Pair<String, () -> Unit>>, foot: String = "쓸기: 옮김 · 탭: 고름") {
