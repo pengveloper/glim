@@ -182,6 +182,50 @@ abstract class LensActivity : Activity() {
         })
     }
 
+    /**
+     * 센서 축을 머리에 맞춥니다. 끄덕임이 거꾸로 읽히거나 엉뚱하게 읽힐 때 한 번 합니다.
+     * 똑바로 볼 때와 숙였을 때의 중력 방향 둘이면 축이 정해집니다.
+     */
+    protected fun fitHead(head: Head) {
+        open(object : Modal {
+            var step = 0
+            var upright: Pose.V? = null
+            var said = ""
+            override fun draw() = paint(
+                "◆ 머리 맞추기",
+                when (step) { 0 -> "똑바로 앞을 보고 탭"; 1 -> "고개를 숙여 바닥을 보고 탭"; else -> said },
+                when (step) {
+                    0 -> "끄덕임이 거꾸로 읽히거나 엉뚱할 때\n한 번만 하면 됩니다."
+                    1 -> "턱을 당겨 발끝을 보는 만큼 숙이세요."
+                    else -> ""
+                },
+                if (step < 2) "길게: 처음 값으로 · 뒤로 가기: 그만" else "탭: 닫기",
+            )
+            override fun tap() {
+                when (step) {
+                    0 -> { upright = head.up; step = 1 }
+                    1 -> {
+                        val ok = head.learn(upright ?: head.up, head.up)
+                        said = if (ok) "맞췄습니다" else "두 자세가 너무 비슷합니다"
+                        step = if (ok) 2 else 0
+                        if (!ok) { paint("▲ 머리 맞추기", said, "더 깊이 숙여서 다시 해 주세요.", "탭: 처음부터", hot = true); return }
+                    }
+                    else -> { close(); return }
+                }
+                draw()
+            }
+            override fun hold() { head.forget(); said = "처음 값으로 되돌렸습니다"; step = 2; draw() }
+        })
+    }
+
+    /** 어느 앱에나 있는 도구 차림. 앱이 자기 것을 앞에 더합니다. */
+    protected fun tools(title: String, head: Head? = null, extra: List<Pair<String, () -> Unit>> = emptyList()) {
+        val items = ArrayList(extra)
+        if (head != null) items.add("머리 맞추기" to { fitHead(head) })
+        items.add("입력 배우기" to { learn() })
+        choose(title, items)
+    }
+
     private val seen = LinkedHashMap<String, Int>()
     private var strange = 0
     private val learnOff: Runnable = Runnable { if (modal === learner) close() }

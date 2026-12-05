@@ -26,6 +26,9 @@ class Head(private val ctx: Context) : SensorEventListener {
     @Volatile var up: Pose.V = Pose.V(0.0, 1.0, 0.0)
         private set
 
+    /** 떨림을 걸러 낸 중력 방향. 위아래 움직임만 가려낼 때 씁니다. */
+    val gravity: Pose.V get() = grav ?: up
+
     /** 나침반이 준 북쪽 기준 방위. 없거나 믿을 수 없으면 null. */
     @Volatile var north: Double? = null
         private set

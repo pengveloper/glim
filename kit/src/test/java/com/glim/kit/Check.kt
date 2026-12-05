@@ -78,6 +78,9 @@ object Check : Checks() {
         near("중력만: 오른쪽 20도", Pose.tilt(Pose.V(-sin(Math.toRadians(20.0)), cos(Math.toRadians(20.0)), 0.0)).second, 20.0, 0.01)
 
         near("왼쪽으로 돌면 −", Pose.turnRate(Pose.V(0.0, 1.0, 0.0), Pose.V(0.0, 9.8, 0.0)), -57.3, 0.1)
+        near("가만히 있으면 밀리는 힘이 없다", Pose.lift(Pose.V(0.0, 9.8, 0.0), Pose.V(0.0, 9.8, 0.0)), 0.0, 0.001)
+        near("위로 밀릴 때", Pose.lift(Pose.V(0.3, 12.8, 0.0), Pose.V(0.0, 9.8, 0.0)), 3.0, 0.001)
+        near("기운 채로도 수직 몫만", Pose.lift(Pose.V(6.93 + 1.414, 6.93 + 1.414, 0.0), Pose.V(6.93, 6.93, 0.0)), 2.0, 0.01)
         near("끄덕임은 돌림이 아니다", Pose.turnRate(Pose.V(1.0, 0.0, 0.0), Pose.V(0.0, 9.8, 0.0)), 0.0, 0.001)
 
         // 센서가 옆으로 누워 달린 기기: 머리 위가 기기 x, 머리 뒤가 기기 y.

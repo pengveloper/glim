@@ -99,6 +99,12 @@ object Pose {
         return pitch to roll
     }
 
+    /**
+     * 위아래로 밀리는 힘만(m/s²). 가속도계 값에서 중력을 빼고 수직 몫만 남깁니다.
+     * 위로 밀리면(바닥을 딛고 올라올 때) +, 떨어질 때 −.
+     */
+    fun lift(accel: V, gravity: V): Double = accel.dot(gravity.unit()) - gravity.len()
+
     /** 자이로에서 수직축 둘레 회전만. 도/초, 시계 방향(오른쪽으로 돌면) +. */
     fun turnRate(gyro: V, gravity: V): Double = -gyro.dot(gravity.unit()) * R2D
 }
