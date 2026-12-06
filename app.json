@@ -1,5 +1,5 @@
 {
   "pages": ["pages/index/index"],
   "permissions": ["RECORD_AUDIO", "CAMERA"],
-  "window": { "navigationBarTitleText": "대화방" }
+  "window": { "navigationBarTitleText": "Glim Rooms" }
 }
