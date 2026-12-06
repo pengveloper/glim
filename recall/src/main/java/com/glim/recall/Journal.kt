@@ -163,6 +163,31 @@ object Journal {
     }
 
     /** "리모컨 찾아줘" → "리모컨". 찾을 것을 말하지 않았으면 빈 글. */
+    // ---- 오늘 하루 ----
+
+    const val DAY_SYSTEM = "너는 안경이 오늘 적어 둔 기록만 보고 하루를 돌아본다. 기록에 없는 것은 지어내지 않는다. " +
+        "꼭 세 줄로 쓴다. 첫 줄은 오늘 어디서 무엇을 했는지, 둘째 줄은 눈에 띈 것, 셋째 줄은 잊지 말아야 할 것(없으면 '없음'). " +
+        "줄마다 서른 자 안팎. 머리 번호, 꾸밈 기호, 다른 말을 쓰지 않는다."
+
+    /** 오늘 자정부터 지금까지 적힌 것. */
+    fun today(all: List<Entry>, now: Long, zone: TimeZone): List<Entry> {
+        val c = cal(now, zone)
+        c.set(Calendar.HOUR_OF_DAY, 0); c.set(Calendar.MINUTE, 0); c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0)
+        val from = c.timeInMillis
+        return all.filter { it.to >= from && it.from <= now }
+    }
+
+    /** 하루치를 모델에 보낼 글로. 너무 많으면 고르게 솎아 [max] 줄만 보냅니다. */
+    fun dayAsk(entries: List<Entry>, zone: TimeZone, max: Int = 60): String {
+        val picked = if (entries.size <= max) entries else (0 until max).map { entries[it * entries.size / max] }
+        return "오늘의 기록(시각 순):\n" + picked.joinToString("\n") { clock(it.from, zone) + " " + it.text } + "\n\n오늘 하루를 세 줄로."
+    }
+
+    /** 답에서 세 줄만. 번호와 기호는 벗깁니다. */
+    fun dayLines(reply: String?): List<String> = reply.orEmpty().lines()
+        .map { it.trim().replace(Regex("^(?:[-*•]\\s*|\\d{1,2}[.)]\\s*|(?:첫|둘|셋)째\\s*줄?\\s*[:：]\\s*)"), "").trim().trim('*', '"') }
+        .filter { it.isNotEmpty() }.take(3).map { if (it.length <= 44) it else it.take(43) + "…" }
+
     fun target(q: String): String = words(q).joinToString(" ").take(20)
 
     /** 지금 찾아 달라는 말인지. */

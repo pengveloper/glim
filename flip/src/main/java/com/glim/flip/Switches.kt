@@ -88,7 +88,7 @@ object Switches {
     }
 
     fun page(list: List<One>, key: String, msg: String = ""): String {
-        val e = Serve::esc
+        val e = { x: String -> Serve.esc(x) }
         val rows = list.joinToString("") { s ->
             "<li><b>${e(s.name)}</b> <small>${if (s.off == null) "단추" else if (s.isOn) "켜짐" else "꺼짐"} · ${e(s.on.method)} ${e(s.on.url.take(60))}</small>" +
             "<form method=post action='/fire?k=$key'><input type=hidden name=id value='${e(s.id)}'><button>지금 해 보기</button></form>" +

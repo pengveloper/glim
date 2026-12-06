@@ -173,12 +173,32 @@ class MainActivity : LensActivity() {
         val items = ArrayList<Pair<String, () -> Unit>>()
         items.add((if (Mem.paused) "이어 보기" else "멈춤 (카메라까지 끕니다)") to { Mem.pause(this, !Mem.paused); sync(); draw() })
         items.add("지금 찾기 (말하기)" to { ask(find = true) })
+        items.add("오늘 하루 돌아보기" to { day() })
         if (question.isNotBlank() && stage == Stage.ANSWER) items.add("지금 찾기: ${Journal.target(question)}" to { find(Journal.target(question)) })
         items.add("방금 10분 본 것 지우기" to { Mem.forget(this, System.currentTimeMillis() - 10 * 60_000L); note = "지난 10분을 지웠습니다"; stage = Stage.HOME; draw() })
         items.add("모두 지우기 (${Mem.all.size}줄)" to { Mem.wipe(this); note = "모두 지웠습니다"; stage = Stage.HOME; draw() })
         items.add("기억하는 기간: ${Mem.keepDays}일 → ${when (Mem.keepDays) { 1 -> 3; 3 -> 7; else -> 1 }}일" to { Mem.keep(this, when (Mem.keepDays) { 1 -> 3; 3 -> 7; else -> 1 }); draw() })
         items.add((if (serve == null) "휴대폰에서 보기·묻기" else "휴대폰에서 보기 끄기") to { share() })
         tools("기억", extra = items)
+    }
+
+    /** 오늘 적힌 것만 보고 하루를 세 줄로 돌아봅니다. 기록에 없는 것은 말하지 않습니다. */
+    private fun day() {
+        val zone = java.util.TimeZone.getDefault()
+        val today = Journal.today(Mem.all, System.currentTimeMillis(), zone)
+        var lines: List<String> = if (today.isEmpty()) listOf("오늘 적어 둔 것이 아직 없습니다") else emptyList()
+        var failed = ""
+        val modal = object : Modal {
+            override fun draw() = paint("◆ 기억 · 오늘 하루 · ${today.size}줄에서",
+                when { failed.isNotEmpty() -> failed; lines.isEmpty() -> "돌아보는 중…"; else -> lines[0] }, lines.drop(1), "탭: 닫기")
+            override fun tap() { close() }
+        }
+        open(modal)
+        if (today.isEmpty()) return
+        com.glim.kit.Mind(this).ask(Journal.DAY_SYSTEM, Journal.dayAsk(today, zone), null, tokens = 200, max = 400, raw = true, to = object : com.glim.kit.Mind.To {
+            override fun done(whole: String) { lines = Journal.dayLines(whole).ifEmpty { listOf("돌아볼 말을 받지 못했습니다") }; if (busy) modal.draw() }
+            override fun failed(reason: String) { failed = reason; if (busy) modal.draw() }
+        })
     }
 
     /** 같은 Wi-Fi 의 휴대폰에서 기록을 훑어보고, 글로 물을 수 있게 합니다. 켠 동안에만 열립니다. */

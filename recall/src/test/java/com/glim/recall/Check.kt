@@ -127,6 +127,25 @@ object Check : Checks() {
     fun run(): Int {
         start()
         gaze(); journal(); find()
+        part("Journal · 오늘 하루")
+        run {
+            val zone = TimeZone.getTimeZone("Asia/Seoul")
+            val noon = 1_796_526_000_000L // 2026-12-06 12:00 (한국)
+            val h = 3_600_000L
+            val log = listOf(
+                Journal.Entry(noon - 20 * h, noon - 20 * h, "거실 | 소파 위에 리모컨"),
+                Journal.Entry(noon - 3 * h, noon - 3 * h, "부엌 | 식탁 위에 열쇠와 지갑"),
+                Journal.Entry(noon - 1 * h, noon - 1 * h, "카페 | 창가 자리, 메뉴판에 아메리카노 4500"),
+            )
+            same("어제 것은 빼고 오늘 것만", Journal.today(log, noon, zone).map { it.text.substringBefore(" |") }, listOf("부엌", "카페"))
+            val ask = Journal.dayAsk(Journal.today(log, noon, zone), zone)
+            ok("시각과 함께 순서대로", ask.contains("9:00") && ask.indexOf("부엌") < ask.indexOf("카페") && ask.trimEnd().endsWith("세 줄로."), ask)
+            val many = (0 until 500).map { Journal.Entry(noon - it * 1000L, noon - it * 1000L, "줄 $it") }
+            same("많으면 고르게 솎는다", Journal.dayAsk(many, zone).lines().count { it.contains("줄 ") }, 60)
+            same("세 줄만, 번호는 벗긴다", Journal.dayLines("1. 아침에 집, 낮에 카페\n- 메뉴판을 오래 봄\n* 없음\n덧붙임"), listOf("아침에 집, 낮에 카페", "메뉴판을 오래 봄", "없음"))
+            same("머리말도 벗긴다", Journal.dayLines("첫째 줄: 집에 있었다"), listOf("집에 있었다"))
+            same("빈 답", Journal.dayLines(null), emptyList<String>())
+        }
         return done()
     }
 }
