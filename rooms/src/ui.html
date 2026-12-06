@@ -690,16 +690,14 @@ async function linkView() {
   } }, h('div', { class: 'grow' }, pairIn), h('button', { class: 'btn' }, '짝짓기'));
 
   body.replaceChildren(
-    h('p', { class: 'eyebrow' }, '안경에 넣는 대화방 (Hi Rokid 에이전트)'),
+    h('p', { class: 'eyebrow' }, '안경 짝짓기'),
     h('div', { class: 'card' },
-      h('p', { class: 'note' }, '안경에서 대화방 에이전트를 열면 여섯 자리 숫자가 뜹니다. 그 숫자를 여기에 넣으면 그 안경이 이 서버와 이어집니다. 숫자는 10분 동안만 쓸 수 있습니다.'),
+      h('p', { class: 'note' }, '안경에서 대화방 앱을 열면 여섯 자리 숫자가 뜹니다. 그 숫자를 여기에 넣으면 그 안경이 이 서버와 이어집니다. 숫자는 10분 동안 쓸 수 있습니다.'),
       pairForm, pairOut, list('agent', '아직 이어진 안경이 없습니다.'),
       h('ol', { class: 'how' },
-        h('li', {}, h('b', {}, 'AIUI Studio'), ' (aiui-global.rokid.com)에 로키드 계정으로 들어가 New Agent › Import 로 저장소의 ', h('b', {}, 'agent-glim-rooms'), ' 가지 주소를 넣습니다.'),
-        h('li', {}, h('b', {}, 'Device Debug'), ' 탭에서 꾸려 저장합니다. "Debug version ready"가 뜨면 됩니다.'),
-        h('li', {}, '휴대폰의 ', h('b', {}, 'Hi Rokid › 설정 › 개발자 옵션 › AIUI'), ' 에서 안경으로 내려받습니다.'),
-        h('li', {}, '안경에서 에이전트를 열어 뜬 숫자를 위에 넣습니다.')),
-      h('p', { class: 'note' }, '로키드 쪽 화면은 이름과 자리가 바뀔 수 있습니다. 심사에 내지 않아도 내 안경에서는 쓸 수 있습니다.')),
+        h('li', {}, '휴대폰에서 ', h('b', {}, 'glim-room.apk'), '를 받습니다. ', h('a', { href: 'https://github.com/pengveloper/glim/releases/download/ask-latest/glim-room.apk', style: 'color:var(--accent)' }, '받기')),
+        h('li', {}, h('b', {}, 'Hi Rokid › 도구상자 › 안경 앱 관리'), '에서 받은 파일을 골라 안경에 넣습니다.'),
+        h('li', {}, '안경에서 ', h('b', {}, '대화방'), ' 앱을 열고, 뜬 숫자를 위에 넣습니다.'))),
     h('p', { class: 'eyebrow' }, '灵珠 사용자 지정 에이전트 (중국 계정)'),
     h('div', { class: 'card' },
       h('p', { class: 'note' }, '중국판 앱과 灵珠(Lingzhu) 개발자 계정을 쓴다면, 안경의 기본 어시스턴트가 이 서버를 바로 부르게 할 수 있습니다. Hi Rokid(해외판)를 쓴다면 위의 방법을 쓰세요.'),
