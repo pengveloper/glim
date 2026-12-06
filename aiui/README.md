@@ -33,3 +33,10 @@ APK 가 아니라 로키드의 에이전트 틀(AIUI)로 만든 것이라, Hi Ro
 | 모름 | Glasses 2 에서 터치가 어떤 키로 오는지. 로키드 문서도 아직 확인되지 않았다고 적고 있습니다 |
 
 틀의 규칙은 로키드가 공개한 [AIUI 저장소](https://github.com/yodaos-project/AIUI)의 문서를 따랐습니다.
+
+## 시험판 (AIUI Studio)
+
+- AIUI Studio 에 "Glim Rooms" 초안 에이전트를 만들고 이 폴더의 파일을 넣어 "디버그 판"으로 꾸려 두었습니다.
+- 안경 런타임은 `wx:if` 가 아니라 `ink:if` 를 씁니다. `letter-spacing` 은 무시됩니다.
+- 안경에서 시험하려면 휴대폰 앱에서 안경 리소스 묶음을 새로 받아야 합니다(심사 제출 전 시험).
+- 부르는 말: "Hi Rokid, Glim Rooms 열어 줘" 또는 "Hi Rokid, 대화방 열어 줘". 열린 뒤에는 "Hi Rokid"라고 하면 이 화면에서 듣습니다.

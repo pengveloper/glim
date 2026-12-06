@@ -310,16 +310,16 @@ export default {
     </view>
     <view class="rule"></view>
 
-    <view class="pair" wx:if="{{mode === 'pair'}}">
+    <view class="pair" ink:if="{{mode === 'pair'}}">
       <text class="pair-how">휴대폰의 대화방 화면에서 연결 › 안경 짝짓기에 이 숫자를 넣으세요</text>
       <text class="pair-code">{{code}}</text>
       <text class="pair-note">{{pairNote}}</text>
     </view>
 
-    <scroll-view class="body" wx:if="{{mode === 'talk'}}" scroll-y="true" scroll-top="{{top}}" bindscroll="onScroll">
-      <text class="heard" wx:if="{{heard}}">{{heard}}</text>
-      <text class="answer" wx:if="{{answer}}">{{answer}}</text>
-      <text class="guide" wx:if="{{guide}}">{{guide}}</text>
+    <scroll-view class="body" ink:if="{{mode === 'talk'}}" scroll-y="true" scroll-top="{{top}}" bindscroll="onScroll">
+      <text class="heard" ink:if="{{heard}}">{{heard}}</text>
+      <text class="answer" ink:if="{{answer}}">{{answer}}</text>
+      <text class="guide" ink:if="{{guide}}">{{guide}}</text>
     </scroll-view>
 
     <view class="rule"></view>
@@ -399,7 +399,6 @@ export default {
 .pair-code {
   font-size: 46px;
   font-weight: 600;
-  letter-spacing: 0.08em;
   margin: 14px 0;
   color: #40ff5e;
 }
