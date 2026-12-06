@@ -10,7 +10,7 @@
 import ui from './ui.html';
 import * as C from './core.js';
 import * as M from './model.js';
-import { Store } from './store.js';
+import { Store, TRASH_DAYS } from './store.js';
 
 const enc = new TextEncoder();
 const DAY = 86400000;
@@ -164,7 +164,14 @@ async function obey(cmd, store, user, cur, now) {
 async function talk(o) {
   const { store, env, ask, user } = o;
   const now = Date.now();
-  const say = async (text) => { await o.send(text, false); await o.send('', true); };
+  // 안경 쪽이 같은 말을 다시 보내올 때가 있습니다(끊겼다 이어질 때). 그때는 아까의 답을 그대로 돌려주고 새로 적지 않습니다.
+  const mid = !o.room && ask.messageId ? 'mid:' + user : '';
+  const done = async (said) => { if (mid) await store.setJson(mid, { id: ask.messageId, said, at: Date.now() }); };
+  const say = async (text) => { await done(text); await o.send(text, false); await o.send('', true); };
+  if (mid) {
+    const was = await store.getJson(mid, null);
+    if (was && was.id === ask.messageId && now - was.at < 120000 && was.said) { await o.send(was.said, false); await o.send('', true); return; }
+  }
   let text = C.clip(ask.text, 4000);
   const urls = ask.images || [];
   const cur = o.room ? { room: o.room.id, at: now, prev: '' } : await curOf(store, user);
@@ -212,18 +219,31 @@ async function talk(o) {
     style: o.style, length: prefs.length, now, tz: prefs.tz, meta: ask.meta,
   });
 
+  // 물음은 답을 기다리기 전에 먼저 적어 둡니다. 모델이 답하지 못해도, 도중에 끊겨도 한 말은 남습니다.
+  const qid = await store.turnAdd(room.id, 'user', text || '(사진을 보고)', o.via, now, urls.length ? 1 : 0);
+  const here = o.room ? null : await enter(store, user, cur, room, now);
+
   const plainer = new C.Plain();
   let queue = Promise.resolve(), started = false;
   const out = (s) => { if (!s) return; const t = started ? s : lead + s; started = true; queue = queue.then(() => o.send(t, false)); };
-  const answer = await M.ask(conf, { ...c, maxTokens: tokensFor(o.style, prefs.length) }, (d) => out(o.style === 'lens' ? plainer.push(d) : d));
+  let got = '';
+  let answer;
+  try {
+    answer = await M.ask(conf, { ...c, maxTokens: tokensFor(o.style, prefs.length) }, (d) => { got += d; out(o.style === 'lens' ? plainer.push(d) : d); });
+  } catch (e) {
+    // 답이 흘러오다 끊겼으면 받은 데까지는 적어 둡니다.
+    if (got.trim().length >= 20) await store.turnAdd(room.id, 'agent', (o.style === 'lens' ? C.plain(got) : got.trim()) + ' …(끊김)', o.via, Date.now(), 0);
+    o.ctx.waitUntil(store.mirror().catch(() => {}));
+    throw e;
+  }
   if (o.style === 'lens') out(plainer.end());
   await queue;
   const said = (o.style === 'lens' ? C.plain(answer) : answer.trim()) || '답을 받지 못했습니다.';
   if (!started) await o.send(lead + said, false);
 
-  const qid = await store.turnAdd(room.id, 'user', text || '(사진을 보고)', o.via, now, urls.length ? 1 : 0);
   const aid = await store.turnAdd(room.id, 'agent', said, o.via, Date.now(), 0);
-  if (!o.room) await enter(store, user, cur, room, Date.now());
+  if (here) await store.setJson('cur:' + user, { ...here, at: Date.now() });
+  await done(lead + said);
   await o.send('', true, { room: room.id, ask: qid, answer: aid });
 
   o.ctx.waitUntil(after(store, conf, prefs, room.id, text, said).catch(() => {}));
@@ -243,13 +263,23 @@ async function after(store, conf, prefs, roomId, ask, answer) {
   const plan = C.sumPlan(await store.turnsAfter(roomId, room.summed || 0, 200));
   if (plan) {
     const p = C.sumPrompt(room.summary, plan.text, room.title);
-    const s = C.plain(await M.ask(fastOf(conf), { system: p.system, messages: [{ role: 'user', content: p.user }], maxTokens: 500, timeoutMs: 30000 }));
-    if (s) await store.roomPatch(roomId, { summary: C.clip(s, C.LIMITS.summaryChars), summed: plan.upto });
+    // 요약은 보내는 글을 줄일 뿐입니다. 접힌 말도 저장소에는 그대로 남습니다.
+    try {
+      const s = C.plain(await M.ask(fastOf(conf), { system: p.system, messages: [{ role: 'user', content: p.user }], maxTokens: 500, timeoutMs: 30000 }));
+      if (s) await store.roomPatch(roomId, { summary: C.clip(s, C.LIMITS.summaryChars), summed: plan.upto });
+    } catch { /* 다음 물음 뒤에 다시 해 봅니다 */ }
   }
-  if (prefs.keepDays > 0) {
-    const today = new Date().toISOString().slice(0, 10);
-    if (await store.get('purged') !== today) { await store.purge(Date.now() - prefs.keepDays * DAY); await store.set('purged', today); }
-  }
+  await store.mirror().catch(() => {});
+  await tidy(store, prefs);
+}
+
+/** 하루에 한 번: 보관 기간이 지난 말은 휴지통으로, 휴지통에서 오래된 것은 정말 지웁니다. */
+async function tidy(store, prefs) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (await store.get('purged') === today) return;
+  if (prefs.keepDays > 0) await store.purge(Date.now() - prefs.keepDays * DAY);
+  await store.reap(Date.now() - TRASH_DAYS * DAY);
+  await store.set('purged', today);
 }
 
 const SSE = { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', connection: 'keep-alive', 'x-accel-buffering': 'no' };
@@ -468,24 +498,29 @@ async function api(req, env, ctx, store, url) {
 
   if (path === '/state' && method === 'GET') {
     const claimed = (await store.keyCount('web')) > 0;
-    if (!me) return json({ claimed, authed: false });
+    if (!me) return json({ claimed, authed: false, reenter: !!env.SETUP_CODE });
     const conf = await modelOf(store, env);
     return json({ claimed, authed: true, origin, model: modelView(conf, env), prefs: await prefsOf(store), counts: await store.counts(), agents: await store.keyCount('agent'), links: await store.keyCount('mcp') });
   }
 
   // 처음 주인 정하기. 한 번 쓰면 사라지는 코드가 있어야 합니다.
   if (path === '/claim' && method === 'POST') {
-    const tries = Number(await store.get('claim_tries') || 0);
-    if (tries >= 10) return bad(429, '너무 여러 번 틀렸습니다. 코드를 새로 만들어야 합니다.');
+    const lock = await store.getJson('claim_lock', { n: 0, until: 0 });
+    if (lock.until > Date.now()) return bad(429, '여러 번 틀려서 잠깐 막았습니다. 15분 뒤에 다시 해 주세요.');
     const code = String(body.code || '');
     const saved = await store.getJson('setup', null);
     let good = false;
     if (code && saved && saved.hash === await sha(code) && (!saved.expires || saved.expires > Date.now())) good = true;
-    if (code && !good && env.SETUP_CODE && code === env.SETUP_CODE && (await store.keyCount('web')) === 0) good = true;
-    if (!good) { await store.set('claim_tries', tries + 1); return bad(403, '코드가 맞지 않거나 이미 쓴 코드입니다.'); }
+    // 배포할 때 넣은 SETUP_CODE 는 남겨 두는 동안 언제든 다시 들어오는 열쇠가 됩니다. 기기를 다 잃어도 기록에 닿을 수 있게.
+    if (code && !good && env.SETUP_CODE && code === env.SETUP_CODE) good = true;
+    if (!good) {
+      const n = lock.n + 1;
+      await store.setJson('claim_lock', { n: n >= 8 ? 0 : n, until: n >= 8 ? Date.now() + 15 * 60000 : 0 });
+      return bad(403, '코드가 맞지 않습니다.');
+    }
     const token = mint('glw');
     await store.keyAdd('web', await sha(token), device(req));
-    await store.del('setup'); await store.del('claim_tries');
+    await store.del('setup'); await store.del('claim_lock');
     return json({ ok: true }, 200, { 'set-cookie': setCookie(token) });
   }
   // 다른 기기를 들이는 한 번짜리 주소
@@ -615,7 +650,43 @@ async function api(req, env, ctx, store, url) {
   if (path === '/wipe' && method === 'POST') {
     if (body.sure !== '모두 지우기') return bad(400, '확인 글이 맞지 않습니다');
     await store.wipe();
-    return json({ ok: true });
+    return json({ ok: true, days: TRASH_DAYS });
+  }
+
+  // 휴지통: 지운 것은 여기서 30일을 기다립니다.
+  if (path === '/trash' && method === 'GET') return json({ ...(await store.trash()), memo: await store.getJson('memo_trash', null), days: TRASH_DAYS });
+  if (path === '/trash/restore' && method === 'POST') {
+    let ok = false;
+    if (body.room) ok = await store.roomRestore(String(body.room));
+    else if (body.turn) ok = await store.turnRestore(Number(body.turn));
+    else if (body.memo) { const t = await store.getJson('memo_trash', null); if (t && !(await store.get('memo'))) { await store.set('memo', t.memo); await store.del('memo_trash'); ok = true; } }
+    else if (body.all) { for (const r of (await store.trash()).rooms) await store.roomRestore(r.id); ok = true; }
+    return ok ? json({ ok: true }) : bad(404, '되살릴 것을 찾지 못했습니다');
+  }
+  if (path === '/trash/empty' && method === 'POST') {
+    if (body.sure !== '휴지통 비우기') return bad(400, '확인 글이 맞지 않습니다');
+    return json({ ok: true, ...(await store.reap(Date.now() + 1000)) });
+  }
+
+  // 보관 상태: 얼마나 있고, 사본은 언제 맞췄고, 휴지통에 무엇이 있는지.
+  if (path === '/safety' && method === 'GET') {
+    return json({ counts: await store.counts(), trash: await store.trashCount(), copy: await store.copyState(), exported: Number(await store.get('exported_at') || 0), days: TRASH_DAYS });
+  }
+  if (path === '/copy/sync' && method === 'POST') return json(await store.mirror(1000));
+  if (path === '/copy/restore' && method === 'POST') return json(await store.copyRestore(Number(body.after) || 0));
+
+  // 통째로 내려받기(한 쪽씩)와 가져오기. 열쇠와 모델 설정은 넣지 않습니다.
+  if (path === '/export' && method === 'GET') {
+    const after = Number(url.searchParams.get('after')) || 0;
+    const page = await store.dump(after);
+    if (page.done) ctx.waitUntil(store.set('exported_at', Date.now()));
+    return json({ app: 'glim-rooms', v: 1, at: Date.now(), ...page });
+  }
+  if (path === '/import' && method === 'POST') {
+    if (!body || body.app !== 'glim-rooms') return bad(400, '대화방에서 내려받은 글이 아닙니다');
+    const r = await store.load(body);
+    ctx.waitUntil(store.mirror(1000).catch(() => {}));
+    return json({ ok: true, ...r });
   }
   return bad(404, '없는 주소입니다');
 }
@@ -639,7 +710,7 @@ export default {
       }
       if (p === '/' && req.method === 'GET') return new Response(ui, { headers: PAGE_HEADERS });
       if (!env.DB) return bad(500, '저장소(D1)가 이어져 있지 않습니다. 배포 설정의 DB 를 확인해 주세요.');
-      const store = new Store(env.DB);
+      const store = new Store(env.DB, env.BAK || null);
       await store.init();
       if (p === '/agent/sse' || p === '/api/sse' || p === '/sse') return await agent(req, env, ctx, store);
       if (p === '/pair/start' && req.method === 'POST') return await pairStart(store);
@@ -650,5 +721,15 @@ export default {
     } catch (e) {
       return bad(500, '서버에서 일이 꼬였습니다: ' + C.clip(String(e && e.message || e), 160));
     }
+  },
+
+  /** 밤마다 한 번: 사본을 끝까지 맞추고, 휴지통에서 오래된 것을 치웁니다. 아무도 말을 걸지 않은 날에도 돕니다. */
+  async scheduled(event, env, ctx) {
+    if (!env.DB) return;
+    const store = new Store(env.DB, env.BAK || null);
+    await store.init();
+    for (let i = 0; i < 20; i++) { const r = await store.mirror(1000); if (!r.on || !r.more) break; }
+    await store.del('purged');
+    await tidy(store, await prefsOf(store));
   },
 };

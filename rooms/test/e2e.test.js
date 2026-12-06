@@ -54,7 +54,7 @@ const model = http.createServer((req, res) => {
 await new Promise((r) => model.listen(MODEL_PORT, '127.0.0.1', r));
 
 rmSync('.tmp/e2e', { recursive: true, force: true });
-const dev = spawn('npx', ['wrangler', 'dev', '--local', '--port', String(PORT), '--ip', '127.0.0.1', '--persist-to', '.tmp/e2e', '--var', 'SETUP_CODE:첫-코드-123', '--show-interactive-dev-session=false'],
+const dev = spawn('npx', ['wrangler', 'dev', '--local', '--port', String(PORT), '--ip', '127.0.0.1', '--persist-to', '.tmp/e2e', '--var', 'SETUP_CODE:첫-코드-123', '--test-scheduled', '--show-interactive-dev-session=false'],
   { detached: true, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false', NO_PROXY: '127.0.0.1,localhost', no_proxy: '127.0.0.1,localhost' } });
 let log = '';
 dev.stdout.on('data', (d) => { log += d; });
@@ -100,13 +100,12 @@ try {
   // ── 화면과 문지기
   const page = await call('GET', '/');
   ok('화면이 뜬다', page.status === 200 && page.res.headers.get('content-type').includes('text/html') && page.res.headers.get('content-security-policy').includes("frame-ancestors 'none'"));
-  eq('아직 주인이 없다', (await call('GET', '/api/state')).data, { claimed: false, authed: false });
+  eq('아직 주인이 없다', (await call('GET', '/api/state')).data, { claimed: false, authed: false, reenter: true });
   eq('들어오기 전에는 못 본다', (await call('GET', '/api/rooms')).status, 401);
   eq('틀린 코드', (await call('POST', '/api/claim', { code: '아무거나' })).status, 403);
   eq('표시 없는 요청은 받지 않는다', (await call('POST', '/api/claim', { code: '첫-코드-123' }, { noMark: true })).status, 403);
   const claim = await call('POST', '/api/claim', { code: '첫-코드-123' });
   ok('맞는 코드로 주인이 된다', claim.status === 200 && jar.startsWith('glim=glw_') && /HttpOnly; Secure; SameSite=Strict/.test(claim.res.headers.get('set-cookie')));
-  eq('코드는 한 번만', (await call('POST', '/api/claim', { code: '첫-코드-123' }, { noCookie: true, keepJar: true })).status, 403);
   let st = (await call('GET', '/api/state')).data;
   eq('들어온 뒤', [st.claimed, st.authed, st.model.set, st.prefs.route, st.counts], [true, true, false, 'idle', { rooms: 0, turns: 0 }]);
 
@@ -379,12 +378,73 @@ try {
   const badKey = await say(ak.secret, '안녕');
   ok('열쇠가 틀리면 그렇게 말한다', badKey.text.includes('모델이 열쇠를 받아 주지 않습니다') && badKey.frames.at(-1).is_finish === true, badKey.raw);
   eq('연결 시험도 알린다', (await call('POST', '/api/test', {})).data.ok, false);
-  eq('실패한 말은 쌓지 않는다', (await call('GET', '/api/state')).data.counts.turns, turnsBefore);
+  eq('답을 못 받아도 물음은 남는다', (await call('GET', '/api/state')).data.counts.turns, turnsBefore + 1);
   // Anthropic 꼴로도 같은 길이 돕니다
   await call('PUT', '/api/settings', { model: { url: `http://127.0.0.1:${MODEL_PORT}`, kind: 'anthropic', key: 'ak-ant' } });
   const ant = await say(ak.secret, '다른 꼴로도 되나');
   q = seen.at(-1);
   ok('Anthropic 꼴', ant.text.startsWith('답: 다른 꼴로도 되나') && q.url === '/v1/messages' && q.auth === 'ak-ant' && typeof q.system === 'string');
+
+  // ── 기록이 날아가지 않게
+  {
+    const before = (await call('GET', '/api/safety')).data;
+    ok('보관 상태', before.counts.turns > 10 && before.copy.on === true && before.days === 30, JSON.stringify(before));
+
+    // 같은 말이 두 번 오면 한 번만 적는다
+    const same = { message_id: 'same-1', agent_id: 'agent-1', user_id: 'U1', message: [{ role: 'user', type: 'text', text: '같은 말 두 번' }] };
+    const send = async () => (await (await fetch(BASE + '/agent/sse', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ak.secret }, body: JSON.stringify(same) })).text());
+    const textOf = (raw) => raw.split('\n\n').filter((f) => f.startsWith('event:message')).map((f) => JSON.parse(f.split('\ndata:')[1]).answer_stream).join('');
+    const r1 = await send(), r2 = await send();
+    ok('다시 온 같은 말에는 아까의 답', textOf(r1).startsWith('답: 같은 말 두 번') && textOf(r2) === textOf(r1), textOf(r2));
+    eq('모델은 한 번만 부른다', seen.filter((x) => x.lastText.endsWith('같은 말 두 번')).length, 1);
+    eq('한 번만 적는다', (await call('GET', '/api/state')).data.counts.turns, before.counts.turns + 2);
+
+    // 지운 것은 휴지통에서 기다린다
+    const victim = (await call('GET', '/api/rooms')).data.rooms.find((r) => r.title === '코딩');
+    await call('DELETE', `/api/rooms/${victim.id}`);
+    eq('지운 방은 보이지 않는다', (await call('GET', `/api/rooms/${victim.id}`)).status, 404);
+    let tr = (await call('GET', '/api/trash')).data;
+    eq('휴지통에 말과 함께 있다', tr.rooms.filter((r) => r.id === victim.id).map((r) => r.n), [victim.n]);
+    ok('찾기에도 나오지 않는다', !(await call('GET', '/api/search?q=' + encodeURIComponent('파이썬'))).data.turns.some((t) => t.room === victim.id));
+    eq('방 되살리기', (await call('POST', '/api/trash/restore', { room: victim.id })).status, 200);
+    const again = (await call('GET', `/api/rooms/${victim.id}/turns`)).data.turns;
+    eq('말까지 돌아온다', again.length, victim.n);
+    await call('DELETE', `/api/turns/${again[0].id}`);
+    tr = (await call('GET', '/api/trash')).data;
+    ok('지운 말 하나도 휴지통에', tr.turns.some((t) => t.id === again[0].id) && tr.days === 30);
+    await call('POST', '/api/trash/restore', { turn: again[0].id });
+    eq('말 하나 되살리기', (await call('GET', `/api/rooms/${victim.id}/turns`)).data.turns[0].id, again[0].id);
+    eq('없는 것은 되살릴 수 없다', (await call('POST', '/api/trash/restore', { room: 'nope1' })).status, 404);
+
+    // 둘째 저장소의 사본
+    ok('사본 맞추기', (await call('POST', '/api/copy/sync', {})).data.on === true);
+    const cs = (await call('GET', '/api/safety')).data;
+    ok('사본에 다 있다', cs.copy.turns >= cs.counts.turns && cs.copy.rooms >= cs.counts.rooms && cs.copy.at > 0, JSON.stringify(cs));
+    eq('되돌릴 것이 없으면 그대로', (({ added, done }) => [added, done])((await call('POST', '/api/copy/restore', {})).data), [0, true]);
+    eq('밤마다 도는 일', (await fetch(BASE + '/__scheduled?cron=17+18+*+*+*')).status, 200);
+
+    // 통째로 내려받고, 다 지운 뒤, 다시 넣는다
+    const dump = (await call('GET', '/api/export')).data;
+    ok('내려받기', dump.app === 'glim-rooms' && dump.done === true && dump.rooms.length === cs.counts.rooms && dump.turns.length === cs.counts.turns && !/sk-test|ak-ant|gla_|glw_/.test(JSON.stringify(dump)), JSON.stringify([dump.rooms.length, dump.turns.length, cs.counts]));
+    ok('내려받은 때를 적어 둔다', await (async () => { await sleep(300); return (await call('GET', '/api/safety')).data.exported > 0; })());
+    await call('POST', '/api/wipe', { sure: '모두 지우기' });
+    const wiped = (await call('GET', '/api/safety')).data;
+    ok('모두 지워도 휴지통에 남는다', wiped.counts.turns === 0 && wiped.trash.turns >= dump.turns.length && wiped.copy.turns >= dump.turns.length, JSON.stringify(wiped));
+    ok('메모도 휴지통에', (await call('GET', '/api/trash')).data.memo.memo === dump.memo);
+    eq('확인 글 없이는 비우지 않는다', (await call('POST', '/api/trash/empty', { sure: 'x' })).status, 400);
+    await call('POST', '/api/trash/empty', { sure: '휴지통 비우기' });
+    const empty = (await call('GET', '/api/safety')).data;
+    eq('비우면 사본에서도 지운다', [empty.counts, empty.trash, empty.copy.turns, empty.copy.rooms], [{ rooms: 0, turns: 0 }, { rooms: 0, turns: 0 }, 0, 0]);
+    const back = (await call('POST', '/api/import', dump)).data;
+    eq('가져오기', [back.rooms, back.turns], [dump.rooms.length, dump.turns.length]);
+    eq('다시 가져와도 늘지 않는다', (({ rooms, turns }) => [rooms, turns])((await call('POST', '/api/import', dump)).data), [0, 0]);
+    eq('가져온 뒤의 수', (await call('GET', '/api/state')).data.counts, cs.counts);
+    eq('메모도 돌아온다', (await call('GET', '/api/memo')).data.memo, dump.memo);
+    eq('남의 글은 받지 않는다', (await call('POST', '/api/import', { app: 'x' })).status, 400);
+    await call('POST', '/api/copy/sync', {});
+    eq('가져온 것이 사본에도 실린다', (await call('GET', '/api/safety')).data.copy.turns, dump.turns.length);
+    eq('방의 말이 순서대로 돌아왔다', (await call('GET', `/api/rooms/${victim.id}/turns`)).data.turns.map((t) => t.text), again.map((t) => t.text));
+  }
 
   // ── 기기 들이기와 내보내기
   const keys = (await call('GET', '/api/keys')).data;
@@ -404,6 +464,13 @@ try {
   await call('POST', '/api/logout', {});
   jar = mine;
   eq('나간 뒤', (await call('GET', '/api/rooms')).status, 401);
+  // 기기를 다 잃어도, 남겨 둔 코드로 다시 들어와 기록에 닿을 수 있다
+  jar = '';
+  for (let i = 0; i < 3; i++) await call('POST', '/api/claim', { code: '틀린 코드' });
+  eq('남겨 둔 코드로 다시 들어온다', [(await call('POST', '/api/claim', { code: '첫-코드-123' })).status, (await call('GET', '/api/rooms')).status], [200, 200]);
+  jar = '';
+  for (let i = 0; i < 8; i++) await call('POST', '/api/claim', { code: '틀린 코드 ' + i });
+  eq('여러 번 틀리면 잠깐 막는다', (await call('POST', '/api/claim', { code: '첫-코드-123' })).status, 429);
 } catch (e) {
   fail++;
   console.log('시험이 멈췄습니다: ' + (e && e.stack || e));

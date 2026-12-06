@@ -17,5 +17,15 @@ binding = "DB"
 database_name = "glim-rooms"
 database_id = "2bba50c5-baa8-4067-aaf3-db707ac4c68d"
 
+# 둘째 저장소(사본). 오간 말을 여기에도 덧붙여 둡니다. 없어도 돕니다.
+[[d1_databases]]
+binding = "BAK"
+database_name = "glim-rooms-copy"
+database_id = "c4f2cb86-8964-4a9a-a41b-52aa4c87c451"
+
+# 밤마다 한 번(한국 03:17) 사본을 끝까지 맞추고 휴지통을 치웁니다.
+[triggers]
+crons = ["17 18 * * *"]
+
 [observability]
 enabled = true
