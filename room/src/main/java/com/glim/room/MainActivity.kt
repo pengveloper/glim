@@ -3,6 +3,8 @@ package com.glim.room
 import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
@@ -98,6 +100,12 @@ class MainActivity : LensActivity() {
     private val boxSeen = HashSet<String>()
     private var box: Talk.Box? = null
     @Volatile private var boxBusy = false
+    // 문장마다 읽기: 흘러온 답에서 어디까지 읽었는지
+    private var spoken = 0
+    // 안경에서 생긴 문제 기록
+    @Volatile private var notesBusy = false
+    private var net: ConnectivityManager.NetworkCallback? = null
+    private val appVer by lazy { try { val i = packageManager.getPackageInfo(packageName, 0); "${i.versionName} (${i.longVersionCode})" } catch (e: Exception) { "?" } }
     // 영상 부탁: 1초마다 한 장 + 그동안 한 말
     private var recFrames = ArrayList<String>()
     private var recLeft = 0
@@ -112,6 +120,16 @@ class MainActivity : LensActivity() {
 
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
+        // 앱이 멈추면 까닭을 적어 두었다가, 다음에 열 때 서버로 보냅니다(휴대폰 설정 › 안경 상태에서 봅니다).
+        val prev = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            try {
+                val sw = java.io.StringWriter(); e.printStackTrace(java.io.PrintWriter(sw))
+                val list = Talk.notesAdd(Talk.notesRead(keep.getString("notes", null)), Talk.Note("crash", "[${t.name}] " + sw.toString().take(1400), System.currentTimeMillis()))
+                keep.edit().putString("notes", Talk.notesJson(list, appVer)).commit()
+            } catch (x: Throwable) {}
+            prev?.uncaughtException(t, e)
+        }
         ears = Ears(this); eye = Eye(this); voice = Voice(this)
         // 안경에 받아 적기가 없으면, 녹음해서 대화방 서버에 맡깁니다(서버가 넣어 둔 OpenAI 모델로 받아 적습니다).
         ears.cloud = object : Ears.Cloud {
@@ -156,6 +174,41 @@ class MainActivity : LensActivity() {
         }
         if (key.isNotEmpty() && stage == Stage.HOME) refresh()
         ui.removeCallbacks(boxPoll); ui.postDelayed(boxPoll, 1200)
+        later(2500) { sendNotes() }
+        // 연결이 돌아오면, 보내지 못한 물음을 저절로 다시 보냅니다.
+        if (net == null) try {
+            val cb = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(n: Network) { ui.postDelayed({ if (resumedNow && stage == Stage.FAIL && pending != null) pending?.let { (id, t, img) -> why = "연결이 돌아와 다시 보냅니다"; ask(t, img, id) } }, 1500) }
+            }
+            getSystemService(ConnectivityManager::class.java)?.registerDefaultNetworkCallback(cb); net = cb
+        } catch (e: Exception) {}
+    }
+
+    /** 문제 하나를 적어 둡니다. 곧 서버로 보냅니다. */
+    private fun note(kind: String, text: String) {
+        try {
+            val list = Talk.notesAdd(Talk.notesRead(keep.getString("notes", null)), Talk.Note(kind, text, System.currentTimeMillis()))
+            keep.edit().putString("notes", Talk.notesJson(list, appVer)).apply()
+        } catch (e: Exception) {}
+        later(1500) { sendNotes() }
+    }
+
+    private fun sendNotes() {
+        if (notesBusy || key.isEmpty()) return
+        val raw = keep.getString("notes", null) ?: return
+        val list = Talk.notesRead(raw)
+        if (list.isEmpty()) return
+        notesBusy = true
+        Thread({
+            try {
+                val (st, _) = http("POST", "$base/agent/log", Talk.notesJson(list, appVer), auth() + mapOf("Content-Type" to "application/json"))
+                if (st == 200) ui.post {
+                    // 보내는 사이에 새로 적힌 것은 남깁니다.
+                    val now = Talk.notesRead(keep.getString("notes", null)).filter { n -> list.none { it.at == n.at && it.text == n.text } }
+                    keep.edit().apply { if (now.isEmpty()) remove("notes") else putString("notes", Talk.notesJson(now, appVer)) }.apply()
+                }
+            } finally { notesBusy = false }
+        }, "room-notes").start()
     }
 
     /** 비서 부르기(ASSIST)나 런처로 다시 불렸을 때: 쉬고 있으면 바로 듣습니다. */
@@ -176,7 +229,12 @@ class MainActivity : LensActivity() {
         super.onPause()
     }
 
-    override fun onDestroy() { turn++; voice.shut(); super.onDestroy() }
+    override fun onDestroy() {
+        turn++; voice.shut()
+        net?.let { try { getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(it) } catch (e: Exception) {} }
+        net = null
+        super.onDestroy()
+    }
 
     // ---- 서버와 ----
 
@@ -280,6 +338,7 @@ class MainActivity : LensActivity() {
                 override fun failed(reason: String) {
                     if (mine != lt) return
                     val was = following; following = false; look = null
+                    note("error", "듣기 실패: $reason")
                     if (was) { draw(); return }
                     stage = Stage.HOME; why = reason.ifBlank { "잘 듣지 못했습니다" } + " · 톡: 다시"; draw()
                 }
@@ -295,7 +354,7 @@ class MainActivity : LensActivity() {
         if (!camOk) { why = "카메라가 아직 준비되지 않았습니다. 잠시 뒤 다시 쓸어 주세요"; draw(); return }
         hushEars(); voice.hush(); turn++
         stage = Stage.SHOT; heard = ""; why = ""; look = null; draw()
-        eye.shot(ok = { jpeg -> if (stage == Stage.SHOT) { look = dataUrl(jpeg); listen() } }, fail = { fail(it) })
+        eye.shot(ok = { jpeg -> if (stage == Stage.SHOT) { look = dataUrl(jpeg); listen() } }, fail = { camFail(it) })
     }
 
     private fun dataUrl(jpeg: ByteArray) = "data:image/jpeg;base64," + Base64.encodeToString(small(jpeg), Base64.NO_WRAP)
@@ -322,7 +381,7 @@ class MainActivity : LensActivity() {
         boxBusy = true
         Thread({
             try {
-                val (st, body) = http("GET", "$base/agent/inbox", headers = auth())
+                val (st, body) = http("GET", "$base/agent/inbox", headers = auth() + mapOf("x-app" to appVer))
                 val items = if (st == 200) Talk.inbox(body) else null
                 if (items != null) ui.post { items.filter { boxSeen.add(it.id) }.forEach { boxQ.addLast(it) }; showBox() }
             } finally { boxBusy = false }
@@ -409,7 +468,7 @@ class MainActivity : LensActivity() {
             ui.post {
                 if (box?.id != b.id) return@post
                 if (st == 200 || st == 410) { box = null; stage = Stage.HOME; why = if (st == 200) "보냈습니다 · ${frames.size}장${if (said.isNotEmpty()) " + 말" else ""}" else "이미 지난 부탁입니다"; draw(); later(300) { showBox() } }
-                else { stage = Stage.BOX; why = Talk.hearFail(st, rb).replace("받아 적", "보내") + " · 톡: 다시 찍기"; draw() }
+                else { note("error", "영상 올리기 실패 status=$st frames=${frames.size}"); stage = Stage.BOX; why = Talk.hearFail(st, rb).replace("받아 적", "보내") + " · 톡: 다시 찍기"; draw() }
             }
         }, "room-box-video").start()
     }
@@ -432,7 +491,7 @@ class MainActivity : LensActivity() {
                 ui.post {
                     if (box?.id != b.id) return@post
                     if (st == 200 || st == 410) { box = null; stage = Stage.HOME; why = if (st == 200) "보냈습니다 · ${Talk.fromName(b)}이 받아 갑니다" else "이미 지난 부탁입니다"; draw(); later(300) { showBox() } }
-                    else { stage = Stage.BOX; why = Talk.hearFail(st, body).replace("받아 적", "보내") + " · 톡: 다시 찍기"; draw() }
+                    else { note("error", "사진 올리기 실패 status=$st"); stage = Stage.BOX; why = Talk.hearFail(st, body).replace("받아 적", "보내") + " · 톡: 다시 찍기"; draw() }
                 }
             }, "room-box-photo").start()
         }, fail = { stage = Stage.BOX; why = "$it · 톡: 다시 찍기"; draw() })
@@ -441,6 +500,7 @@ class MainActivity : LensActivity() {
     /** @param id 같은 물음을 다시 보낼 때는 같은 번호를 씁니다. */
     private fun ask(text: String, image: String? = null, id: String = System.currentTimeMillis().toString(), attempt: Int = 0) {
         heard = text; if (attempt == 0) { answer = ""; page = 0 }
+        spoken = 0
         stage = Stage.THINK; why = if (attempt > 0) "다시 보내는 중… (${attempt + 1}번째)" else ""; draw()
         val mine = ++turn
         val now = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.KOREA).format(Date())
@@ -461,7 +521,7 @@ class MainActivity : LensActivity() {
                         if (mine != turn) break
                         if (reply.feed(l)) {
                             val t = reply.text.toString()
-                            ui.post { if (mine == turn) { answer = t; why = ""; if (stage == Stage.THINK) stage = Stage.ANSWER; if (!busy) draw() } }
+                            ui.post { if (mine == turn) { answer = t; why = ""; if (stage == Stage.THINK) stage = Stage.ANSWER; speakSome(t); if (!busy) draw() } }
                         }
                         if (reply.done) break
                     }
@@ -480,11 +540,18 @@ class MainActivity : LensActivity() {
                         val wait = Talk.retryAfter(attempt, status, got)
                         if (wait != null) { why = "연결이 불안정합니다. 다시 보내는 중…"; draw(); later(wait) { if (mine == turn) ask(text, image, id, attempt + 1) } }
                         else if (got) { answer = reply.text.toString() + " …(끊김)"; pending = Triple(id, text, image); stage = Stage.ANSWER; why = "답이 끊겼습니다 · 톡: 다시 받기"; draw() }
-                        else { pending = Triple(id, text, image); fail(Talk.failSay(status) + " · 톡: 다시 보내기") }
+                        else { pending = Triple(id, text, image); note("error", "물음 실패 status=$status attempt=$attempt"); fail(Talk.failSay(status) + " · 톡: 다시 보내기") }
                     }
                 }
             }
         }, "room-ask").start()
+    }
+
+    /** 답이 흘러오는 동안 끝난 문장부터 읽어 줍니다. 다 기다리지 않아도 됩니다. */
+    private fun speakSome(t: String) {
+        if (!aloud || spoken > t.length) return
+        val end = Talk.sentenceEnd(t, spoken)
+        if (end > spoken) { voice.say(t.substring(spoken, end).trim(), cut = spoken == 0); spoken = end }
     }
 
     private fun done(reply: Talk.Reply) {
@@ -495,7 +562,12 @@ class MainActivity : LensActivity() {
         rooms = null; recent = null
         val mine = turn
         val next = { if (mine == turn && stage == Stage.ANSWER && follow && resumedNow && pending == null && boxQ.isEmpty()) listen(quiet = true) }
-        if (aloud) voice.say(answer, done = { ui.post { next() } }) else later(700) { next() }
+        if (aloud) {
+            val rest = if (spoken in 1..answer.length) answer.substring(spoken).trim() else answer
+            spoken = answer.length + 1  // 다 읽었음
+            if (rest.isNotEmpty()) voice.say(rest, cut = rest == answer, done = { ui.post { next() } })
+            else voice.then { ui.post { next() } }
+        } else later(700) { next() }
         draw()
     }
 
@@ -503,10 +575,13 @@ class MainActivity : LensActivity() {
     private fun shoot(text: String, id: String) {
         if (!camOk) { fail("카메라가 준비되지 않았습니다. 잠시 뒤 다시 물어봐 주세요"); return }
         stage = Stage.SHOT; draw()
-        eye.shot(ok = { jpeg -> ask(text, dataUrl(jpeg), id + "p") }, fail = { fail(it) })
+        eye.shot(ok = { jpeg -> ask(text, dataUrl(jpeg), id + "p") }, fail = { camFail(it) })
     }
 
     private fun fail(reason: String) { stage = Stage.FAIL; why = reason; draw() }
+
+    /** 카메라가 실패했을 때도 기록합니다. */
+    private fun camFail(reason: String) { note("error", "카메라: $reason"); fail(reason) }
 
     // ---- 방 목록 · 지난 대화 ----
 

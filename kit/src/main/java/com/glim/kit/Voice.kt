@@ -63,6 +63,14 @@ class Voice(private val ctx: Context) {
         } catch (e: Exception) { val a = after; after = null; a?.invoke() }
     }
 
+    /** 지금 하는 말(줄 서 있는 말까지)이 다 끝나면 [done]. 말하고 있지 않으면 바로. */
+    fun then(done: () -> Unit) {
+        val t = tts
+        val busy = try { t != null && (t.isSpeaking || waiting != null) } catch (e: Exception) { false }
+        if (!busy || lastId.isEmpty()) { done(); return }
+        after = done
+    }
+
     /** 말을 멈춥니다. 기다리던 [say] 의 done 은 부르지 않습니다. */
     fun hush() { after = null; try { tts?.stop() } catch (e: Exception) {} }
 

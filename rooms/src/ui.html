@@ -617,6 +617,16 @@ async function settingsView() {
     lines.push(sf.exported ? '마지막으로 내려받은 때: ' + ago(sf.exported) : '아직 내려받은 적이 없습니다');
     safeBox.replaceChildren(...lines.map((l) => h('div', {}, l)));
   }).catch((e) => { safeBox.textContent = e.message; });
+  const glassBox = h('div', { class: 'note' }, '안경 상태를 받는 중…');
+  const loadGlass = () => api('GET', '/logs').then((r) => {
+    const rows = r.glasses.map((g) => h('div', {}, (g.label || '안경') + ' — ' + (g.at ? (Date.now() - g.at < 90000 ? '지금 대화방 앱이 열려 있습니다' : '마지막으로 열려 있던 때 ' + ago(g.at)) : '아직 열린 적이 없습니다') + (g.app ? ' · 앱 ' + g.app : '')));
+    const logs = r.logs.slice(0, 12).map((l) => h('div', { style: 'margin-top:6px' }, h('b', {}, (l.kind === 'crash' ? '멈춤' : l.kind === 'info' ? '알림' : '문제') + ' · ' + ago(l.at) + (l.app ? ' · ' + l.app : '')), h('div', { class: 'mono', style: 'font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;opacity:.8' }, l.text.slice(0, 400))));
+    const copyAll = h('button', { class: 'btn line', onclick: () => copy(r.logs.map((l) => `[${new Date(l.at).toISOString()}] ${l.kind} ${l.app}\n${l.text}`).join('\n\n'), '기록을 복사했습니다') }, '기록 복사');
+    const clear = h('button', { class: 'btn line', onclick: async () => { try { await api('DELETE', '/logs'); loadGlass(); } catch (e) { toast(e.message); } } }, '기록 지우기');
+    glassBox.replaceChildren(...(rows.length ? rows : [h('div', {}, '이어진 안경이 없습니다.')]),
+      r.logs.length ? h('div', { style: 'margin-top:10px' }, h('div', {}, `안경에서 생긴 문제 ${r.logs.length}건 (최근 것부터)`), ...logs, h('div', { class: 'row' }, copyAll, clear)) : h('div', { style: 'margin-top:8px' }, '안경에서 생긴 문제: 없음'));
+  }).catch((e) => { glassBox.textContent = e.message; });
+  loadGlass();
   const importFile = h('input', { type: 'file', accept: 'application/json,.json', hidden: true, onchange: async () => {
     const f = importFile.files[0]; importFile.value = '';
     if (!f) return;
@@ -650,6 +660,8 @@ async function settingsView() {
       h('label', { class: 'f' }, '길이', seg([['short', '짧게'], ['normal', '보통'], ['long', '길게']], p.length, (v) => savePrefs({ length: v }))),
       h('label', { class: 'f' }, '어느 방 이야기인지 고르기', seg([['idle', '오랜만일 때'], ['always', '말할 때마다'], ['off', '고르지 않음']], p.route, (v) => savePrefs({ route: v }))),
       h('p', { class: 'note' }, '"오랜만일 때"는 세 시간 넘게 조용했다가 말을 걸 때만 고릅니다. "말할 때마다"는 방을 잘 찾아가지만 답이 조금 늦어집니다. 어느 쪽이든 "여행 방으로", "새 방"처럼 말로 바꿀 수 있습니다.')),
+    h('p', { class: 'eyebrow' }, '안경 상태'),
+    h('div', { class: 'card' }, h('p', { class: 'note' }, '안경 앱이 멈추거나 무언가 실패하면 여기에 짧게 남습니다. 이상하면 "기록 복사"로 붙여 넣어 알려 주세요.'), glassBox),
     h('p', { class: 'eyebrow' }, '보관'),
     h('div', { class: 'card' }, h('label', { class: 'f' }, '오래된 말', keep),
       safeBox,

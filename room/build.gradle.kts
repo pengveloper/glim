@@ -14,8 +14,8 @@ android {
         // 로키드 글래스 2 의 YodaOS-Sprite 는 Android 12 / API 32 기반입니다.
         minSdk = 31
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 4
+        versionName = "0.4.0"
     }
 
     // 릴리스 서명 키는 저장소에 두지 않습니다. 릴리스 워크플로가 비밀값에서 임시 파일로 풀어 씁니다.

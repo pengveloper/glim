@@ -359,6 +359,38 @@ async function lensView(req, store, url) {
   return json({ room: { id: room.id, title: room.title, summary: C.clip(room.summary || '', 300) }, turns });
 }
 
+// ───────────────────────── 안경이 겪은 문제
+//
+// 실제 안경에서만 생기는 문제를 알 수 있게, 안경 앱이 멈춤·실패를 짧게 적어 보냅니다.
+// 기록(방과 말)과 따로 두고, 마지막 40개만 남깁니다. 휴대폰 설정에서 보고 지울 수 있습니다.
+
+const LOG_MAX = 40;
+
+async function logAdd(store, entry) {
+  const list = await store.getJson('glasslog', []);
+  list.push(entry);
+  while (list.length > LOG_MAX) list.shift();
+  await store.setJson('glasslog', list);
+}
+
+async function glassLog(req, store) {
+  if (req.method !== 'POST') return bad(405, 'POST 로만 받습니다');
+  const token = bearer(req);
+  const key = token ? await store.keyFind(await sha(token)) : null;
+  if (!key || key.kind !== 'agent') return bad(401, '열쇠가 맞지 않습니다');
+  if (Number(req.headers.get('content-length') || 0) > 20000) return bad(413, '기록이 너무 깁니다');
+  let b; try { b = await req.json(); } catch { return bad(400, '꼴이 맞지 않습니다'); }
+  const items = (Array.isArray(b.items) ? b.items : [b]).slice(0, 10);
+  for (const it of items) {
+    const kind = ['crash', 'error', 'info'].includes(it.kind) ? it.kind : 'error';
+    const text = C.clip(String(it.text || ''), 1500);
+    if (!text) continue;
+    await logAdd(store, { kind, text, app: C.clip(String(it.app || ''), 40), at: Number(it.at) > 0 ? Math.min(Number(it.at), Date.now()) : Date.now(), dev: key.label || '' });
+  }
+  await store.keyTouch(key);
+  return json({ ok: true });
+}
+
 /** 안경 받은 편지함: 부탁 목록 보기, 사진 올리기, 넘기기·확인. */
 async function inbox(req, store, url) {
   const token = bearer(req);
@@ -366,6 +398,9 @@ async function inbox(req, store, url) {
   if (!key || key.kind !== 'agent') return bad(401, '열쇠가 맞지 않습니다');
   if (url.pathname === '/agent/inbox') {
     if (req.method !== 'GET') return bad(405, 'GET 으로만 받습니다');
+    // 안경 앱이 열려 있는지 휴대폰에서 볼 수 있게, 1분에 한 번만 적어 둡니다.
+    const seen = await store.getJson('seen:' + key.id, { at: 0 });
+    if (Date.now() - seen.at > 60000) await store.setJson('seen:' + key.id, { at: Date.now(), app: C.clip(String(req.headers.get('x-app') || ''), 40) });
     return json({ items: await B.waiting(store) });
   }
   if (req.method !== 'POST') return bad(405, 'POST 로만 받습니다');
@@ -761,6 +796,12 @@ async function api(req, env, ctx, store, url) {
   }
 
   if (path === '/keys' && method === 'GET') return json({ keys: await store.keyList(), me: me.id });
+  if (path === '/logs' && method === 'GET') {
+    const glasses = [];
+    for (const k of (await store.keyList()).filter((x) => x.kind === 'agent')) glasses.push({ id: k.id, label: k.label, ...(await store.getJson('seen:' + k.id, { at: 0, app: '' })) });
+    return json({ logs: (await store.getJson('glasslog', [])).slice().reverse(), glasses });
+  }
+  if (path === '/logs' && method === 'DELETE') { await store.del('glasslog'); return json({ ok: true }); }
   if (path === '/keys' && method === 'POST') {
     const kind = body.kind === 'mcp' ? 'mcp' : body.kind === 'agent' ? 'agent' : '';
     if (!kind) return bad(400, '어떤 연결인지 알 수 없습니다');
@@ -840,6 +881,7 @@ export default {
       if (p === '/agent/sse' || p === '/api/sse' || p === '/sse') return await agent(req, env, ctx, store);
       if (p === '/agent/rooms' || p === '/agent/recent') return await lensView(req, store, url);
       if (p === '/agent/hear') return await hearIt(req, env, store);
+      if (p === '/agent/log') return await glassLog(req, store);
       if (p === '/agent/inbox' || p.startsWith('/agent/inbox/')) return await inbox(req, store, url);
       if (p === '/pair/start' && req.method === 'POST') return await pairStart(store);
       if (p === '/pair/poll' && req.method === 'GET') return await pairPoll(req, store, url);

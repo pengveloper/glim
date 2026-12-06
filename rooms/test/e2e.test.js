@@ -329,6 +329,13 @@ try {
     eq('영상 올리기', (await box(`/agent/inbox/${vItem.id}?do=video`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ frames: [f64, f64, f64], said: '여기서 걸려요', every: 1 }) })).status, 200);
     const v = await vid;
     ok('부탁한 쪽이 사진들과 말을 받는다', v.content.length === 4 && v.content.slice(1).every((c) => c.type === 'image') && v.content[0].text.includes('3장') && v.content[0].text.includes('여기서 걸려요'), JSON.stringify(v.content[0]));
+    // 안경이 겪은 문제를 적어 두고 휴대폰에서 본다
+    eq('기록은 안경 열쇠로만', (await box('/agent/log', { method: 'POST', body: '{}' }, 'gla_wrong')).status, 401);
+    eq('기록 남기기', (await box('/agent/log', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items: [{ kind: 'crash', text: 'java.lang.IllegalStateException: x', app: '1.0 (42)' }, { kind: 'weird', text: '받아 적기 실패 502' }, { text: '' }] }) })).status, 200);
+    const lg = (await call('GET', '/api/logs')).data;
+    eq('휴대폰에서 기록 보기', lg.logs.map((l) => [l.kind, l.text]), [['error', '받아 적기 실패 502'], ['crash', 'java.lang.IllegalStateException: x']]);
+    ok('안경이 열려 있던 때', lg.glasses.some((g) => g.at > Date.now() - 120000), JSON.stringify(lg.glasses));
+    eq('기록 지우기', [(await call('DELETE', '/api/logs')).status, (await call('GET', '/api/logs')).data.logs.length], [200, 0]);
     // 렌즈에 글 띄우기
     eq('글 띄우기', (await callTool('glasses_message', { text: '배선 확인 끝났습니다. 빨간 선만 바꾸세요.' })).content[0].text.startsWith('안경에 띄웠습니다'), true);
     const note = (await box('/agent/inbox')).data.items[0];

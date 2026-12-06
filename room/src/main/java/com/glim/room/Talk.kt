@@ -180,4 +180,36 @@ object Talk {
         while (maxOf(w, h) / (n * 2) >= side) n *= 2
         return n
     }
+
+    /**
+     * 흘러오는 답을 문장마다 읽어 주려고, [from] 뒤에서 끝난 문장들의 끝 자리를 찾습니다.
+     * 끝난 문장이 없으면 [from] 을 그대로 돌려줍니다. 너무 짧은 토막(12자 미만)은 다음 문장과 붙여 읽습니다.
+     */
+    fun sentenceEnd(text: String, from: Int, min: Int = 12): Int {
+        var end = from
+        var i = from
+        while (i < text.length) {
+            val c = text[i]
+            val stop = c == '\n' || ((c == '.' || c == '!' || c == '?' || c == '。' || c == '…') && (i + 1 >= text.length || text[i + 1] == ' ' || text[i + 1] == '\n'))
+            if (stop && i + 1 < text.length && i + 1 - end >= min) end = i + 1
+            i++
+        }
+        return end
+    }
+
+    /** 안경에서 생긴 문제 기록: 앱 안에 잠깐 모아 두었다가 서버로 보냅니다. */
+    data class Note(val kind: String, val text: String, val at: Long)
+
+    fun notesJson(list: List<Note>, app: String): String =
+        "{\"items\":[" + list.joinToString(",") { "{\"kind\":" + Json.quote(it.kind) + ",\"text\":" + Json.quote(it.text.take(1500)) + ",\"app\":" + Json.quote(app) + ",\"at\":" + it.at + "}" } + "]}"
+
+    fun notesRead(s: String?): List<Note> = Json.list(Json.obj(s), "items").mapNotNull { o ->
+        val t = Json.str(o, "text"); if (t.isEmpty()) null else Note(Json.str(o, "kind").ifEmpty { "error" }, t, (Json.at(o, "at") as? Number)?.toLong() ?: 0L)
+    }
+
+    /** 새 기록을 보태되 마지막 10개만, 같은 글이 잇달아 오면 하나만 남깁니다. */
+    fun notesAdd(list: List<Note>, n: Note): List<Note> {
+        if (list.lastOrNull()?.let { it.text == n.text && it.kind == n.kind } == true) return list
+        return (list + n).takeLast(10)
+    }
 }

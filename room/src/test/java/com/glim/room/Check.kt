@@ -84,6 +84,20 @@ object Check : Checks() {
         val parsed = com.glim.kit.Json.obj(body)
         same("영상 본문 사진", com.glim.kit.Json.list(parsed, "frames"), listOf("QUJD", "REVG"))
         same("영상 본문 말", com.glim.kit.Json.str(parsed, "said"), "여기 \"걸려요\"")
+        part("Talk · 문장마다 읽기 · 문제 기록")
+        val ans = "3월의 제주는 바람이 셉니다. 얇은 겉옷을 꼭 챙겨 가세요! 그리고"
+        val e1 = Talk.sentenceEnd(ans, 0)
+        same("끝난 문장까지", ans.substring(0, e1), "3월의 제주는 바람이 셉니다. 얇은 겉옷을 꼭 챙겨 가세요!")
+        same("이어서 끝난 문장이 없으면 그대로", Talk.sentenceEnd(ans, e1), e1)
+        same("짧은 토막은 붙여 읽는다", Talk.sentenceEnd("네. 맞아요. 그렇게 하면 됩니다. ", 0), "네. 맞아요. 그렇게 하면 됩니다.".length)
+        same("소수점은 문장 끝이 아니다", Talk.sentenceEnd("기온은 13.5도 안팎이고 바람이 셉니다", 0), 0)
+        var notes = emptyList<Talk.Note>()
+        notes = Talk.notesAdd(notes, Talk.Note("error", "받아 적기 실패", 1))
+        notes = Talk.notesAdd(notes, Talk.Note("error", "받아 적기 실패", 2))
+        same("같은 기록은 하나만", notes.size, 1)
+        repeat(15) { notes = Talk.notesAdd(notes, Talk.Note("error", "e$it", it.toLong())) }
+        same("최근 10개만", notes.size, 10)
+        same("기록 왕복", Talk.notesRead(Talk.notesJson(notes, "1.0")).map { it.text }, notes.map { it.text })
         return done()
     }
 }
