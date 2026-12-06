@@ -20,6 +20,13 @@ const model = http.createServer((req, res) => {
   let raw = '';
   req.on('data', (d) => { raw += d; });
   req.on('end', () => {
+    if (req.url.endsWith('/audio/transcriptions')) {
+      const ct = req.headers['content-type'] || '';
+      const fine = ct.startsWith('multipart/form-data') && raw.includes('gpt-4o-mini-transcribe') && raw.includes('name="language"') && raw.includes('filename="say.wav"') && raw.includes('RIFF');
+      seen.push({ url: req.url, auth: req.headers.authorization || '', hear: fine, lang: (raw.match(/name="language"\r\n\r\n([a-z]+)/) || [])[1] });
+      res.writeHead(fine ? 200 : 400, { 'content-type': 'application/json' });
+      return res.end(fine ? '{"text":" 제주 날씨 어때 "}' : '{"error":{"message":"bad form"}}');
+    }
     const body = JSON.parse(raw || '{}');
     const anthropic = req.url.endsWith('/messages');
     const system = anthropic ? body.system : body.messages[0].content;
@@ -311,6 +318,17 @@ try {
     ok('안경이 보는 최근 대화', rc.room && rc.room.id === lr.current && rc.turns.length > 0 && rc.turns.length <= 8 && rc.turns.every((t) => t.role && t.text), JSON.stringify(rc).slice(0, 300));
     eq('처음 보는 사람은 빈 방', (await view('/agent/recent?user=nobody')).data, { room: null, turns: [] });
     eq('POST 는 받지 않는다', (await fetch(BASE + '/agent/rooms', { method: 'POST', headers: { authorization: 'Bearer ' + got.key } })).status, 405);
+    // 받아 적기가 없는 안경: 녹음한 소리를 서버가 받아 적는다
+    const wav = new Uint8Array(4000); wav.set([82, 73, 70, 70], 0);
+    const hear = async (body, k = got.key, extra = {}) => { const r = await fetch(BASE + '/agent/hear', { method: 'POST', headers: { authorization: 'Bearer ' + k, 'content-type': 'audio/wav', 'x-lang': 'ko-KR', ...extra }, body }); return { status: r.status, data: await r.json() }; };
+    const h = await hear(wav);
+    eq('녹음을 받아 적는다', h, { status: 200, data: { text: '제주 날씨 어때' } });
+    const hs = seen.filter((x) => x.url && x.url.endsWith('/audio/transcriptions')).at(-1);
+    ok('모델에 제대로 넘긴다', hs && hs.hear && hs.lang === 'ko' && hs.auth === 'Bearer sk-test-1234', JSON.stringify(hs));
+    eq('열쇠 없이는 못 맡긴다', (await hear(wav, 'gla_wrong')).status, 401);
+    eq('너무 짧으면 빈 글', (await hear(new Uint8Array(10))).data, { text: '' });
+    eq('너무 길면 거절', (await hear(new Uint8Array(4 * 1024 * 1024 + 10))).status, 413);
+    eq('GET 은 받지 않는다', (await fetch(BASE + '/agent/hear', { headers: { authorization: 'Bearer ' + got.key } })).status, 405);
   }
 
   // ── 안경에 넣는 에이전트(aiui/)의 논리를 이 서버에 붙여 돌려 봅니다.
@@ -406,7 +424,7 @@ try {
     const textOf = (raw) => raw.split('\n\n').filter((f) => f.startsWith('event:message')).map((f) => JSON.parse(f.split('\ndata:')[1]).answer_stream).join('');
     const r1 = await send(), r2 = await send();
     ok('다시 온 같은 말에는 아까의 답', textOf(r1).startsWith('답: 같은 말 두 번') && textOf(r2) === textOf(r1), textOf(r2));
-    eq('모델은 한 번만 부른다', seen.filter((x) => x.lastText.endsWith('같은 말 두 번')).length, 1);
+    eq('모델은 한 번만 부른다', seen.filter((x) => (x.lastText || '').endsWith('같은 말 두 번')).length, 1);
     eq('한 번만 적는다', (await call('GET', '/api/state')).data.counts.turns, before.counts.turns + 2);
     // 답이 오다 끊겨 같은 말을 다시 보내면, 물음은 한 번만 적힌다
     const cut = { message_id: 'cut-1', agent_id: 'agent-1', user_id: 'U1', message: [{ role: 'user', type: 'text', text: '끊겼다 다시 묻기' }] };

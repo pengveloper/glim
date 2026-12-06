@@ -248,7 +248,7 @@ abstract class LensActivity : Activity() {
     protected fun tools(title: String, head: Head? = null, extra: List<Pair<String, () -> Unit>> = emptyList()) {
         val items = ArrayList(extra)
         if (head != null) items.add("머리 맞추기" to { fitHead(head) })
-        items.add("입력 배우기" to { learn() })
+        items.add("손짓 확인" to { learn() })
         choose(title, items)
     }
 
@@ -258,9 +258,9 @@ abstract class LensActivity : Activity() {
 
     private val learner: Modal = object : Modal {
         override fun draw() {
-            val rows = if (seen.isEmpty()) listOf("아직 받은 입력이 없습니다.")
-                else seen.entries.reversed().take(Lens.LINES).map { Lens.clip("${it.key} × ${it.value}") }
-            paint("▲ 입력 배우기", "무엇이든 눌러 보세요", rows, "뒤로 가기, 또는 20초 두면 닫힘", hot = true)
+            val rows = if (seen.isEmpty()) listOf("관자놀이를 톡 두드리거나 쓸어 보세요.", "알아들은 것은 ✓, 모르는 것은 ? 로 뜹니다.")
+                else seen.entries.reversed().take(Lens.LINES - 1).map { Lens.clip("${it.key}  ${it.value}번") }
+            paint("◆ 손짓 확인", "어떤 손짓이 들어오는지 봅니다", rows, "20초 동안 아무것도 안 하면 닫힙니다")
         }
         override fun gone() { ui.removeCallbacks(learnOff) }
     }
@@ -291,14 +291,19 @@ abstract class LensActivity : Activity() {
 
     private var held = false
     private var holdKey = 0
-    private val holdRun = Runnable { held = true; note("길게 (키 $holdKey)", true); fire(3) }
+    private val holdRun = Runnable { held = true; note("✓ 길게 누르기", true); fire(3) }
 
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         val code = e.keyCode
         val down = e.action == KeyEvent.ACTION_DOWN
         val first = down && e.repeatCount == 0
         val act = Keys.meaning(code)
-        val name = "키 $code " + KeyEvent.keyCodeToString(code).removePrefix("KEYCODE_")
+        val name = when (act) {
+            Keys.Act.TAP -> "✓ 톡 (누르기)"
+            Keys.Act.NEXT -> "✓ 앞으로 쓸기"
+            Keys.Act.PREV -> "✓ 뒤로 쓸기"
+            null -> if (Keys.digit(code) != null) "✓ 숫자 ${Keys.digit(code)}" else "? 모르는 손짓 (번호 $code)"
+        }
 
         if (code == KeyEvent.KEYCODE_BACK) {
             if (e.action != KeyEvent.ACTION_UP) return true
@@ -333,7 +338,7 @@ abstract class LensActivity : Activity() {
     private var touchX = 0f
     private var touchY = 0f
     private var touchT = 0L
-    private val touchHold = Runnable { held = true; note("손가락 길게", true); fire(3) }
+    private val touchHold = Runnable { held = true; note("✓ 길게 누르기", true); fire(3) }
 
     private fun motion(e: MotionEvent): Boolean {
         when (e.actionMasked) {
@@ -355,9 +360,9 @@ abstract class LensActivity : Activity() {
                 // 관자놀이 패드는 앞뒤로 쓸지만, 위아래로 오는 기기도 있어 큰 쪽을 봅니다.
                 val d = if (abs(dx) >= abs(dy)) dx else dy
                 when {
-                    quick && d > SWIPE_PX -> { note("앞으로 쓸기 ${d.toInt()}px", true); fire(1) }
-                    quick && d < -SWIPE_PX -> { note("뒤로 쓸기 ${d.toInt()}px", true); fire(2) }
-                    else -> { note("탭", true); fire(0) }
+                    quick && d > SWIPE_PX -> { note("✓ 앞으로 쓸기", true); fire(1) }
+                    quick && d < -SWIPE_PX -> { note("✓ 뒤로 쓸기", true); fire(2) }
+                    else -> { note("✓ 톡 (누르기)", true); fire(0) }
                 }
                 return true
             }

@@ -9,7 +9,7 @@ object Check : Checks() {
 
     fun run(): Int {
         start()
-        lens(); pose(); nod(); flick(); aim(); fix(); json(); model(); serve(); sky(); world(); deed(); spots()
+        lens(); pose(); nod(); flick(); aim(); fix(); json(); model(); serve(); sky(); world(); deed(); spots(); clip()
         return done()
     }
 
@@ -527,6 +527,42 @@ object Check : Checks() {
         same("찾아가는 말", Spots.toward(0.0, 0.0, tv), "오른쪽 90°")
         same("왼쪽 위", Spots.toward(40.0, -10.0, door), "왼쪽 50° · 위 12°")
         same("다 왔을 때", Spots.toward(30.0, -4.0, lamp), "바로 여기")
+    }
+
+    private fun clip() {
+        part("Clip · 녹음해서 받아 적기")
+        val v = Clip.Vad()
+        var st = Clip.Vad.State.WAIT
+        repeat(10) { st = v.feed(200.0, 100) }                  // 둘레 잡음
+        same("조용하면 기다린다", st, Clip.Vad.State.WAIT)
+        repeat(5) { st = v.feed(3000.0, 100) }                   // 말
+        same("말이 시작된다", st, Clip.Vad.State.SPEECH)
+        repeat(8) { st = v.feed(3000.0, 100) }
+        repeat(12) { st = v.feed(220.0, 100) }                   // 말 뒤 조용함
+        same("조용함이 이어지면 끝", st, Clip.Vad.State.DONE)
+        val e = Clip.Vad()
+        var es = Clip.Vad.State.WAIT
+        repeat(80) { es = e.feed(200.0, 100) }
+        same("아무 말 없으면 빈 것으로 끝", es, Clip.Vad.State.EMPTY)
+        val c = Clip.Vad()
+        var cs = Clip.Vad.State.WAIT
+        repeat(5) { cs = c.feed(200.0, 100) }
+        cs = c.feed(4000.0, 100); cs = c.feed(200.0, 100)
+        same("짧은 딸깍 소리는 말이 아니다", cs, Clip.Vad.State.WAIT)
+        val m = Clip.Vad()
+        var ms = Clip.Vad.State.WAIT
+        repeat(3) { ms = m.feed(200.0, 100) }
+        repeat(250) { ms = m.feed(3000.0, 100) }
+        same("너무 길면 20초에서 끊는다", ms, Clip.Vad.State.DONE)
+        near("크기", Clip.rms(shortArrayOf(3, -4, 3, -4)), 3.5355, 0.001)
+        val w = Clip.wav(shortArrayOf(1, -1, 256), 3, 16000)
+        same("WAV 머리", String(w, 0, 4) + String(w, 8, 4), "RIFFWAVE")
+        same("WAV 길이", w.size, 50)
+        same("표본", listOf(w[44].toInt(), w[46].toInt(), w[47].toInt(), w[48].toInt(), w[49].toInt()), listOf(1, -1, -1, 0, 1))
+        same("받아 적기 주소", Clip.transcribeUrl("https://api.openai.com/v1/chat/completions"), "https://api.openai.com/v1/audio/transcriptions")
+        val (b, body) = Clip.multipart(byteArrayOf(9, 9), "gpt-4o-mini-transcribe", "ko-KR", "BB")
+        val t = String(body, Charsets.ISO_8859_1)
+        ok("multipart", b == "BB" && t.contains("name=\"model\"\r\n\r\ngpt-4o-mini-transcribe") && t.contains("name=\"language\"\r\n\r\nko\r\n") && t.endsWith("--BB--\r\n"))
     }
 }
 

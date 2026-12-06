@@ -358,6 +358,26 @@ async function lensView(req, store, url) {
   return json({ room: { id: room.id, title: room.title, summary: C.clip(room.summary || '', 300) }, turns });
 }
 
+/** 안경 앱이 녹음한 말을 받아 적어 돌려줍니다. 안경 열쇠로만 받습니다. */
+async function hearIt(req, env, store) {
+  if (req.method !== 'POST') return bad(405, 'POST 로만 받습니다');
+  const token = bearer(req);
+  const key = token ? await store.keyFind(await sha(token)) : null;
+  if (!key || key.kind !== 'agent') return bad(401, '열쇠가 맞지 않습니다');
+  const len = Number(req.headers.get('content-length') || 0);
+  if (len > M.HEAR_MAX) return bad(413, '녹음이 너무 깁니다. 짧게 나눠 말해 주세요');
+  const audio = await req.arrayBuffer();
+  if (audio.byteLength > M.HEAR_MAX) return bad(413, '녹음이 너무 깁니다. 짧게 나눠 말해 주세요');
+  if (audio.byteLength < 100) return json({ text: '' });
+  const conf = await modelOf(store, env);
+  if (!conf) return bad(400, '휴대폰 대화방 설정에서 모델을 먼저 넣어 주세요');
+  try {
+    return json({ text: await M.hear(conf, audio, req.headers.get('x-lang') || 'ko') });
+  } catch (e) {
+    return bad(e.status || 502, String(e.message || e));
+  }
+}
+
 // ───────────────────────── 안경 앱 짝짓기
 //
 // 안경에는 자판이 없습니다. 안경 앱이 여섯 자리 숫자를 띄우고, 주인이 휴대폰 화면에 그 숫자를 넣으면
@@ -746,6 +766,7 @@ export default {
       await store.init();
       if (p === '/agent/sse' || p === '/api/sse' || p === '/sse') return await agent(req, env, ctx, store);
       if (p === '/agent/rooms' || p === '/agent/recent') return await lensView(req, store, url);
+      if (p === '/agent/hear') return await hearIt(req, env, store);
       if (p === '/pair/start' && req.method === 'POST') return await pairStart(store);
       if (p === '/pair/poll' && req.method === 'GET') return await pairPoll(req, store, url);
       if (p.startsWith('/mcp/')) return await mcp(req, store, p.slice(5));

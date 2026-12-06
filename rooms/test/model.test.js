@@ -115,5 +115,21 @@ async function failure(res, conf = { url: 'https://api.openai.com/v1', model: 'm
   ok('다른 400 은 그대로 알린다', (await failure(new Response('{"error":{"message":"bad image"}}', { status: 400 }))).message.includes('bad image'));
 }
 
+// ── 받아 적기
+{
+  const oa = { url: 'https://api.openai.com/v1', model: 'chat-latest', key: 'sk-x' };
+  eq('받아 적기 주소', M.hearUrl(oa), 'https://api.openai.com/v1/audio/transcriptions');
+  eq('주소 끝이 대화여도', M.hearUrl({ ...oa, url: 'https://x.dev/v1/chat/completions' }), 'https://x.dev/v1/audio/transcriptions');
+  let got;
+  const t = await M.hear(oa, new Uint8Array([1, 2, 3]), 'ko-KR', async (u, o) => { got = { u, o }; return new Response('{"text":"  안녕 "}'); });
+  eq('받아 적은 글', t, '안녕');
+  ok('폼으로 보낸다', got.o.body instanceof FormData && got.o.body.get('model') === M.HEAR_MODEL && got.o.body.get('language') === 'ko' && got.o.headers.authorization === 'Bearer sk-x');
+  const fails = async (conf, res) => { try { await M.hear(conf, new Uint8Array(3), 'ko', async () => res); return null; } catch (e) { return [e.status, e.message]; } };
+  eq('Anthropic 은 안 된다', (await fails({ url: 'https://api.anthropic.com', model: 'c', kind: 'anthropic' }, null))[0], 400);
+  eq('열쇠가 틀리면', await fails(oa, new Response('{}', { status: 401 })), [502, '모델 열쇠가 맞지 않습니다']);
+  eq('받아 적기를 안 하는 서버', (await fails(oa, new Response('{}', { status: 404 })))[1], '이 모델 서버는 받아 적기를 하지 않습니다');
+  eq('닿지 못하면', await (async () => { try { await M.hear(oa, new Uint8Array(3), 'ko', async () => { throw new Error('x'); }); } catch (e) { return e.message; } })(), '받아 적기 서버에 닿지 못했습니다');
+}
+
 console.log(`model: 통과 ${pass}, 실패 ${fail}`);
 process.exit(fail ? 1 : 0);

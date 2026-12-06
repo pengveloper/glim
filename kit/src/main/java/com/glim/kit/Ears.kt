@@ -25,7 +25,17 @@ class Ears(private val ctx: Context) {
         fun level(v: Float) {}
     }
 
-    val available: Boolean get() = SpeechRecognizer.isRecognitionAvailable(ctx)
+    /**
+     * 받아 적기를 맡길 곳. 안경에 받아 적기가 없을 때, 녹음해서 이곳에 보냅니다.
+     * 따로 정하지 않으면 보고 묻기에 넣어 둔 모델(OpenAI 꼴)의 받아 적기를 씁니다.
+     */
+    interface Cloud { fun hear(wav: ByteArray, lang: String, done: (text: String?, error: String?) -> Unit) }
+    var cloud: Cloud? = null
+
+    private val native: Boolean get() = try { SpeechRecognizer.isRecognitionAvailable(ctx) } catch (e: Exception) { false }
+    private fun fallback(): Cloud? = cloud ?: Mind(ctx).let { m -> if (m.conf() != null) m.hearer() else null }
+
+    val available: Boolean get() = native || fallback() != null
 
     private val ui = Handler(Looper.getMainLooper())
     private var sr: SpeechRecognizer? = null
@@ -40,10 +50,54 @@ class Ears(private val ctx: Context) {
 
     private fun begin(lang: String, to: To, keep: Boolean) {
         stop()
-        if (!available) { to.failed("이 안경에는 받아 적기가 없습니다"); return }
         this.lang = lang; this.to = to; going = keep; fails = 0
-        listen()
+        if (native) { listen(); return }
+        val c = fallback()
+        if (c == null) { this.to = null; to.failed("이 안경에는 받아 적기가 없습니다. 보고 묻기에 OpenAI 모델을 넣으면 녹음해서 받아 적습니다"); return }
+        record(c)
     }
+
+    // ---- 받아 적기가 없을 때: 녹음해서 맡기기 ----
+
+    private var mic: Mic? = null
+    @Volatile private var take = 0
+
+    private fun record(c: Cloud) {
+        val to = this.to ?: return
+        val mine = ++take
+        val vad = Clip.Vad()
+        val pcm = ShortArray(16000 * 21)
+        var n = 0
+        val m = Mic()
+        mic = m
+        val ok = m.start { buf, rate ->
+            if (mine != take) return@start
+            val lv = Clip.rms(buf)
+            val st = vad.feed(lv, buf.size * 1000L / rate)
+            if (n + buf.size <= pcm.size) { System.arraycopy(buf, 0, pcm, n, buf.size); n += buf.size }
+            val l01 = vad.level01(lv)
+            ui.post { if (mine == take) { to.level(l01); if (st == Clip.Vad.State.SPEECH) to.hearing("…") } }
+            if (st == Clip.Vad.State.DONE || st == Clip.Vad.State.EMPTY) {
+                m.stop()
+                val wav = if (st == Clip.Vad.State.DONE) Clip.wav(pcm, n, rate) else null
+                ui.post {
+                    if (mine != take) return@post
+                    if (wav == null) { to.heard(""); again(c); return@post }
+                    to.hearing("받아 적는 중…")
+                    c.hear(wav, lang) { text, err ->
+                        ui.post {
+                            if (mine != take) return@post
+                            if (text != null) { to.heard(text.trim()); again(c) }
+                            else { going = false; to.failed(err ?: "받아 적지 못했습니다") }
+                        }
+                    }
+                }
+            }
+        }
+        if (!ok) { going = false; to.failed("마이크를 열지 못했습니다") }
+    }
+
+    private fun again(c: Cloud) { if (going) ui.postDelayed({ if (going) record(c) }, 150) }
 
     private fun listen() {
         val to = this.to ?: return
@@ -91,10 +145,13 @@ class Ears(private val ctx: Context) {
 
     private fun more(ms: Long) { if (going) { ui.removeCallbacks(again); ui.postDelayed(again, ms) } }
 
-    val listening: Boolean get() = sr != null
+    val listening: Boolean get() = sr != null || mic != null
 
     fun stop() {
         going = false
+        take++
+        try { mic?.stop() } catch (e: Exception) {}
+        mic = null
         ui.removeCallbacks(again)
         try { sr?.stopListening() } catch (e: Exception) {}
         try { sr?.destroy() } catch (e: Exception) {}

@@ -58,6 +58,15 @@ object Check : Checks() {
         same("열쇠 문제는 다시 보내지 않는다", Talk.retryAfter(0, 401, false), null)
         same("한도 초과는 다시", Talk.retryAfter(0, 429, false), 1500L)
         ok("실패를 말로", Talk.failSay(-1).contains("연결") && Talk.failSay(502).contains("서버") && Talk.failSay(418).contains("418"))
+        part("Talk · 받아 적기 · 짝짓기 주소 · 쓰는 법")
+        same("받아 적은 글", Talk.heard("{\"text\":\"제주 날씨 어때\"}"), "제주 날씨 어때")
+        same("빈 말도 글", Talk.heard("{\"text\":\"\"}"), "")
+        same("실패 까닭은 서버 말", Talk.hearFail(400, "{\"error\":\"모델이 받아 적기를 하지 않습니다\"}"), "모델이 받아 적기를 하지 않습니다")
+        same("닿지 못함", Talk.hearFail(-1, null), "받아 적기 서버에 닿지 못했습니다")
+        same("짝짓기 주소", Talk.pairLink("https://a.dev", "123456"), "https://a.dev/#pair=123456")
+        ok("QR 에 들어간다", Qr.make(Talk.pairLink(Talk.DEFAULT_BASE, "123456")).size in 21..61)
+        same("쓰는 법 세 쪽", Talk.INTRO.size, 3)
+        ok("Hi Rokid 와 다르다고 알린다", Talk.INTRO[0].second.contains("Hi Rokid"))
         return done()
     }
 }

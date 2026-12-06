@@ -43,6 +43,37 @@ class Mind(private val ctx: Context) {
         }
     } catch (e: Exception) { null }
 
+    /**
+     * 보고 묻기에 넣어 둔 모델의 받아 적기(OpenAI 꼴 audio/transcriptions). 안경에 받아 적기가 없을 때 [Ears] 가 씁니다.
+     * @param model 받아 적기 모델.
+     */
+    fun hearer(model: String = "gpt-4o-mini-transcribe"): Ears.Cloud = object : Ears.Cloud {
+        override fun hear(wav: ByteArray, lang: String, done: (String?, String?) -> Unit) {
+            val conf = conf() ?: return done(null, "모델 설정이 없습니다. 보고 묻기에서 넣어 주세요")
+            Thread({
+                var err: String? = null
+                for (road in conf.order()) {
+                    try {
+                        val (b, body) = Clip.multipart(wav, model, lang)
+                        val c = java.net.URL(Clip.transcribeUrl(conf.chatUrl(road))).openConnection() as java.net.HttpURLConnection
+                        c.requestMethod = "POST"; c.connectTimeout = 8000; c.readTimeout = 30000; c.doOutput = true
+                        conf.headers(road).forEach { (k, v) -> c.setRequestProperty(k, v) }
+                        c.setRequestProperty("Content-Type", "multipart/form-data; boundary=$b")
+                        c.outputStream.use { it.write(body) }
+                        val st = c.responseCode
+                        if (st in 200..299) {
+                            val text = Json.str(Json.obj(c.inputStream.bufferedReader().readText()), "text")
+                            c.disconnect(); return@Thread done(text, null)
+                        }
+                        err = if (st == 404) "이 모델 서버는 받아 적기를 하지 않습니다" else if (st == 401) "모델 열쇠가 맞지 않습니다" else "받아 적기를 받지 못했습니다 ($st)"
+                        c.disconnect()
+                    } catch (e: Exception) { err = "받아 적기 서버에 닿지 못했습니다" }
+                }
+                done(null, err)
+            }, "glim-hear").start()
+        }
+    }
+
     fun cancel() { live?.set(true); live = null }
 
     val busy: Boolean get() = live != null

@@ -125,4 +125,21 @@ object Talk {
         status == 400 -> "말을 알아듣지 못했습니다"
         else -> "답을 받지 못했습니다 ($status)"
     }
+
+    /** 휴대폰으로 찍으면 연결 화면이 열리고 숫자가 채워지는 주소. */
+    fun pairLink(base: String, code: String) = "$base/#pair=$code"
+
+    /** 짝짓기 화면 설명. QR 옆 좁은 자리에 들어갑니다. */
+    const val PAIR_HOW = "찍으면 휴대폰에 잇기 화면이 열립니다. '이 안경과 잇기'를 누르면 끝. 찍기 어려우면 휴대폰 대화방 › 연결에 위 숫자를 넣으세요."
+
+    /** 처음 여는 사람에게 보여 줄 세 쪽. */
+    val INTRO = listOf(
+        Triple("대화방은 이렇게 엽니다", "안경의 앱 목록에서 '대화방'을 엽니다.\n\"Hi Rokid\"라고 부르는 안경 기본 비서와는 다른 앱입니다.", "톡: 다음"),
+        Triple("말하는 법", "관자놀이를 톡 두드리고 말하면 됩니다.\n말이 끝나면 저절로 보내고, 답이 렌즈에 뜹니다.", "톡: 다음"),
+        Triple("방 바꾸기", "\"새 방 제주 여행\", \"여행 방으로\"처럼 말하세요.\n길게 누르면 방 목록과 지난 대화가 나옵니다.", "톡: 시작하기"),
+    )
+
+    /** 서버가 받아 적은 글. */
+    fun heard(body: String?): String? = Json.obj(body)?.let { o -> (Json.at(o, "text") as? String) }
+    fun hearFail(status: Int, body: String?): String = Json.str(Json.obj(body), "error").ifEmpty { if (status <= 0) "받아 적기 서버에 닿지 못했습니다" else "받아 적지 못했습니다 ($status)" }
 }

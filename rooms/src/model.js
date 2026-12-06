@@ -170,3 +170,39 @@ export async function ask(conf, input, onDelta = () => {}, f = fetch) {
     throw new ModelError(0, String(e && e.message || e));
   } finally { clearTimeout(timer); }
 }
+
+// ───────────────────────── 받아 적기
+//
+// 안경에 받아 적기가 없을 때, 안경 앱이 녹음한 소리를 넣어 둔 OpenAI 꼴 모델에 맡깁니다.
+
+export const HEAR_MODEL = 'gpt-4o-mini-transcribe';
+export const HEAR_MAX = 4 * 1024 * 1024;
+
+export function hearUrl(conf) { return endpoint(conf).replace(/\/chat\/completions$/, '') + '/audio/transcriptions'; }
+
+/** @returns {Promise<string>} 받아 적은 글. 실패하면 ModelError. */
+export async function hear(conf, audio, lang = 'ko', fetcher = fetch) {
+  if (kindOf(conf) !== 'openai') throw new HearError('받아 적기는 OpenAI 꼴 모델에서만 됩니다. 설정에서 OpenAI 모델을 넣어 주세요', 400);
+  const form = new FormData();
+  form.append('model', conf.hear || HEAR_MODEL);
+  const l = String(lang || '').split('-')[0].replace(/[^a-z]/gi, '').slice(0, 5);
+  if (l) form.append('language', l);
+  form.append('response_format', 'json');
+  form.append('file', new Blob([audio], { type: 'audio/wav' }), 'say.wav');
+  const headers = {};
+  if (conf.key) headers.authorization = 'Bearer ' + conf.key;
+  if (conf.cfId && conf.cfSecret) { headers['CF-Access-Client-Id'] = conf.cfId; headers['CF-Access-Client-Secret'] = conf.cfSecret; }
+  let res;
+  try { res = await fetcher(hearUrl(conf), { method: 'POST', headers, body: form }); }
+  catch { throw new HearError('받아 적기 서버에 닿지 못했습니다', 502); }
+  const text = await res.text();
+  if (!res.ok) {
+    const why = res.status === 401 ? '모델 열쇠가 맞지 않습니다' : res.status === 404 ? '이 모델 서버는 받아 적기를 하지 않습니다' : res.status === 429 ? '모델 사용량이 잠시 넘쳤습니다' : `받아 적기에 실패했습니다 (${res.status})`;
+    throw new HearError(why, res.status === 429 ? 429 : 502);
+  }
+  try { return String(JSON.parse(text).text || '').trim(); } catch { throw new HearError('받아 적기 답을 읽지 못했습니다', 502); }
+}
+
+export class HearError extends Error {
+  constructor(message, status = 502) { super(message); this.status = status; }
+}
