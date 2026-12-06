@@ -375,6 +375,10 @@ async function inbox(req, store, url) {
   if (act === 'photo') {
     if (Number(req.headers.get('content-length') || 0) > B.IMG_MAX) return bad(413, '사진이 너무 큽니다');
     r = await B.photo(store, id, await req.arrayBuffer());
+  } else if (act === 'video') {
+    if (Number(req.headers.get('content-length') || 0) > B.VIDEO_BODY_MAX) return bad(413, '영상이 너무 큽니다');
+    let body; try { body = await req.json(); } catch { return bad(400, '영상 꼴이 맞지 않습니다'); }
+    r = await B.video(store, id, body);
   } else if (act === 'skip' || act === 'seen') r = await B.close(store, id, act);
   else return bad(400, 'do 는 photo, skip, seen 가운데 하나입니다');
   return r.status === 200 ? json({ ok: true }) : bad(r.status, r.error);
@@ -458,21 +462,44 @@ async function findRoom(store, ref) {
 }
 const stamp = (at, tz) => { try { return new Intl.DateTimeFormat('ko-KR', { timeZone: tz, dateStyle: 'medium', timeStyle: 'short' }).format(new Date(at)); } catch { return new Date(at).toISOString(); } };
 
-async function tool(store, name, a, from = '') {
-  if (name === 'glasses_photo' || name === 'glasses_photo_get') {
+/** 그림을 못 받는 곳(ChatGPT 커넥터 등)을 위해, 넣어 둔 모델로 사진을 글로 풀어 둡니다. 실패하면 빈 글. */
+async function describeShots(store, env, item, imgs) {
+  const conf = await modelOf(store, env);
+  if (!conf || !imgs.length) return '';
+  const pick = imgs.length <= 6 ? imgs : imgs.filter((_, i) => i % Math.ceil(imgs.length / 6) === 0).slice(0, 6);
+  const ask = item.kind === 'video'
+    ? `안경으로 ${pick.length}장을 순서대로 찍은 짧은 영상입니다. 부탁: "${item.why}". ${item.said ? `찍는 동안 사용자가 한 말: "${item.said}". ` : ''}무엇이 보이고 어떻게 바뀌는지, 부탁에 답하는 데 필요한 것을 자세히 적어 주세요.`
+    : `안경으로 찍은 사진입니다. 부탁: "${item.why}". 보이는 것을 부탁에 답하는 데 필요한 만큼 자세히 적어 주세요. 글자가 있으면 그대로 옮겨 주세요.`;
+  try {
+    return C.clip(await M.ask(conf, { system: '사진을 본 그대로 정확히 적는다. 추측은 추측이라고 밝힌다.', messages: [{ role: 'user', content: [...pick.map((d) => ({ type: 'image', data: d, mime: 'image/jpeg' })), { type: 'text', text: ask }] }], maxTokens: 900, timeoutMs: 40000 }), 4000);
+  } catch { return ''; }
+}
+
+const textOnly = (label) => /gpt|openai|chat\s*gpt|챗지피티/i.test(String(label || ''));
+
+async function tool(store, name, a, from = '', env = {}) {
+  if (name === 'glasses_photo' || name === 'glasses_video' || name === 'glasses_get') {
     let id = a.id;
-    if (name === 'glasses_photo') {
+    if (name !== 'glasses_get') {
       const why = C.squash(a.why);
       if (!why) throw new Error('무엇을 찍어 달라는지 why 에 적어 주세요');
-      id = (await B.add(store, { kind: 'photo', why, from })).id;
+      id = (await B.add(store, { kind: name === 'glasses_video' ? 'video' : 'photo', why, from, seconds: a.seconds })).id;
     }
     const wait = a.wait_seconds == null ? 20 : Number(a.wait_seconds) || 0;
     const r = await B.await_(store, id, wait * 1000);
     if (!r) throw new Error('그런 부탁이 없습니다: ' + id);
-    if (r.img) return { content: [{ type: 'text', text: `안경에서 찍은 사진입니다 (부탁: ${r.item.why})` }, { type: 'image', data: r.img, mimeType: 'image/jpeg' }] };
-    if (r.item.state === 'skip') return `사용자가 안경에서 이 부탁을 넘겼습니다 (id ${id}).`;
-    if (r.item.state !== 'wait' || Date.now() - r.item.at > B.PHOTO_WAIT_MS) return `부탁이 지났습니다 (id ${id}). 필요하면 다시 부탁하세요.`;
-    return `안경에 부탁을 띄웠습니다. 아직 찍지 않았습니다 (id ${id}). 사용자에게 안경에서 대화방 앱을 열고 톡 해 달라고 말한 뒤, glasses_photo_get 으로 다시 받으세요.`;
+    const it = r.item;
+    const imgs = r.img ? [r.img] : r.frames;
+    if (imgs.length) {
+      const words = a.describe === true || (a.describe !== false && textOnly(from)) ? await describeShots(store, env, it, imgs) : '';
+      const head = it.kind === 'video'
+        ? `안경에서 찍은 영상입니다 (부탁: ${it.why}). ${imgs.length}장, ${it.every || 1}초마다 한 장, 차례대로.${it.said ? `\n찍는 동안 사용자가 한 말: "${it.said}"` : '\n찍는 동안 한 말은 없었습니다.'}`
+        : `안경에서 찍은 사진입니다 (부탁: ${it.why}).`;
+      return { content: [{ type: 'text', text: head + (words ? `\n\n사진 풀이:\n${words}` : '') }, ...imgs.map((d) => ({ type: 'image', data: d, mimeType: 'image/jpeg' }))] };
+    }
+    if (it.state === 'skip') return `사용자가 안경에서 이 부탁을 넘겼습니다 (id ${id}).`;
+    if (it.state !== 'wait' || Date.now() - it.at > B.PHOTO_WAIT_MS) return `부탁이 지났습니다 (id ${id}). 필요하면 다시 부탁하세요.`;
+    return `안경에 부탁을 띄웠습니다. 아직 찍지 않았습니다 (id ${id}). 사용자에게 안경에서 대화방 앱을 열고 톡 해 달라고 말한 뒤, glasses_get 으로 다시 받으세요.`;
   }
   if (name === 'glasses_message') {
     const text = String(a.text || '').trim();
@@ -519,7 +546,7 @@ async function tool(store, name, a, from = '') {
 
 const MCP_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
-async function rpc(store, m, from = '') {
+async function rpc(store, m, from = '', env = {}) {
   const reply = (result) => ({ jsonrpc: '2.0', id: m.id, result });
   const fail = (code, message) => ({ jsonrpc: '2.0', id: m.id ?? null, error: { code, message } });
   if (!m || m.jsonrpc !== '2.0' || typeof m.method !== 'string') return fail(-32600, 'Invalid Request');
@@ -529,7 +556,7 @@ async function rpc(store, m, from = '') {
     return reply({
       protocolVersion: MCP_VERSIONS.includes(p.protocolVersion) ? p.protocolVersion : MCP_VERSIONS[0],
       capabilities: { tools: {} }, serverInfo: { name: 'glim-rooms', version: '1.0.0' },
-      instructions: '사용자가 안경에서 나눈 주제별 대화방입니다. 방을 읽어 이어서 이야기하거나, 방에 글을 남겨 안경에서 이어 보게 할 수 있습니다. 실물을 봐야 하는 작업이면 glasses_photo 로 안경에 사진을 부탁하고, 끝나면 glasses_message 로 알릴 수 있습니다.',
+      instructions: '사용자가 안경에서 나눈 주제별 대화방입니다. 방을 읽어 이어서 이야기하거나, 방에 글을 남겨 안경에서 이어 보게 할 수 있습니다. 실물을 봐야 하는 작업이면 glasses_photo(사진)나 glasses_video(움직임·순서, 1초마다 한 장 + 그동안 한 말)로 안경에 부탁하고, 끝나면 glasses_message 로 렌즈에 알릴 수 있습니다.',
     });
   }
   if (m.method === 'ping') return reply({});
@@ -537,7 +564,7 @@ async function rpc(store, m, from = '') {
   if (m.method === 'tools/call') {
     if (!C.TOOLS.some((t) => t.name === p.name)) return fail(-32602, 'Unknown tool: ' + p.name);
     try {
-      const out = await tool(store, p.name, p.arguments || {}, from);
+      const out = await tool(store, p.name, p.arguments || {}, from, env);
       return reply(typeof out === 'string' ? { content: [{ type: 'text', text: out }], isError: false } : { ...out, isError: false });
     }
     catch (e) { return reply({ content: [{ type: 'text', text: String(e.message || e) }], isError: true }); }
@@ -545,7 +572,7 @@ async function rpc(store, m, from = '') {
   return fail(-32601, 'Method not found');
 }
 
-async function mcp(req, store, token) {
+async function mcp(req, env, store, token) {
   const key = token ? await store.keyFind(await sha(token)) : null;
   if (!key || key.kind !== 'mcp') return bad(401, '열쇠가 맞지 않습니다');
   if (req.method !== 'POST') return new Response(null, { status: 405, headers: { allow: 'POST' } });
@@ -553,10 +580,10 @@ async function mcp(req, store, token) {
   try { body = await req.json(); } catch { return json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }, 400); }
   await store.keyTouch(key);
   if (Array.isArray(body)) {
-    const out = (await Promise.all(body.map((m) => rpc(store, m, key.label)))).filter(Boolean);
+    const out = (await Promise.all(body.map((m) => rpc(store, m, key.label, env)))).filter(Boolean);
     return out.length ? json(out) : new Response(null, { status: 202 });
   }
-  const out = await rpc(store, body, key.label);
+  const out = await rpc(store, body, key.label, env);
   return out ? json(out) : new Response(null, { status: 202 });
 }
 
@@ -816,7 +843,7 @@ export default {
       if (p === '/agent/inbox' || p.startsWith('/agent/inbox/')) return await inbox(req, store, url);
       if (p === '/pair/start' && req.method === 'POST') return await pairStart(store);
       if (p === '/pair/poll' && req.method === 'GET') return await pairPoll(req, store, url);
-      if (p.startsWith('/mcp/')) return await mcp(req, store, p.slice(5));
+      if (p.startsWith('/mcp/')) return await mcp(req, env, store, p.slice(5));
       if (p.startsWith('/api/')) return await api(req, env, ctx, store, url);
       return bad(404, '없는 주소입니다');
     } catch (e) {

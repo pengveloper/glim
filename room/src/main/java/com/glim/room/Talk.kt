@@ -145,15 +145,15 @@ object Talk {
     fun hearFail(status: Int, body: String?): String = Json.str(Json.obj(body), "error").ifEmpty { if (status <= 0) "받아 적기 서버에 닿지 못했습니다" else "받아 적지 못했습니다 ($status)" }
 
     /** 밖(Claude 등)에서 온 부탁. kind: photo(사진 부탁) | note(렌즈에 띄울 글) */
-    data class Box(val id: String, val kind: String, val why: String, val text: String, val from: String)
+    data class Box(val id: String, val kind: String, val why: String, val text: String, val from: String, val seconds: Int = 0)
 
     fun inbox(body: String?): List<Box>? {
         val o = Json.obj(body) ?: return null
         if (Json.at(o, "items") !is List<*>) return null
         return Json.list(o, "items").mapNotNull { r ->
             val id = Json.str(r, "id"); val kind = Json.str(r, "kind")
-            if (id.isEmpty() || (kind != "photo" && kind != "note")) null
-            else Box(id, kind, Json.str(r, "why"), Json.str(r, "text"), Json.str(r, "from"))
+            if (id.isEmpty() || kind !in setOf("photo", "note", "video")) null
+            else Box(id, kind, Json.str(r, "why"), Json.str(r, "text"), Json.str(r, "from"), ((Json.at(r, "seconds") as? Number)?.toInt() ?: 8).coerceIn(3, 15))
         }
     }
 
@@ -165,6 +165,14 @@ object Talk {
 
     /** 사진을 줄일 때 긴 변의 최대 길이(점). */
     const val PHOTO_SIDE = 1600
+
+    /** 영상 부탁의 한 장 크기(긴 변)와 최대 장 수. 서버의 한도와 맞춥니다. */
+    const val FRAME_SIDE = 960
+    const val FRAMES_MAX = 15
+
+    /** 영상 올리기 본문: {"frames":[base64…],"said":"…","every":1.0} */
+    fun videoBody(frames: List<String>, said: String, every: Double): String =
+        "{\"frames\":[" + frames.joinToString(",") { "\"" + it + "\"" } + "],\"said\":" + Json.quote(said) + ",\"every\":" + every + "}"
 
     /** 원래 크기에서 [PHOTO_SIDE] 안으로 줄이는 배율(2의 거듭제곱). */
     fun sample(w: Int, h: Int, side: Int = PHOTO_SIDE): Int {

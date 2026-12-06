@@ -442,7 +442,9 @@ export function exportText(room, turns, tz) {
 }
 
 /** 다른 대화 서비스에서 이 방들을 읽고 쓰게 하는 도구들(MCP). */
-export const TOOLS = [
+const RO = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
+const RW = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
+const TOOL_LIST = [
   { name: 'rooms_list', description: '안경에서 나눈 대화방의 목록. 제목, 요약, 마지막으로 말한 때.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
   { name: 'room_read', description: '대화방 하나의 요약과 최근 대화. room 에는 방 id 나 제목을 넣는다.',
     inputSchema: { type: 'object', properties: { room: { type: 'string' }, limit: { type: 'integer', minimum: 1, maximum: 100 } }, required: ['room'], additionalProperties: false } },
@@ -450,13 +452,20 @@ export const TOOLS = [
     inputSchema: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'], additionalProperties: false } },
   { name: 'room_note', description: '대화방에 글을 남긴다. 안경에서 그 방을 열면 이어서 볼 수 있다. room 을 비우면 "받은 글" 방에 남긴다.',
     inputSchema: { type: 'object', properties: { room: { type: 'string' }, text: { type: 'string' } }, required: ['text'], additionalProperties: false } },
-  { name: 'glasses_photo', description: '사용자의 안경에 사진을 부탁한다. 안경 렌즈에 why 가 뜨고, 사용자가 관자놀이를 톡 하면 눈앞을 찍어 보낸다. wait_seconds 동안 기다렸다가 사진을 돌려준다. 그 안에 안 오면 id 를 돌려주니 glasses_photo_get 으로 다시 받는다. 사용자에게 안경을 보라고 말해 줄 것. 안경에서 대화방 앱이 열려 있어야 뜬다.',
-    inputSchema: { type: 'object', properties: { why: { type: 'string', description: '렌즈에 뜰 짧은 부탁. 예: "책상 위 보드 배선 찍어 주세요"' }, wait_seconds: { type: 'integer', minimum: 0, maximum: 25 } }, required: ['why'], additionalProperties: false } },
-  { name: 'glasses_photo_get', description: 'glasses_photo 로 부탁한 사진을 받는다. 아직이면 wait_seconds 동안 기다린다.',
-    inputSchema: { type: 'object', properties: { id: { type: 'string' }, wait_seconds: { type: 'integer', minimum: 0, maximum: 25 } }, required: ['id'], additionalProperties: false } },
+  { name: 'glasses_photo', description: '사용자의 안경에 사진을 부탁한다. 렌즈에 why 가 뜨고, 사용자가 관자놀이를 톡 하면 눈앞을 찍어 보낸다. wait_seconds 동안 기다렸다가 사진을 돌려준다. 그 안에 안 오면 id 를 돌려주니 glasses_get 으로 다시 받는다. 부탁한 뒤 사용자에게 안경을 보라고 말해 줄 것. 안경에서 대화방 앱이 열려 있어야 뜬다.',
+    inputSchema: { type: 'object', properties: { why: { type: 'string', description: '렌즈에 뜰 짧은 부탁. 예: "책상 위 보드 배선 찍어 주세요"' }, wait_seconds: { type: 'integer', minimum: 0, maximum: 25 }, describe: { type: 'boolean', description: '사진을 글로도 풀어 줄지. 그림을 못 받는 곳이면 true.' } }, required: ['why'], additionalProperties: false } },
+  { name: 'glasses_video', description: '사용자의 안경에 짧은 영상을 부탁한다. 사용자가 톡 하면 seconds 초 동안 1초마다 눈앞을 한 장씩 찍고, 그동안 사용자가 한 말을 받아 적는다. 이어진 사진들과 받아 적은 말을 돌려준다. 움직임·순서·소리 설명이 필요할 때 쓴다(예: 기계가 어떻게 움직이는지, 조립 순서).',
+    inputSchema: { type: 'object', properties: { why: { type: 'string', description: '렌즈에 뜰 짧은 부탁. 예: "프린터가 종이를 먹는 순간을 찍어 주세요"' }, seconds: { type: 'integer', minimum: 3, maximum: 15 }, wait_seconds: { type: 'integer', minimum: 0, maximum: 25 }, describe: { type: 'boolean' } }, required: ['why'], additionalProperties: false } },
+  { name: 'glasses_get', description: 'glasses_photo 나 glasses_video 로 부탁한 것을 받는다. 아직이면 wait_seconds 동안 기다린다.',
+    inputSchema: { type: 'object', properties: { id: { type: 'string' }, wait_seconds: { type: 'integer', minimum: 0, maximum: 25 }, describe: { type: 'boolean' } }, required: ['id'], additionalProperties: false } },
   { name: 'glasses_message', description: '사용자의 안경 렌즈에 짧은 글을 띄운다. 작업이 끝났다거나, 확인이 필요하다는 알림에 쓴다. 두세 문장 안으로.',
     inputSchema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'], additionalProperties: false } },
   { name: 'memo_read', description: '모든 방이 함께 쓰는, 사용자에 대한 메모.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
   { name: 'memo_add', description: '사용자에 대한 메모에 한 줄을 보탠다. 사용자가 기억해 달라고 한 것만 넣는다.',
     inputSchema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'], additionalProperties: false } },
 ];
+
+/** 읽기만 하는 도구와 무언가를 남기는 도구를 표시해 둡니다(ChatGPT 같은 곳이 이걸 보고 묻거나 막습니다). */
+const READ_ONLY = new Set(['rooms_list', 'room_read', 'rooms_search', 'memo_read', 'glasses_get']);
+export const TOOLS = TOOL_LIST.map((t) => ({ ...t, annotations: { title: t.name, ...(READ_ONLY.has(t.name) ? RO : RW) } }));
+

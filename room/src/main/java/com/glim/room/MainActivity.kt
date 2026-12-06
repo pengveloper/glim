@@ -2,6 +2,7 @@ package com.glim.room
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
@@ -17,6 +18,8 @@ import com.glim.kit.Ears
 import com.glim.kit.Eye
 import com.glim.kit.Lens
 import com.glim.kit.LensActivity
+import com.glim.kit.Mic
+import com.glim.kit.Clip
 import com.glim.kit.Voice
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -49,7 +52,7 @@ import java.util.UUID
  */
 class MainActivity : LensActivity() {
 
-    private enum class Stage { INTRO, PAIR, HOME, HEAR, THINK, SHOT, ANSWER, ROOMS, RECENT, FAIL, BOX }
+    private enum class Stage { INTRO, PAIR, HOME, HEAR, THINK, SHOT, ANSWER, ROOMS, RECENT, FAIL, BOX, REC }
 
     private lateinit var ears: Ears
     private lateinit var eye: Eye
@@ -94,6 +97,15 @@ class MainActivity : LensActivity() {
     private val boxQ = ArrayDeque<Talk.Box>()
     private val boxSeen = HashSet<String>()
     private var box: Talk.Box? = null
+    @Volatile private var boxBusy = false
+    // 영상 부탁: 1초마다 한 장 + 그동안 한 말
+    private var recFrames = ArrayList<String>()
+    private var recLeft = 0
+    private var recMic: Mic? = null
+    private var recPcm = ShortArray(0)
+    @Volatile private var recN = 0
+    @Volatile private var recRate = 16000
+    @Volatile private var recTok = 0
     private val boxPoll = object : Runnable {
         override fun run() { if (!resumedNow || key.isEmpty()) return; fetchBox(); ui.postDelayed(this, 6000) }
     }
@@ -146,10 +158,19 @@ class MainActivity : LensActivity() {
         ui.removeCallbacks(boxPoll); ui.postDelayed(boxPoll, 1200)
     }
 
+    /** 비서 부르기(ASSIST)나 런처로 다시 불렸을 때: 쉬고 있으면 바로 듣습니다. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val call = intent.action == Intent.ACTION_ASSIST || intent.action == Intent.ACTION_VOICE_COMMAND
+        if (key.isNotEmpty() && (call || autoOpen) && (stage == Stage.HOME || stage == Stage.ANSWER || stage == Stage.FAIL)) { fresh = true; if (stage != Stage.HOME) { stage = Stage.HOME; why = "" } }
+    }
+
     override fun onPause() {
         resumedNow = false; pausedAt = System.currentTimeMillis()
         ui.removeCallbacks(boxPoll)
         lt++; following = false; look = null
+        if (stage == Stage.REC) { stopRec(send = false); stage = Stage.BOX; why = "중간에 멈췄습니다 · 톡: 다시 찍기" }
         ears.stop(); eye.stop(); camOk = false; voice.hush()
         if (stage == Stage.HEAR) stage = Stage.HOME
         super.onPause()
@@ -280,28 +301,31 @@ class MainActivity : LensActivity() {
     private fun dataUrl(jpeg: ByteArray) = "data:image/jpeg;base64," + Base64.encodeToString(small(jpeg), Base64.NO_WRAP)
 
     /** 큰 사진은 줄여 보냅니다. 눕혀 찍힌 사진은 바로 세웁니다. */
-    private fun small(jpeg: ByteArray): ByteArray = try {
+    private fun small(jpeg: ByteArray, side: Int = Talk.PHOTO_SIDE, quality: Int = 80, force: Boolean = false): ByteArray = try {
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, o)
-        val n = Talk.sample(o.outWidth, o.outHeight)
-        if (n <= 1 && jpeg.size < 1_000_000) jpeg else {
+        val n = Talk.sample(o.outWidth, o.outHeight, side)
+        if (!force && n <= 1 && jpeg.size < 1_000_000) jpeg else {
             var bm = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, BitmapFactory.Options().apply { inSampleSize = n })
             val deg = when (ExifInterface(ByteArrayInputStream(jpeg)).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
                 ExifInterface.ORIENTATION_ROTATE_90 -> 90f; ExifInterface.ORIENTATION_ROTATE_180 -> 180f; ExifInterface.ORIENTATION_ROTATE_270 -> 270f; else -> 0f
             }
             if (deg != 0f) { val r = Bitmap.createBitmap(bm, 0, 0, bm.width, bm.height, Matrix().apply { postRotate(deg) }, true); if (r !== bm) bm.recycle(); bm = r }
-            val out = ByteArrayOutputStream(); bm.compress(Bitmap.CompressFormat.JPEG, 80, out); bm.recycle(); out.toByteArray()
+            val out = ByteArrayOutputStream(); bm.compress(Bitmap.CompressFormat.JPEG, quality, out); bm.recycle(); out.toByteArray()
         }
     } catch (e: Exception) { jpeg }
 
     // ---- 밖의 부탁 (Claude 등이 커넥터로 보낸 사진 부탁·글) ----
 
     private fun fetchBox() {
+        if (boxBusy) return
+        boxBusy = true
         Thread({
-            val (st, body) = http("GET", "$base/agent/inbox", headers = auth())
-            if (st == 401) return@Thread
-            val items = Talk.inbox(body) ?: return@Thread
-            ui.post { items.filter { boxSeen.add(it.id) }.forEach { boxQ.addLast(it) }; showBox() }
+            try {
+                val (st, body) = http("GET", "$base/agent/inbox", headers = auth())
+                val items = if (st == 200) Talk.inbox(body) else null
+                if (items != null) ui.post { items.filter { boxSeen.add(it.id) }.forEach { boxQ.addLast(it) }; showBox() }
+            } finally { boxBusy = false }
         }, "room-box").start()
     }
 
@@ -312,7 +336,7 @@ class MainActivity : LensActivity() {
         hushEars()
         val b = boxQ.removeFirst()
         box = b; stage = Stage.BOX; page = 0; why = ""
-        if (aloud) voice.say(if (b.kind == "photo") "${Talk.fromName(b)}에서 사진을 부탁했어요. ${b.why}" else b.text)
+        if (aloud) voice.say(when (b.kind) { "photo" -> "${Talk.fromName(b)}에서 사진을 부탁했어요. ${b.why}"; "video" -> "${Talk.fromName(b)}에서 ${b.seconds}초 영상을 부탁했어요. ${b.why}"; else -> b.text })
         draw()
     }
 
@@ -324,6 +348,72 @@ class MainActivity : LensActivity() {
         later(300) { showBox() }
     }
 
+    /** 영상 부탁: 톡 하면 [Talk.Box.seconds] 초 동안 1초마다 한 장 찍고, 그동안 한 말을 녹음합니다. 톡 하면 일찍 끝냅니다. */
+    private fun startRec() {
+        val b = box ?: return
+        if (!camOk) { why = "카메라가 아직 준비되지 않았습니다 · 톡: 다시"; draw(); return }
+        voice.hush(); hushEars()
+        val mine = ++recTok
+        recFrames = ArrayList(); recLeft = b.seconds.coerceIn(3, 15); recN = 0
+        stage = Stage.REC; why = ""; draw()
+        // 말: 마이크를 쓸 수 있으면 같이 녹음합니다(없어도 사진은 찍습니다).
+        if (has(Manifest.permission.RECORD_AUDIO)) {
+            recPcm = ShortArray(16000 * 17)
+            val m = Mic(); recMic = m
+            val pcm = recPcm
+            m.start { buf, rate -> if (mine == recTok) { recRate = rate; val n = minOf(buf.size, pcm.size - recN); if (n > 0) { System.arraycopy(buf, 0, pcm, recN, n); recN += n } } }
+        }
+        recShot(mine)
+    }
+
+    private fun recShot(mine: Int) {
+        if (mine != recTok || stage != Stage.REC) return
+        val t0 = System.currentTimeMillis()
+        eye.shot(ok = { jpeg ->
+            if (mine == recTok && stage == Stage.REC) {
+                recFrames.add(Base64.encodeToString(small(jpeg, Talk.FRAME_SIDE, 70, force = true), Base64.NO_WRAP))
+                recLeft--; draw()
+                if (recLeft <= 0 || recFrames.size >= Talk.FRAMES_MAX) stopRec(send = true)
+                else later((1000 - (System.currentTimeMillis() - t0)).coerceIn(0, 1000)) { recShot(mine) }
+            }
+        }, fail = { err ->
+            if (mine == recTok && stage == Stage.REC) {
+                if (recFrames.isEmpty()) { stopRec(send = false); stage = Stage.BOX; why = "$err · 톡: 다시"; draw() } else stopRec(send = true)
+            }
+        })
+    }
+
+    private fun stopRec(send: Boolean) {
+        val b = box
+        recTok++
+        try { recMic?.stop() } catch (e: Exception) {}
+        recMic = null
+        if (!send || b == null || recFrames.isEmpty()) { recFrames = ArrayList(); return }
+        val frames = recFrames; recFrames = ArrayList()
+        val wav = if (recN > 8000) Clip.wav(recPcm, recN, recRate) else null
+        stage = Stage.SHOT; why = "보내는 중… (${frames.size}장)"; draw()
+        Thread({
+            var said = ""
+            if (wav != null) {
+                val (hs, hb) = http("POST", "$base/agent/hear", null, auth() + mapOf("Content-Type" to "audio/wav", "x-lang" to "ko-KR"), wav)
+                if (hs == 200) said = Talk.heard(hb).orEmpty()
+            }
+            val body = Talk.videoBody(frames, said, 1.0)
+            var st = 0; var rb: String? = null
+            for (attempt in 0..2) {
+                val r = http("POST", "$base/agent/inbox/${b.id}?do=video", body, auth() + mapOf("Content-Type" to "application/json"))
+                st = r.first; rb = r.second
+                if (st == 200 || st in 400..499) break
+                Thread.sleep(1500L * (attempt + 1))
+            }
+            ui.post {
+                if (box?.id != b.id) return@post
+                if (st == 200 || st == 410) { box = null; stage = Stage.HOME; why = if (st == 200) "보냈습니다 · ${frames.size}장${if (said.isNotEmpty()) " + 말" else ""}" else "이미 지난 부탁입니다"; draw(); later(300) { showBox() } }
+                else { stage = Stage.BOX; why = Talk.hearFail(st, rb).replace("받아 적", "보내") + " · 톡: 다시 찍기"; draw() }
+            }
+        }, "room-box-video").start()
+    }
+
     private fun shootBox() {
         val b = box ?: return
         if (!camOk) { why = "카메라가 아직 준비되지 않았습니다 · 톡: 다시"; draw(); return }
@@ -332,7 +422,13 @@ class MainActivity : LensActivity() {
             why = "보내는 중…"; draw()
             val img = small(jpeg)
             Thread({
-                val (st, body) = http("POST", "$base/agent/inbox/${b.id}?do=photo", null, auth() + mapOf("Content-Type" to "image/jpeg"), img)
+                var st = 0; var body: String? = null
+                for (attempt in 0..2) {
+                    val r = http("POST", "$base/agent/inbox/${b.id}?do=photo", null, auth() + mapOf("Content-Type" to "image/jpeg"), img)
+                    st = r.first; body = r.second
+                    if (st == 200 || st in 400..499) break
+                    Thread.sleep(1500L * (attempt + 1))
+                }
                 ui.post {
                     if (box?.id != b.id) return@post
                     if (st == 200 || st == 410) { box = null; stage = Stage.HOME; why = if (st == 200) "보냈습니다 · ${Talk.fromName(b)}이 받아 갑니다" else "이미 지난 부탁입니다"; draw(); later(300) { showBox() } }
@@ -454,7 +550,8 @@ class MainActivity : LensActivity() {
             Stage.PAIR -> {}
             Stage.HEAR -> { hushEars(); look = null; stage = Stage.HOME; why = "그만 들었습니다"; draw() }
             Stage.THINK, Stage.SHOT -> { turn++; look = null; if (box != null) { stage = Stage.BOX; why = "" } else { stage = Stage.HOME; why = "그만두었습니다" }; draw() }
-            Stage.BOX -> box?.let { if (it.kind == "photo") shootBox() else closeBox("seen") }
+            Stage.BOX -> box?.let { when (it.kind) { "photo" -> shootBox(); "video" -> startRec(); else -> closeBox("seen") } }
+            Stage.REC -> stopRec(send = true)
             Stage.ROOMS -> rooms?.list?.getOrNull(pick)?.let { ask(Talk.switchTo(it.title)) }
             Stage.FAIL -> pending?.let { (id, t, img) -> ask(t, img, id) } ?: run { stage = Stage.HOME; why = ""; listen() }
             Stage.ANSWER -> { val p = pending; if (p != null && why.isNotEmpty()) ask(p.second, p.third, p.first) else listen() }
@@ -508,7 +605,8 @@ class MainActivity : LensActivity() {
     override fun back(): Boolean = when (stage) {
         Stage.ROOMS, Stage.RECENT, Stage.FAIL, Stage.ANSWER -> { turn++; hushEars(); voice.hush(); stage = Stage.HOME; why = ""; draw(); showBox(); true }
         Stage.HEAR, Stage.SHOT -> { hushEars(); turn++; look = null; stage = if (box != null) Stage.BOX else Stage.HOME; draw(); true }
-        Stage.BOX -> { box?.let { if (it.kind == "photo") closeBox("skip", "부탁을 넘겼습니다") else closeBox("seen") }; true }
+        Stage.BOX -> { box?.let { if (it.kind == "note") closeBox("seen") else closeBox("skip", "부탁을 넘겼습니다") }; true }
+        Stage.REC -> { stopRec(send = false); stage = Stage.BOX; why = "그만 찍었습니다"; draw(); true }
         else -> false
     }
 
@@ -558,9 +656,13 @@ class MainActivity : LensActivity() {
                 else paint(head(" · 듣는 중"), heard.ifEmpty { "말씀하세요" }, why, "말이 멈추면 저절로 보냅니다 · 톡: 그만", hot = true)
             Stage.THINK -> paint(head(), Lens.clip(heard), why.ifEmpty { "생각하는 중…" }, "톡: 그만두기")
             Stage.SHOT -> paint(head(), if (box != null) "부탁받은 사진" else Lens.clip(heard.ifEmpty { "보고 묻기" }), why.ifEmpty { "눈앞을 한 장 찍는 중…" }, if (box != null) "찍은 사진은 부탁한 곳에만 갑니다" else "사진은 안경에 남기지 않습니다")
+            Stage.REC -> { val b = box; val total = (b?.seconds ?: 8).coerceIn(3, 15)
+                paint("● 찍는 중 ${total - recLeft}/${total}초", Lens.clip(b?.why.orEmpty()), "천천히 보여 주며 설명해도 됩니다.\n말도 함께 보냅니다.", "톡: 여기서 끝내고 보내기 · 뒤로: 그만", hot = true) }
             Stage.BOX -> {
                 val b = box ?: return
-                if (b.kind == "photo") paint("📷 ${Talk.fromName(b)}의 사진 부탁", Lens.clip(b.why.ifEmpty { "눈앞을 찍어 주세요" }),
+                if (b.kind == "video") paint("🎬 ${Talk.fromName(b)}의 영상 부탁 · ${b.seconds}초", Lens.clip(b.why.ifEmpty { "눈앞을 찍어 주세요" }),
+                    "보여 줄 것을 바라본 뒤 톡 하세요.\n1초마다 한 장씩 찍고, 그동안 하는 말도 함께 보냅니다.", why.ifEmpty { "톡: 찍기 시작 · 뒤로: 넘기기" }, hot = true)
+                else if (b.kind == "photo") paint("📷 ${Talk.fromName(b)}의 사진 부탁", Lens.clip(b.why.ifEmpty { "눈앞을 찍어 주세요" }),
                     "보여 줄 것을 바라본 뒤 톡 하세요.\n한 장 찍어 ${Talk.fromName(b)}에 보냅니다.", why.ifEmpty { "톡: 찍어 보내기 · 뒤로: 넘기기" }, hot = true)
                 else { val ps = boxPages(); val at = page.coerceIn(0, ps.size - 1)
                     paint("✉ ${Talk.fromName(b)}에서 온 글${if (ps.size > 1) " · ${at + 1}/${ps.size}" else ""}", "", ps[at].joinToString("\n"), if (at < ps.size - 1) "앞으로 쓸기: 다음 · 톡: 확인" else "톡: 확인", hot = true) }

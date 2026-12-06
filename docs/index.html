@@ -1,670 +1,670 @@
-<!doctype html>
-<html lang="ko">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Glim — 고개를 들면, 필요한 게 보입니다</title>
-<meta name="description" content="로키드 글래스 2를 위한 앱 모음. 물건 둔 곳을 기억하고, 포스터를 보고 일정을 잡고, 밤하늘에 별자리를 그립니다. 마흔 개가 넘는 앱을 무료로 받으세요.">
-<meta name="theme-color" content="#050807">
-<meta property="og:title" content="Glim — 고개를 들면, 필요한 게 보입니다">
-<meta property="og:description" content="로키드 글래스 2를 위한 앱 모음. 휴대폰을 꺼내지 않아도 되는 순간들.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23050807'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%2366ff9e' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='2.6' fill='%2366ff9e'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<style>
-:root{
-  --bg:#050807;--bg2:#08100c;--card:#0c1511;--card2:#101c16;--line:#1b2a22;--line2:#284034;
-  --ink:#ecf5ef;--ink2:#a7b8ad;--ink3:#6f8577;
-  --lens:#66ff9e;--lens2:#2fd679;--lensdim:#1d6b40;--warm:#ffd27a;--pink:#ff8fb1;--sky:#8fd3ff;
-  --r:22px;--maxw:1180px;
-  --font:"Pretendard Variable",Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
-  --mono:ui-monospace,"SF Mono","Roboto Mono",monospace;
+<!["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]octype html>
+<ht["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]l lang="ko">
+<h["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ad>
+<["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]eta charset="utf-8">
+<["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]eta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<tit["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]e>Glim — 고개를 들면, 필요한 게 보입니다</title>
+<["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]eta name="description" content="로키드 글래스 2를 위한 앱 모음. 물건 둔 곳을 기억하고, 포스터를 보고 일정을 잡고, 밤하늘에 별자리를 그립니다. 마흔 개가 넘는 앱을 무료로 받으세요.">
+<["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]eta name="theme-color" content="#050807">
+<["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]eta property="og:title" content="Glim — 고개를 들면, 필요한 게 보입니다">
+<["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]eta property="og:description" content="로키드 글래스 2를 위한 앱 모음. 휴대폰을 꺼내지 않아도 되는 순간들.">
+<["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ink rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23050807'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%2366ff9e' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='2.6' fill='%2366ff9e'/%3E%3C/svg%3E">
+<["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ink rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<sty["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]e>
+:["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]oot{
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] --bg:#050807;--bg2:#08100c;--card:#0c1511;--card2:#101c16;--line:#1b2a22;--line2:#284034;
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] --ink:#ecf5ef;--ink2:#a7b8ad;--ink3:#6f8577;
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] --lens:#66ff9e;--lens2:#2fd679;--lensdim:#1d6b40;--warm:#ffd27a;--pink:#ff8fb1;--sky:#8fd3ff;
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] --r:22px;--maxw:1180px;
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] --font:"Pretendard Variable",Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] --mono:ui-monospace,"SF Mono","Roboto Mono",monospace;
 }
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-html,body{margin:0;background:var(--bg);color:var(--ink)}
-body{font:400 17px/1.7 var(--font);-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:break-word;overflow-x:hidden}
-h1,h2,h3,p{margin:0}
-a{color:inherit;text-decoration:none}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
-img,svg,canvas{display:block}
-:focus-visible{outline:2px solid var(--lens);outline-offset:3px;border-radius:8px}
-.wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
-.eyebrow{display:inline-flex;align-items:center;gap:8px;font:600 13px/1 var(--font);letter-spacing:.02em;color:var(--lens);padding:8px 14px;border:1px solid color-mix(in srgb,var(--lens) 30%,transparent);border-radius:99px;background:color-mix(in srgb,var(--lens) 7%,transparent)}
-.eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--lens);box-shadow:0 0 10px var(--lens);animation:pulse 2s ease-in-out infinite}
-@keyframes pulse{50%{opacity:.35}}
-.grad{background:linear-gradient(100deg,#fff 10%,var(--lens) 55%,var(--sky) 95%);-webkit-background-clip:text;background-clip:text;color:transparent}
+*{b["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]x-sizing:border-box}
+ht["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]l{scroll-behavior:smooth}
+ht["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]l,body{margin:0;background:var(--bg);color:var(--ink)}
+b["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]dy{font:400 17px/1.7 var(--font);-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:break-word;overflow-x:hidden}
+h1["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]h2,h3,p{margin:0}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]{color:inherit;text-decoration:none}
+b["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]tton{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+i["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]g,svg,canvas{display:block}
+:f["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]cus-visible{outline:2px solid var(--lens);outline-offset:3px;border-radius:8px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]eyebrow{display:inline-flex;align-items:center;gap:8px;font:600 13px/1 var(--font);letter-spacing:.02em;color:var(--lens);padding:8px 14px;border:1px solid color-mix(in srgb,var(--lens) 30%,transparent);border-radius:99px;background:color-mix(in srgb,var(--lens) 7%,transparent)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--lens);box-shadow:0 0 10px var(--lens);animation:pulse 2s ease-in-out infinite}
+@k["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]yframes pulse{50%{opacity:.35}}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]grad{background:linear-gradient(100deg,#fff 10%,var(--lens) 55%,var(--sky) 95%);-webkit-background-clip:text;background-clip:text;color:transparent}
 
-/* 바탕의 빛 알갱이 */
-#stars{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.75}
-.glow{position:fixed;width:620px;height:620px;border-radius:50%;pointer-events:none;z-index:0;background:radial-gradient(circle,color-mix(in srgb,var(--lens) 13%,transparent),transparent 65%);transform:translate(-50%,-50%);transition:opacity .4s;left:50%;top:30%}
-main,header,footer{position:relative;z-index:1}
+/*["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]바탕의 빛 알갱이 */
+#st["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]rs{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.75}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]glow{position:fixed;width:620px;height:620px;border-radius:50%;pointer-events:none;z-index:0;background:radial-gradient(circle,color-mix(in srgb,var(--lens) 13%,transparent),transparent 65%);transform:translate(-50%,-50%);transition:opacity .4s;left:50%;top:30%}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ain,header,footer{position:relative;z-index:1}
 
-/* 머리줄 */
-.top{position:fixed;top:0;left:0;right:0;z-index:40;transition:background .3s,border-color .3s,backdrop-filter .3s;border-bottom:1px solid transparent}
-.top.solid{background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(14px) saturate(140%);border-color:var(--line)}
-.top .wrap{display:flex;align-items:center;height:66px;gap:10px}
-.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.03em}
-.logo i{width:22px;height:22px;border-radius:50%;border:3px solid var(--lens);box-shadow:0 0 14px color-mix(in srgb,var(--lens) 60%,transparent),inset 0 0 8px color-mix(in srgb,var(--lens) 50%,transparent);position:relative}
-.logo i::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--lens)}
-.top nav{margin-left:auto;display:flex;gap:4px;align-items:center}
-.top nav a{font-size:15px;font-weight:600;color:var(--ink2);padding:9px 14px;border-radius:99px;transition:color .2s,background .2s}
-.top nav a:hover{color:var(--ink);background:var(--card)}
-.top nav a.cta{color:#04140a;background:var(--lens);margin-left:6px}
-.top nav a.cta:hover{background:#8dffb7}
-@media (max-width:720px){.top nav a:not(.cta){display:none}}
+/*["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]머리줄 */
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]top{position:fixed;top:0;left:0;right:0;z-index:40;transition:background .3s,border-color .3s,backdrop-filter .3s;border-bottom:1px solid transparent}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]top.solid{background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(14px) saturate(140%);border-color:var(--line)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]top .wrap{display:flex;align-items:center;height:66px;gap:10px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.03em}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]logo i{width:22px;height:22px;border-radius:50%;border:3px solid var(--lens);box-shadow:0 0 14px color-mix(in srgb,var(--lens) 60%,transparent),inset 0 0 8px color-mix(in srgb,var(--lens) 50%,transparent);position:relative}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]logo i::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--lens)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]top nav{margin-left:auto;display:flex;gap:4px;align-items:center}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]top nav a{font-size:15px;font-weight:600;color:var(--ink2);padding:9px 14px;border-radius:99px;transition:color .2s,background .2s}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]top nav a:hover{color:var(--ink);background:var(--card)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]top nav a.cta{color:#04140a;background:var(--lens);margin-left:6px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]top nav a.cta:hover{background:#8dffb7}
+@["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]edia (max-width:720px){.top nav a:not(.cta){display:none}}
 
-/* 버튼 */
-.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;height:58px;padding:0 28px;border-radius:99px;font-weight:700;font-size:17px;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,background .2s;will-change:transform}
-.btn.main{background:var(--lens);color:#03130a;box-shadow:0 10px 40px -10px color-mix(in srgb,var(--lens) 80%,transparent)}
-.btn.main:hover{box-shadow:0 14px 50px -8px color-mix(in srgb,var(--lens) 95%,transparent)}
-.btn.ghost{border:1px solid var(--line2);background:color-mix(in srgb,var(--card) 70%,transparent);backdrop-filter:blur(6px)}
-.btn.ghost:hover{border-color:var(--lens2)}
-.btn svg{width:20px;height:20px;transition:transform .25s}
-.btn:hover svg{transform:translateX(3px)}
+/*["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]버튼 */
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;height:58px;padding:0 28px;border-radius:99px;font-weight:700;font-size:17px;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,background .2s;will-change:transform}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]btn.main{background:var(--lens);color:#03130a;box-shadow:0 10px 40px -10px color-mix(in srgb,var(--lens) 80%,transparent)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]btn.main:hover{box-shadow:0 14px 50px -8px color-mix(in srgb,var(--lens) 95%,transparent)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]btn.ghost{border:1px solid var(--line2);background:color-mix(in srgb,var(--card) 70%,transparent);backdrop-filter:blur(6px)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]btn.ghost:hover{border-color:var(--lens2)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]btn svg{width:20px;height:20px;transition:transform .25s}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]btn:hover svg{transform:translateX(3px)}
 
-/* 첫 화면 */
-.hero{min-height:100svh;display:grid;align-items:center;padding:110px 0 70px}
-.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
-.hero h1{font-size:clamp(40px,5.6vw,74px);font-weight:800;letter-spacing:-.045em;line-height:1.08;margin:22px 0 22px}
-.hero h1 .line{display:block;overflow:hidden}
-.hero h1 .line span{display:inline-block;transform:translateY(105%);animation:rise 1s cubic-bezier(.2,.8,.2,1) forwards}
-.hero h1 .line:nth-child(2) span{animation-delay:.12s}
-@keyframes rise{to{transform:none}}
-.hero .lede{font-size:clamp(17px,1.6vw,20px);color:var(--ink2);max-width:540px;opacity:0;animation:fade .9s .35s forwards}
-.hero .acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:34px;opacity:0;animation:fade .9s .5s forwards}
-.hero .facts{display:flex;gap:30px;margin-top:44px;opacity:0;animation:fade .9s .65s forwards}
-.hero .facts b{display:block;font-size:30px;font-weight:800;letter-spacing:-.03em;color:var(--ink)}
-.hero .facts>div>span{font-size:14px;color:var(--ink3)}
-@keyframes fade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@media (max-width:920px){.hero .wrap{grid-template-columns:1fr;gap:40px}.hero{padding-top:96px}}
+/*["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]첫 화면 */
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]hero{min-height:100svh;display:grid;align-items:center;padding:110px 0 70px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]hero h1{font-size:clamp(40px,5.6vw,74px);font-weight:800;letter-spacing:-.045em;line-height:1.08;margin:22px 0 22px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]hero h1 .line{display:block;overflow:hidden}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]hero h1 .line span{display:inline-block;transform:translateY(105%);animation:rise 1s cubic-bezier(.2,.8,.2,1) forwards}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]hero h1 .line:nth-child(2) span{animation-delay:.12s}
+@k["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]yframes rise{to{transform:none}}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]hero .lede{font-size:clamp(17px,1.6vw,20px);color:var(--ink2);max-width:540px;opacity:0;animation:fade .9s .35s forwards}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]hero .acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:34px;opacity:0;animation:fade .9s .5s forwards}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]hero .facts{display:flex;gap:30px;margin-top:44px;opacity:0;animation:fade .9s .65s forwards}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]hero .facts b{display:block;font-size:30px;font-weight:800;letter-spacing:-.03em;color:var(--ink)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]hero .facts>div>span{font-size:14px;color:var(--ink3)}
+@k["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]yframes fade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]edia (max-width:920px){.hero .wrap{grid-template-columns:1fr;gap:40px}.hero{padding-top:96px}}
 
-/* 렌즈 */
-.stage{perspective:1200px;opacity:0;animation:fade 1.1s .25s forwards}
-.lens{position:relative;aspect-ratio:1.2/1;border-radius:46% 46% 42% 42%/52% 52% 48% 48%;overflow:hidden;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.8,.2,1);
-  box-shadow:0 0 0 10px #0a110d,0 0 0 11px #1d2c24,0 40px 120px -30px color-mix(in srgb,var(--lens) 35%,transparent),inset 0 0 80px rgba(0,0,0,.6)}
-.world{position:absolute;inset:-6%;background-size:cover;transition:opacity 1s,filter 1s;filter:saturate(.9) brightness(.55)}
-.world::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,transparent 30%,rgba(0,0,0,.55))}
-.w-home{background:radial-gradient(circle at 25% 75%,#6a4a2c 0 9%,transparent 10%),radial-gradient(circle at 72% 30%,#e9d6a8 0 6%,transparent 7%),linear-gradient(160deg,#3a3229,#191613 60%,#2c241c)}
-.w-street{background:radial-gradient(circle at 70% 35%,#f2b0c7 0 12%,transparent 13%),linear-gradient(90deg,transparent 58%,#d9d2c4 58% 82%,transparent 82%),linear-gradient(180deg,#5a6b7a,#2a323a 65%,#1a1d20)}
-.w-night{background:radial-gradient(1.5px 1.5px at 20% 30%,#fff,transparent),radial-gradient(1.2px 1.2px at 60% 20%,#fff,transparent),radial-gradient(1.6px 1.6px at 80% 50%,#fff,transparent),radial-gradient(1px 1px at 35% 60%,#fff,transparent),radial-gradient(1.3px 1.3px at 48% 42%,#fff,transparent),radial-gradient(1px 1px at 12% 70%,#fff,transparent),linear-gradient(180deg,#05080f,#0e1630 70%,#1a1a22)}
-.w-kitchen{background:radial-gradient(ellipse at 30% 78%,#7d8a78 0 12%,transparent 13%),radial-gradient(circle at 66% 74%,#9a6431 0 5%,transparent 6%),radial-gradient(circle at 78% 80%,#7a2a24 0 4%,transparent 5%),linear-gradient(180deg,#5d666a,#3a4144 50%,#262b2a)}
-.w-office{background:linear-gradient(90deg,transparent 15%,#3b4a58 15% 85%,transparent 85%),radial-gradient(circle at 30% 80%,#c6a37a 0 8%,transparent 9%),radial-gradient(circle at 70% 82%,#9a7a5a 0 8%,transparent 9%),linear-gradient(180deg,#1e2830,#2b3740)}
-.w-room{background:linear-gradient(115deg,transparent 40%,#3c362e 40% 41%,transparent 41%),linear-gradient(65deg,transparent 58%,#3c362e 58% 59%,transparent 59%),linear-gradient(180deg,#5e5648 0 48%,#433b31 48%)}
-.hud{position:absolute;inset:15% 17% 15%;display:flex;flex-direction:column;font-family:var(--mono);color:var(--lens);text-shadow:0 0 12px color-mix(in srgb,var(--lens) 70%,transparent)}
-.hud .h{font-size:13px;opacity:.75;display:flex;justify-content:space-between;letter-spacing:.02em}
-.hud hr{border:0;border-top:1px solid color-mix(in srgb,var(--lens) 35%,transparent);margin:10px 0}
-.hud .big{font:700 clamp(20px,2.3vw,28px)/1.35 var(--font);letter-spacing:-.02em;min-height:2.7em}
-.hud .sub{font-size:14px;opacity:.82;line-height:1.55;margin-top:10px;min-height:3.1em;white-space:pre-line}
-.hud .f{margin-top:auto;font-size:12px;opacity:.55}
-.caret{display:inline-block;width:.5em;height:1em;background:var(--lens);vertical-align:-.12em;margin-left:2px;animation:blink 1s steps(1) infinite}
-@keyframes blink{50%{opacity:0}}
-.scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(102,255,158,.035) 0 1px,transparent 1px 3px);pointer-events:none;mix-blend-mode:screen}
-.sheen{position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.07) 45%,transparent 60%);pointer-events:none;transform:translateX(var(--sx,0));transition:transform .5s}
-.tag{position:absolute;left:50%;bottom:-54px;transform:translateX(-50%);display:flex;gap:6px}
-.tag button{width:9px;height:9px;border-radius:50%;background:var(--line2);transition:width .3s,background .3s}
-.tag button[aria-current=true]{width:28px;border-radius:9px;background:var(--lens)}
-.stage .cap{text-align:center;margin-top:70px;font-size:14px;color:var(--ink3)}
+/*["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]렌즈 */
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]stage{perspective:1200px;opacity:0;animation:fade 1.1s .25s forwards}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]lens{position:relative;aspect-ratio:1.2/1;border-radius:46% 46% 42% 42%/52% 52% 48% 48%;overflow:hidden;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.8,.2,1);
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] box-shadow:0 0 0 10px #0a110d,0 0 0 11px #1d2c24,0 40px 120px -30px color-mix(in srgb,var(--lens) 35%,transparent),inset 0 0 80px rgba(0,0,0,.6)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]world{position:absolute;inset:-6%;background-size:cover;transition:opacity 1s,filter 1s;filter:saturate(.9) brightness(.55)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]world::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,transparent 30%,rgba(0,0,0,.55))}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]w-home{background:radial-gradient(circle at 25% 75%,#6a4a2c 0 9%,transparent 10%),radial-gradient(circle at 72% 30%,#e9d6a8 0 6%,transparent 7%),linear-gradient(160deg,#3a3229,#191613 60%,#2c241c)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]w-street{background:radial-gradient(circle at 70% 35%,#f2b0c7 0 12%,transparent 13%),linear-gradient(90deg,transparent 58%,#d9d2c4 58% 82%,transparent 82%),linear-gradient(180deg,#5a6b7a,#2a323a 65%,#1a1d20)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]w-night{background:radial-gradient(1.5px 1.5px at 20% 30%,#fff,transparent),radial-gradient(1.2px 1.2px at 60% 20%,#fff,transparent),radial-gradient(1.6px 1.6px at 80% 50%,#fff,transparent),radial-gradient(1px 1px at 35% 60%,#fff,transparent),radial-gradient(1.3px 1.3px at 48% 42%,#fff,transparent),radial-gradient(1px 1px at 12% 70%,#fff,transparent),linear-gradient(180deg,#05080f,#0e1630 70%,#1a1a22)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]w-kitchen{background:radial-gradient(ellipse at 30% 78%,#7d8a78 0 12%,transparent 13%),radial-gradient(circle at 66% 74%,#9a6431 0 5%,transparent 6%),radial-gradient(circle at 78% 80%,#7a2a24 0 4%,transparent 5%),linear-gradient(180deg,#5d666a,#3a4144 50%,#262b2a)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]w-office{background:linear-gradient(90deg,transparent 15%,#3b4a58 15% 85%,transparent 85%),radial-gradient(circle at 30% 80%,#c6a37a 0 8%,transparent 9%),radial-gradient(circle at 70% 82%,#9a7a5a 0 8%,transparent 9%),linear-gradient(180deg,#1e2830,#2b3740)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]w-room{background:linear-gradient(115deg,transparent 40%,#3c362e 40% 41%,transparent 41%),linear-gradient(65deg,transparent 58%,#3c362e 58% 59%,transparent 59%),linear-gradient(180deg,#5e5648 0 48%,#433b31 48%)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]hud{position:absolute;inset:15% 17% 15%;display:flex;flex-direction:column;font-family:var(--mono);color:var(--lens);text-shadow:0 0 12px color-mix(in srgb,var(--lens) 70%,transparent)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]hud .h{font-size:13px;opacity:.75;display:flex;justify-content:space-between;letter-spacing:.02em}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]hud hr{border:0;border-top:1px solid color-mix(in srgb,var(--lens) 35%,transparent);margin:10px 0}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]hud .big{font:700 clamp(20px,2.3vw,28px)/1.35 var(--font);letter-spacing:-.02em;min-height:2.7em}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]hud .sub{font-size:14px;opacity:.82;line-height:1.55;margin-top:10px;min-height:3.1em;white-space:pre-line}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]hud .f{margin-top:auto;font-size:12px;opacity:.55}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]caret{display:inline-block;width:.5em;height:1em;background:var(--lens);vertical-align:-.12em;margin-left:2px;animation:blink 1s steps(1) infinite}
+@k["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]yframes blink{50%{opacity:0}}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(102,255,158,.035) 0 1px,transparent 1px 3px);pointer-events:none;mix-blend-mode:screen}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]sheen{position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.07) 45%,transparent 60%);pointer-events:none;transform:translateX(var(--sx,0));transition:transform .5s}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]tag{position:absolute;left:50%;bottom:-54px;transform:translateX(-50%);display:flex;gap:6px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]tag button{width:9px;height:9px;border-radius:50%;background:var(--line2);transition:width .3s,background .3s}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]tag button[aria-current=true]{width:28px;border-radius:9px;background:var(--lens)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]stage .cap{text-align:center;margin-top:70px;font-size:14px;color:var(--ink3)}
 
-/* 흐르는 띠 */
-.marquee{border-block:1px solid var(--line);background:var(--bg2);overflow:hidden;padding:20px 0;mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
-.marquee .row{display:flex;gap:14px;width:max-content;animation:slide 50s linear infinite}
-.marquee:hover .row{animation-play-state:paused}
-.marquee span{display:inline-flex;align-items:center;gap:9px;padding:10px 18px;border:1px solid var(--line);border-radius:99px;font-weight:600;font-size:15px;color:var(--ink2);white-space:nowrap;background:var(--card)}
-.marquee span b{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#03130a;background:var(--lens)}
-@keyframes slide{to{transform:translateX(-50%)}}
+/*["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]흐르는 띠 */
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]marquee{border-block:1px solid var(--line);background:var(--bg2);overflow:hidden;padding:20px 0;mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]marquee .row{display:flex;gap:14px;width:max-content;animation:slide 50s linear infinite}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]marquee:hover .row{animation-play-state:paused}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]marquee span{display:inline-flex;align-items:center;gap:9px;padding:10px 18px;border:1px solid var(--line);border-radius:99px;font-weight:600;font-size:15px;color:var(--ink2);white-space:nowrap;background:var(--card)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]marquee span b{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#03130a;background:var(--lens)}
+@k["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]yframes slide{to{transform:translateX(-50%)}}
 
-/* 구역 공통 */
-section{padding:130px 0}
-.head{max-width:760px;margin-bottom:60px}
-.head.center{margin-inline:auto;text-align:center}
-.head h2{font-size:clamp(34px,4.6vw,58px);font-weight:800;letter-spacing:-.04em;line-height:1.15;margin-top:18px}
-.head p{font-size:19px;color:var(--ink2);margin-top:18px}
-.reveal{opacity:0;transform:translateY(40px);transition:opacity .9s cubic-bezier(.2,.8,.2,1),transform .9s cubic-bezier(.2,.8,.2,1)}
-.reveal.in{opacity:1;transform:none}
-.reveal.d1{transition-delay:.08s}.reveal.d2{transition-delay:.16s}.reveal.d3{transition-delay:.24s}
+/*["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]구역 공통 */
+s["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ction{padding:130px 0}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]head{max-width:760px;margin-bottom:60px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]head.center{margin-inline:auto;text-align:center}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]head h2{font-size:clamp(34px,4.6vw,58px);font-weight:800;letter-spacing:-.04em;line-height:1.15;margin-top:18px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]head p{font-size:19px;color:var(--ink2);margin-top:18px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]reveal{opacity:0;transform:translateY(40px);transition:opacity .9s cubic-bezier(.2,.8,.2,1),transform .9s cubic-bezier(.2,.8,.2,1)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]reveal.in{opacity:1;transform:none}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]reveal.d1{transition-delay:.08s}.reveal.d2{transition-delay:.16s}.reveal.d3{transition-delay:.24s}
 
-/* 이런 순간에: 스크롤에 따라 렌즈가 바뀝니다 */
-.story .wrap{display:grid;grid-template-columns:1fr 1fr;gap:64px}
-.story .steps{order:1;display:flex;flex-direction:column;gap:22vh;padding:16vh 0 30vh}
-.story .step{opacity:.28;transition:opacity .5s,transform .5s;transform:translateX(-8px)}
-.story .step.on{opacity:1;transform:none}
-.story .step .who{font-weight:700;font-size:14px;color:var(--lens);display:flex;align-items:center;gap:8px}
-.story .step .who i{font-style:normal;font-family:var(--mono);color:var(--ink3);font-weight:500}
-.story .step h3{font-size:clamp(28px,3.2vw,40px);font-weight:800;letter-spacing:-.035em;line-height:1.22;margin:12px 0 14px}
-.story .step p{font-size:18px;color:var(--ink2)}
-.story .pin{order:2;position:sticky;top:calc(50vh - 220px);height:440px;display:grid;align-items:center}
-.story .lens{max-width:520px;width:100%;margin-inline:auto}
-@media (max-width:920px){
-  .story .wrap{grid-template-columns:1fr;gap:0}
-  .story .pin{order:0;top:66px;height:auto;z-index:2;padding:10px 0 20px;background:linear-gradient(var(--bg) 85%,transparent)}
-  .story .lens{max-width:290px}
-  .story .steps{gap:50vh;padding:10vh 0 40vh}
+/*["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]이런 순간에: 스크롤에 따라 렌즈가 바뀝니다 */
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]story .wrap{display:grid;grid-template-columns:1fr 1fr;gap:64px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]story .steps{order:1;display:flex;flex-direction:column;gap:22vh;padding:16vh 0 30vh}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]story .step{opacity:.28;transition:opacity .5s,transform .5s;transform:translateX(-8px)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]story .step.on{opacity:1;transform:none}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]story .step .who{font-weight:700;font-size:14px;color:var(--lens);display:flex;align-items:center;gap:8px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]story .step .who i{font-style:normal;font-family:var(--mono);color:var(--ink3);font-weight:500}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]story .step h3{font-size:clamp(28px,3.2vw,40px);font-weight:800;letter-spacing:-.035em;line-height:1.22;margin:12px 0 14px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]story .step p{font-size:18px;color:var(--ink2)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]story .pin{order:2;position:sticky;top:calc(50vh - 220px);height:440px;display:grid;align-items:center}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]story .lens{max-width:520px;width:100%;margin-inline:auto}
+@["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]edia (max-width:920px){
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] .story .wrap{grid-template-columns:1fr;gap:0}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] .story .pin{order:0;top:66px;height:auto;z-index:2;padding:10px 0 20px;background:linear-gradient(var(--bg) 85%,transparent)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] .story .lens{max-width:290px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] .story .steps{gap:50vh;padding:10vh 0 40vh}
 }
 
-/* 대화방 */
-.rooms{background:linear-gradient(180deg,transparent,var(--bg2) 20%,var(--bg2) 80%,transparent)}
-.rooms .wrap{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
-.chat{position:relative;border:1px solid var(--line);border-radius:28px;background:var(--card);padding:22px;box-shadow:0 30px 90px -40px color-mix(in srgb,var(--lens) 40%,transparent)}
-.chat .tabs{display:flex;gap:8px;margin-bottom:18px;overflow:hidden}
-.chat .tabs span{padding:8px 14px;border-radius:99px;font-size:14px;font-weight:700;border:1px solid var(--line2);color:var(--ink2);white-space:nowrap;transition:all .35s}
-.chat .tabs span.on{background:var(--lens);color:#03130a;border-color:var(--lens)}
-.chat .msgs{display:flex;flex-direction:column;gap:10px;min-height:280px}
-.chat .m{max-width:84%;padding:11px 16px;border-radius:20px;font-size:15.5px;line-height:1.55;opacity:0;transform:translateY(10px) scale(.98);transition:all .45s cubic-bezier(.2,.8,.2,1)}
-.chat .m.show{opacity:1;transform:none}
-.chat .m.me{align-self:flex-end;background:var(--lens);color:#03130a;border-bottom-right-radius:6px}
-.chat .m.it{align-self:flex-start;background:var(--card2);border:1px solid var(--line2);border-bottom-left-radius:6px}
-.chat .m.sys{align-self:center;background:none;color:var(--ink3);font-size:13px;padding:2px}
-.feats{display:grid;gap:14px;margin-top:34px}
-.feat{display:flex;gap:16px;align-items:flex-start;padding:18px 20px;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--card) 60%,transparent);transition:border-color .3s,transform .3s}
-.feat:hover{border-color:var(--lensdim);transform:translateX(4px)}
-.feat b{display:block;font-size:17px}
-.feat span{color:var(--ink2);font-size:15.5px}
-.feat .ic{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--lens) 12%,transparent);color:var(--lens)}
-.feat .ic svg{width:22px;height:22px}
-@media (max-width:920px){.rooms .wrap{grid-template-columns:1fr}}
+/*["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]대화방 */
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]rooms{background:linear-gradient(180deg,transparent,var(--bg2) 20%,var(--bg2) 80%,transparent)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]rooms .wrap{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]chat{position:relative;border:1px solid var(--line);border-radius:28px;background:var(--card);padding:22px;box-shadow:0 30px 90px -40px color-mix(in srgb,var(--lens) 40%,transparent)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]chat .tabs{display:flex;gap:8px;margin-bottom:18px;overflow:hidden}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]chat .tabs span{padding:8px 14px;border-radius:99px;font-size:14px;font-weight:700;border:1px solid var(--line2);color:var(--ink2);white-space:nowrap;transition:all .35s}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]chat .tabs span.on{background:var(--lens);color:#03130a;border-color:var(--lens)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]chat .msgs{display:flex;flex-direction:column;gap:10px;min-height:280px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]chat .m{max-width:84%;padding:11px 16px;border-radius:20px;font-size:15.5px;line-height:1.55;opacity:0;transform:translateY(10px) scale(.98);transition:all .45s cubic-bezier(.2,.8,.2,1)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]chat .m.show{opacity:1;transform:none}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]chat .m.me{align-self:flex-end;background:var(--lens);color:#03130a;border-bottom-right-radius:6px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]chat .m.it{align-self:flex-start;background:var(--card2);border:1px solid var(--line2);border-bottom-left-radius:6px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]chat .m.sys{align-self:center;background:none;color:var(--ink3);font-size:13px;padding:2px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]feats{display:grid;gap:14px;margin-top:34px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]feat{display:flex;gap:16px;align-items:flex-start;padding:18px 20px;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--card) 60%,transparent);transition:border-color .3s,transform .3s}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]feat:hover{border-color:var(--lensdim);transform:translateX(4px)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]feat b{display:block;font-size:17px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]feat span{color:var(--ink2);font-size:15.5px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]feat .ic{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--lens) 12%,transparent);color:var(--lens)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]feat .ic svg{width:22px;height:22px}
+@["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]edia (max-width:920px){.rooms .wrap{grid-template-columns:1fr}}
 
-/* 모든 앱 */
-.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:30px;justify-content:center}
-.filters button{padding:10px 18px;border-radius:99px;border:1px solid var(--line2);font-weight:700;font-size:15px;color:var(--ink2);transition:all .25s}
-.filters button:hover{color:var(--ink);border-color:var(--lensdim)}
-.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.filters button em{font-style:normal;opacity:.55;margin-left:4px;font-weight:600}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
-.card{position:relative;text-align:left;border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:24px;overflow:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .3s,opacity .4s;isolation:isolate;min-height:200px;display:flex;flex-direction:column}
-.card::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(400px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--lens) 14%,transparent),transparent 45%);opacity:0;transition:opacity .3s}
-.card:hover{border-color:var(--lensdim);transform:translateY(-4px)}
-.card:hover::before{opacity:1}
-.card .g{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:20px;color:var(--lens);background:color-mix(in srgb,var(--lens) 10%,transparent);border:1px solid color-mix(in srgb,var(--lens) 25%,transparent);margin-bottom:18px;transition:transform .35s}
-.card:hover .g{transform:rotate(-8deg) scale(1.08)}
-.card h3{font-size:20px;font-weight:800;letter-spacing:-.025em;display:flex;align-items:center;gap:8px}
-.card h3 small{font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--warm);color:#2a1a00}
-.card p{color:var(--ink2);font-size:15.5px;margin-top:8px;flex:1}
-.card .more{margin-top:16px;font-size:14px;font-weight:700;color:var(--lens);display:flex;align-items:center;gap:6px}
-.card .more svg{width:16px;height:16px;transition:transform .25s}
-.card:hover .more svg{transform:translateX(4px)}
-.card.hide{display:none}
-.card.feature{grid-column:span 2;background:linear-gradient(140deg,var(--card2),var(--card) 60%)}
-@media (max-width:620px){.card.feature{grid-column:auto}}
+/*["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]모든 앱 */
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:30px;justify-content:center}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]filters button{padding:10px 18px;border-radius:99px;border:1px solid var(--line2);font-weight:700;font-size:15px;color:var(--ink2);transition:all .25s}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]filters button:hover{color:var(--ink);border-color:var(--lensdim)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]filters button em{font-style:normal;opacity:.55;margin-left:4px;font-weight:600}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]card{position:relative;text-align:left;border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:24px;overflow:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .3s,opacity .4s;isolation:isolate;min-height:200px;display:flex;flex-direction:column}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]card::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(400px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--lens) 14%,transparent),transparent 45%);opacity:0;transition:opacity .3s}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]card:hover{border-color:var(--lensdim);transform:translateY(-4px)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]card:hover::before{opacity:1}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]card .g{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:20px;color:var(--lens);background:color-mix(in srgb,var(--lens) 10%,transparent);border:1px solid color-mix(in srgb,var(--lens) 25%,transparent);margin-bottom:18px;transition:transform .35s}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]card:hover .g{transform:rotate(-8deg) scale(1.08)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]card h3{font-size:20px;font-weight:800;letter-spacing:-.025em;display:flex;align-items:center;gap:8px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]card h3 small{font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--warm);color:#2a1a00}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]card p{color:var(--ink2);font-size:15.5px;margin-top:8px;flex:1}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]card .more{margin-top:16px;font-size:14px;font-weight:700;color:var(--lens);display:flex;align-items:center;gap:6px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]card .more svg{width:16px;height:16px;transition:transform .25s}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]card:hover .more svg{transform:translateX(4px)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]card.hide{display:none}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]card.feature{grid-column:span 2;background:linear-gradient(140deg,var(--card2),var(--card) 60%)}
+@["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]edia (max-width:620px){.card.feature{grid-column:auto}}
 
-/* 앱 자세히 */
-dialog{border:0;padding:0;background:transparent;color:inherit;max-width:min(560px,calc(100vw - 32px));width:100%}
-dialog::backdrop{background:rgba(2,6,4,.72);backdrop-filter:blur(6px)}
-dialog[open] .sheet{animation:pop .4s cubic-bezier(.2,.8,.2,1)}
-@keyframes pop{from{opacity:0;transform:translateY(24px) scale(.97)}}
-.sheet{border:1px solid var(--line2);border-radius:28px;background:var(--card);padding:30px;position:relative}
-.sheet .x{position:absolute;top:16px;right:16px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink2);background:var(--card2)}
-.sheet .x:hover{color:var(--ink)}
-.sheet .g{width:60px;height:60px;border-radius:18px;display:grid;place-items:center;font-weight:800;font-size:26px;color:#03130a;background:var(--lens);margin-bottom:18px}
-.sheet h3{font-size:28px;font-weight:800;letter-spacing:-.03em}
-.sheet p{color:var(--ink2);margin-top:10px}
-.sheet .row{display:flex;gap:18px;align-items:center;margin-top:26px;flex-wrap:wrap}
-.sheet .qr{width:132px;height:132px;border-radius:14px;background:#fff;padding:8px;flex:none}
-.sheet .row div{flex:1;min-width:200px}
-.sheet .row small{display:block;color:var(--ink3);font-size:14px;margin-top:10px}
+/*["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]앱 자세히 */
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ialog{border:0;padding:0;background:transparent;color:inherit;max-width:min(560px,calc(100vw - 32px));width:100%}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ialog::backdrop{background:rgba(2,6,4,.72);backdrop-filter:blur(6px)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ialog[open] .sheet{animation:pop .4s cubic-bezier(.2,.8,.2,1)}
+@k["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]yframes pop{from{opacity:0;transform:translateY(24px) scale(.97)}}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]sheet{border:1px solid var(--line2);border-radius:28px;background:var(--card);padding:30px;position:relative}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]sheet .x{position:absolute;top:16px;right:16px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink2);background:var(--card2)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]sheet .x:hover{color:var(--ink)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]sheet .g{width:60px;height:60px;border-radius:18px;display:grid;place-items:center;font-weight:800;font-size:26px;color:#03130a;background:var(--lens);margin-bottom:18px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]sheet h3{font-size:28px;font-weight:800;letter-spacing:-.03em}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]sheet p{color:var(--ink2);margin-top:10px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]sheet .row{display:flex;gap:18px;align-items:center;margin-top:26px;flex-wrap:wrap}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]sheet .qr{width:132px;height:132px;border-radius:14px;background:#fff;padding:8px;flex:none}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]sheet .row div{flex:1;min-width:200px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]sheet .row small{display:block;color:var(--ink3);font-size:14px;margin-top:10px}
 
-/* 설치 */
-.how .list{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
-.how .list::before{content:"";position:absolute;top:34px;left:12%;right:12%;height:2px;background:var(--line2)}
-.how .list::after{content:"";position:absolute;top:34px;left:12%;height:2px;width:calc(76% * var(--p,0));background:linear-gradient(90deg,var(--lens),var(--sky));box-shadow:0 0 12px var(--lens);transition:width .2s}
-.how .s{position:relative;text-align:center;padding:0 10px}
-.how .s .n{width:68px;height:68px;margin:0 auto 22px;border-radius:50%;display:grid;place-items:center;font-size:24px;font-weight:800;background:var(--bg);border:2px solid var(--line2);transition:all .4s;position:relative;z-index:1}
-.how .s.on .n{border-color:var(--lens);color:var(--lens);box-shadow:0 0 0 8px color-mix(in srgb,var(--lens) 10%,transparent),0 0 30px color-mix(in srgb,var(--lens) 40%,transparent)}
-.how .s h3{font-size:22px;font-weight:800;letter-spacing:-.025em}
-.how .s p{color:var(--ink2);font-size:16px;margin-top:8px}
-@media (max-width:820px){.how .list{grid-template-columns:1fr;gap:40px}.how .list::before,.how .list::after{display:none}}
-.note{margin:56px auto 0;max-width:720px;text-align:center;font-size:15px;color:var(--ink3)}
-.note a{color:var(--lens);text-decoration:underline;text-underline-offset:4px}
+/*["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]설치 */
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]how .list{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]how .list::before{content:"";position:absolute;top:34px;left:12%;right:12%;height:2px;background:var(--line2)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]how .list::after{content:"";position:absolute;top:34px;left:12%;height:2px;width:calc(76% * var(--p,0));background:linear-gradient(90deg,var(--lens),var(--sky));box-shadow:0 0 12px var(--lens);transition:width .2s}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]how .s{position:relative;text-align:center;padding:0 10px}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]how .s .n{width:68px;height:68px;margin:0 auto 22px;border-radius:50%;display:grid;place-items:center;font-size:24px;font-weight:800;background:var(--bg);border:2px solid var(--line2);transition:all .4s;position:relative;z-index:1}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]how .s.on .n{border-color:var(--lens);color:var(--lens);box-shadow:0 0 0 8px color-mix(in srgb,var(--lens) 10%,transparent),0 0 30px color-mix(in srgb,var(--lens) 40%,transparent)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]how .s h3{font-size:22px;font-weight:800;letter-spacing:-.025em}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]how .s p{color:var(--ink2);font-size:16px;margin-top:8px}
+@["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]edia (max-width:820px){.how .list{grid-template-columns:1fr;gap:40px}.how .list::before,.how .list::after{display:none}}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]note{margin:56px auto 0;max-width:720px;text-align:center;font-size:15px;color:var(--ink3)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]note a{color:var(--lens);text-decoration:underline;text-underline-offset:4px}
 
-/* 자주 묻는 것 */
-.faq{max-width:820px;margin:0 auto}
-.q{border-bottom:1px solid var(--line)}
-.q button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:26px 4px;text-align:left;font-size:19px;font-weight:700;letter-spacing:-.02em}
-.q button i{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--line2);position:relative;transition:transform .35s,background .3s}
-.q button i::before,.q button i::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:2px;background:currentColor;transform:translate(-50%,-50%)}
-.q button i::after{transform:translate(-50%,-50%) rotate(90deg);transition:transform .35s}
-.q.open button i{transform:rotate(180deg);background:var(--lens);color:#03130a;border-color:var(--lens)}
-.q.open button i::after{transform:translate(-50%,-50%) rotate(0)}
-.q .a{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s cubic-bezier(.2,.8,.2,1)}
-.q.open .a{grid-template-rows:1fr}
-.q .a > div{overflow:hidden}
-.q .a p{padding:0 4px 26px;color:var(--ink2);font-size:16.5px}
+/*["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]자주 묻는 것 */
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]faq{max-width:820px;margin:0 auto}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]q{border-bottom:1px solid var(--line)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]q button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:26px 4px;text-align:left;font-size:19px;font-weight:700;letter-spacing:-.02em}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]q button i{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--line2);position:relative;transition:transform .35s,background .3s}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]q button i::before,.q button i::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:2px;background:currentColor;transform:translate(-50%,-50%)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]q button i::after{transform:translate(-50%,-50%) rotate(90deg);transition:transform .35s}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]q.open button i{transform:rotate(180deg);background:var(--lens);color:#03130a;border-color:var(--lens)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]q.open button i::after{transform:translate(-50%,-50%) rotate(0)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]q .a{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s cubic-bezier(.2,.8,.2,1)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]q.open .a{grid-template-rows:1fr}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]q .a > div{overflow:hidden}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]q .a p{padding:0 4px 26px;color:var(--ink2);font-size:16.5px}
 
-/* 마지막 */
-.end{text-align:center;padding:150px 0 120px;position:relative;overflow:hidden}
-.end .ring{position:absolute;left:50%;top:50%;width:900px;height:900px;transform:translate(-50%,-50%);border-radius:50%;border:1px solid var(--line);animation:spin 60s linear infinite}
-.end .ring::before{content:"";position:absolute;top:-5px;left:50%;width:10px;height:10px;border-radius:50%;background:var(--lens);box-shadow:0 0 20px var(--lens)}
-.end .ring.r2{width:620px;height:620px;animation-duration:40s;animation-direction:reverse}
-@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
-.end h2{font-size:clamp(38px,5.6vw,72px);font-weight:800;letter-spacing:-.045em;line-height:1.1;position:relative}
-.end p{color:var(--ink2);font-size:19px;margin:20px auto 38px;max-width:560px;position:relative}
-.end .btn{position:relative}
-footer{border-top:1px solid var(--line);padding:40px 0 60px;color:var(--ink3);font-size:14px}
-footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between;align-items:center}
-footer nav{display:flex;gap:20px;flex-wrap:wrap}
-footer a:hover{color:var(--ink)}
+/*["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]마지막 */
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]end{text-align:center;padding:150px 0 120px;position:relative;overflow:hidden}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]end .ring{position:absolute;left:50%;top:50%;width:900px;height:900px;transform:translate(-50%,-50%);border-radius:50%;border:1px solid var(--line);animation:spin 60s linear infinite}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]end .ring::before{content:"";position:absolute;top:-5px;left:50%;width:10px;height:10px;border-radius:50%;background:var(--lens);box-shadow:0 0 20px var(--lens)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]end .ring.r2{width:620px;height:620px;animation-duration:40s;animation-direction:reverse}
+@k["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]yframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]end h2{font-size:clamp(38px,5.6vw,72px);font-weight:800;letter-spacing:-.045em;line-height:1.1;position:relative}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]end p{color:var(--ink2);font-size:19px;margin:20px auto 38px;max-width:560px;position:relative}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]end .btn{position:relative}
+f["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]oter{border-top:1px solid var(--line);padding:40px 0 60px;color:var(--ink3);font-size:14px}
+f["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]oter .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+f["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]oter nav{display:flex;gap:20px;flex-wrap:wrap}
+f["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]oter a:hover{color:var(--ink)}
 
-@media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
-  .reveal{opacity:1;transform:none}
-  .marquee .row{animation:none}
+@["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]edia (prefers-reduced-motion:reduce){
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] .reveal{opacity:1;transform:none}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] .marquee .row{animation:none}
 }
-</style>
-</head>
-<body>
-<canvas id="stars" aria-hidden="true"></canvas>
-<div class="glow" id="glow" aria-hidden="true"></div>
+</sty["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]e>
+</h["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ad>
+<b["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]dy>
+<c["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]nvas id="stars" aria-hidden="true"></canvas>
+<["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]iv class="glow" id="glow" aria-hidden="true"></div>
 
-<header class="top" id="top">
-  <div class="wrap">
-    <a class="logo" href="#"><i aria-hidden="true"></i>Glim</a>
-    <nav aria-label="쪽 안내">
-      <a href="#story">이런 순간에</a>
-      <a href="#rooms">대화방</a>
-      <a href="#apps">앱 모두 보기</a>
-      <a href="#how">설치하기</a>
-      <a class="cta magnet" href="#apps">무료로 받기</a>
-    </nav>
-  </div>
-</header>
+<h["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ader class="top" id="top">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] <div class="wrap">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   <a class="logo" href="#"><i aria-hidden="true"></i>Glim</a>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   <nav aria-label="쪽 안내">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <a href="#story">이런 순간에</a>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <a href="#rooms">대화방</a>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <a href="#apps">앱 모두 보기</a>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <a href="#how">설치하기</a>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <a class="cta magnet" href="#apps">무료로 받기</a>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   </nav>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] </div>
+</h["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ader>
 
-<main>
-<section class="hero" aria-labelledby="hero-t">
-  <div class="wrap">
-    <div>
-      <span class="eyebrow"><i></i>로키드 글래스 2를 위한 앱 모음</span>
-      <h1 id="hero-t"><span class="line"><span>고개를 들면,</span></span><span class="line"><span class="grad">필요한 게 보입니다</span></span></h1>
-      <p class="lede">휴대폰을 꺼내지 않아도 되는 순간이 생깁니다. 열쇠 둔 곳을 기억해 두고, 포스터를 보면 일정을 잡고, 밤하늘엔 별자리를 그려 줍니다.</p>
-      <div class="acts">
-        <a class="btn main magnet" href="#apps">앱 둘러보기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-        <a class="btn ghost magnet" href="#story">어떻게 쓰나요?</a>
-      </div>
-      <div class="facts">
-        <div><b><span class="count" data-to="44">0</span>개</b><span>받을 수 있는 앱</span></div>
-        <div><b>무료</b><span>광고도 없어요</span></div>
-        <div><b>케이블 없이</b><span>휴대폰으로 설치</span></div>
-      </div>
-    </div>
-    <div class="stage">
-      <div class="lens" id="heroLens" role="img" aria-label="안경 렌즈에 보이는 화면 예시">
-        <div class="world" id="heroWorld"></div>
-        <div class="scan"></div>
-        <div class="hud">
-          <div class="h"><span id="hH">기억</span><span id="hT">오후 2:14</span></div>
-          <hr>
-          <div class="big" id="hBig"></div>
-          <div class="sub" id="hSub"></div>
-          <div class="f" id="hF"></div>
-        </div>
-        <div class="sheen"></div>
-        <div class="tag" id="heroDots" role="tablist" aria-label="예시 고르기"></div>
-      </div>
-      <p class="cap">실제 렌즈에서는 검은 곳이 투명하게, 초록 글자만 떠 보입니다</p>
-    </div>
-  </div>
-</section>
+<["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ain>
+<s["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ction class="hero" aria-labelledby="hero-t">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] <div class="wrap">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   <div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <span class="eyebrow"><i></i>로키드 글래스 2를 위한 앱 모음</span>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <h1 id="hero-t"><span class="line"><span>고개를 들면,</span></span><span class="line"><span class="grad">필요한 게 보입니다</span></span></h1>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <p class="lede">휴대폰을 꺼내지 않아도 되는 순간이 생깁니다. 열쇠 둔 곳을 기억해 두고, 포스터를 보면 일정을 잡고, 밤하늘엔 별자리를 그려 줍니다.</p>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <div class="acts">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]       <a class="btn main magnet" href="#apps">앱 둘러보기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]       <a class="btn ghost magnet" href="#story">어떻게 쓰나요?</a>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     </div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <div class="facts">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]       <div><b><span class="count" data-to="44">0</span>개</b><span>받을 수 있는 앱</span></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]       <div><b>무료</b><span>광고도 없어요</span></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]       <div><b>케이블 없이</b><span>휴대폰으로 설치</span></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     </div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   </div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   <div class="stage">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <div class="lens" id="heroLens" role="img" aria-label="안경 렌즈에 보이는 화면 예시">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]       <div class="world" id="heroWorld"></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]       <div class="scan"></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]       <div class="hud">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]         <div class="h"><span id="hH">기억</span><span id="hT">오후 2:14</span></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]         <hr>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]         <div class="big" id="hBig"></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]         <div class="sub" id="hSub"></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]         <div class="f" id="hF"></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]       </div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]       <div class="sheen"></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]       <div class="tag" id="heroDots" role="tablist" aria-label="예시 고르기"></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     </div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <p class="cap">실제 렌즈에서는 검은 곳이 투명하게, 초록 글자만 떠 보입니다</p>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   </div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] </div>
+</s["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ction>
 
-<div class="marquee" aria-hidden="true"><div class="row" id="marquee"></div></div>
+<["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]iv class="marquee" aria-hidden="true"><div class="row" id="marquee"></div></div>
 
-<section class="story" id="story" aria-labelledby="story-t">
-  <div class="wrap" style="display:block">
-    <div class="head center reveal">
-      <span class="eyebrow"><i></i>이런 순간에</span>
-      <h2 id="story-t">손은 그대로,<br>답은 눈앞에</h2>
-      <p>내려서 읽어 보세요. 오른쪽 렌즈가 함께 바뀝니다.</p>
-    </div>
-  </div>
-  <div class="wrap">
-    <div class="pin">
-      <div class="lens" id="storyLens" role="img" aria-label="장면에 맞춰 바뀌는 렌즈 화면">
-        <div class="world" id="storyWorld"></div>
-        <div class="scan"></div>
-        <div class="hud">
-          <div class="h"><span id="sH"></span><span id="sT"></span></div>
-          <hr>
-          <div class="big" id="sBig"></div>
-          <div class="sub" id="sSub"></div>
-          <div class="f" id="sF"></div>
-        </div>
-        <div class="sheen"></div>
-      </div>
-    </div>
-    <div class="steps" id="steps"></div>
-  </div>
-</section>
+<s["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ction class="story" id="story" aria-labelledby="story-t">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] <div class="wrap" style="display:block">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   <div class="head center reveal">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <span class="eyebrow"><i></i>이런 순간에</span>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <h2 id="story-t">손은 그대로,<br>답은 눈앞에</h2>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <p>내려서 읽어 보세요. 오른쪽 렌즈가 함께 바뀝니다.</p>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   </div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] </div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] <div class="wrap">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   <div class="pin">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <div class="lens" id="storyLens" role="img" aria-label="장면에 맞춰 바뀌는 렌즈 화면">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]       <div class="world" id="storyWorld"></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]       <div class="scan"></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]       <div class="hud">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]         <div class="h"><span id="sH"></span><span id="sT"></span></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]         <hr>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]         <div class="big" id="sBig"></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]         <div class="sub" id="sSub"></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]         <div class="f" id="sF"></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]       </div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]       <div class="sheen"></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     </div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   </div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   <div class="steps" id="steps"></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] </div>
+</s["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ction>
 
-<section class="rooms" id="rooms" aria-labelledby="rooms-t">
-  <div class="wrap">
-    <div class="reveal">
-      <span class="eyebrow"><i></i>대화방</span>
-      <div class="head" style="margin-bottom:0">
-        <h2 id="rooms-t">어제 하던 이야기,<br>오늘 그대로 이어서</h2>
-        <p>안경에 들어 있는 AI 비서는 매번 처음 만난 사람처럼 굽니다. 대화방은 주제마다 방을 따로 두고, 지난 이야기를 기억한 채로 답합니다.</p>
-      </div>
-      <div class="feats">
-        <div class="feat reveal d1"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h7"/></svg></div><div><b>주제마다 방이 따로</b><span>"여행 방으로", "새 방" 하고 말로 오갑니다. 오랜만에 말을 걸면 어느 방 이야기인지 알아서 찾아가요.</span></div></div>
-        <div class="feat reveal d2"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M10 17h4"/></svg></div><div><b>휴대폰에서 이어 쓰기</b><span>안경에서 하던 대화를 휴대폰으로 열어 길게 읽고, 타자로 이어 갑니다.</span></div></div>
-        <div class="feat reveal d2"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg></div><div><b>보고 묻기</b><span>궁금한 것을 바라보고 쓸어 넘기면 한 장 찍고 묻습니다. "이거 뭐야?", "영어로 읽어 줘"처럼요.</span></div></div>
-        <div class="feat reveal d3"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 16 0v5a3 3 0 0 1-3 3h-1"/><path d="M8 20H7a3 3 0 0 1-3-3v-5"/><path d="M9 13h.01M15 13h.01"/></svg></div><div><b>Claude 가 안경으로 봅니다</b><span>Claude·ChatGPT 에 연결해 두면 "보드 찍어 줘" 같은 부탁이 렌즈에 뜨고, 톡 한 번에 사진이 건너갑니다.</span></div></div>
-        <div class="feat reveal d3"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg></div><div><b>기록은 내 것, 날아가지 않게</b><span>대화는 내 계정에만 저장되고, 사본을 한 벌 더 둡니다. 실수로 지워도 30일 동안 되살릴 수 있어요.</span></div></div>
-      </div>
-    </div>
-    <div class="chat reveal d2" aria-label="대화방 예시">
-      <div class="tabs" id="chatTabs"><span class="on">제주 여행</span><span>이사 준비</span><span>코딩 공부</span></div>
-      <div class="msgs" id="chatMsgs"></div>
-    </div>
-  </div>
-</section>
+<s["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ction class="rooms" id="rooms" aria-labelledby="rooms-t">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] <div class="wrap">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   <div class="reveal">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <span class="eyebrow"><i></i>대화방</span>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <div class="head" style="margin-bottom:0">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]       <h2 id="rooms-t">어제 하던 이야기,<br>오늘 그대로 이어서</h2>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]       <p>안경에 들어 있는 AI 비서는 매번 처음 만난 사람처럼 굽니다. 대화방은 주제마다 방을 따로 두고, 지난 이야기를 기억한 채로 답합니다.</p>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     </div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <div class="feats">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]       <div class="feat reveal d1"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h7"/></svg></div><div><b>주제마다 방이 따로</b><span>"여행 방으로", "새 방" 하고 말로 오갑니다. 오랜만에 말을 걸면 어느 방 이야기인지 알아서 찾아가요.</span></div></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]       <div class="feat reveal d2"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M10 17h4"/></svg></div><div><b>휴대폰에서 이어 쓰기</b><span>안경에서 하던 대화를 휴대폰으로 열어 길게 읽고, 타자로 이어 갑니다.</span></div></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]       <div class="feat reveal d2"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg></div><div><b>보고 묻기</b><span>궁금한 것을 바라보고 쓸어 넘기면 한 장 찍고 묻습니다. "이거 뭐야?", "영어로 읽어 줘"처럼요.</span></div></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]       <div class="feat reveal d3"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 16 0v5a3 3 0 0 1-3 3h-1"/><path d="M8 20H7a3 3 0 0 1-3-3v-5"/><path d="M9 13h.01M15 13h.01"/></svg></div><div><b>Claude 가 안경으로 봅니다</b><span>Claude·ChatGPT 에 연결해 두면 "보드 찍어 줘", "움직이는 걸 영상으로 보여 줘" 같은 부탁이 렌즈에 뜨고, 톡 한 번에 건너갑니다.</span></div></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]       <div class="feat reveal d3"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg></div><div><b>기록은 내 것, 날아가지 않게</b><span>대화는 내 계정에만 저장되고, 사본을 한 벌 더 둡니다. 실수로 지워도 30일 동안 되살릴 수 있어요.</span></div></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     </div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   </div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   <div class="chat reveal d2" aria-label="대화방 예시">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <div class="tabs" id="chatTabs"><span class="on">제주 여행</span><span>이사 준비</span><span>코딩 공부</span></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <div class="msgs" id="chatMsgs"></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   </div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] </div>
+</s["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ction>
 
-<section id="apps" aria-labelledby="apps-t">
-  <div class="wrap">
-    <div class="head center reveal">
-      <span class="eyebrow"><i></i>앱 모두 보기</span>
-      <h2 id="apps-t">하나씩 골라 받으세요</h2>
-      <p>모두 무료입니다. 눌러 보면 휴대폰으로 받을 수 있는 QR이 나와요.</p>
-    </div>
-    <div class="filters reveal" id="filters" role="group" aria-label="종류 고르기"></div>
-    <div class="grid" id="grid"></div>
-  </div>
-</section>
+<s["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ction id="apps" aria-labelledby="apps-t">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] <div class="wrap">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   <div class="head center reveal">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <span class="eyebrow"><i></i>앱 모두 보기</span>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <h2 id="apps-t">하나씩 골라 받으세요</h2>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <p>모두 무료입니다. 눌러 보면 휴대폰으로 받을 수 있는 QR이 나와요.</p>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   </div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   <div class="filters reveal" id="filters" role="group" aria-label="종류 고르기"></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   <div class="grid" id="grid"></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] </div>
+</s["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ction>
 
-<section class="how" id="how" aria-labelledby="how-t">
-  <div class="wrap">
-    <div class="head center reveal">
-      <span class="eyebrow"><i></i>설치하기</span>
-      <h2 id="how-t">세 단계면 끝나요</h2>
-      <p>케이블도 컴퓨터도 필요 없습니다.</p>
-    </div>
-    <div class="list" id="howList">
-      <div class="s reveal"><div class="n">1</div><h3>휴대폰으로 받기</h3><p>위에서 마음에 드는 앱을 눌러 QR을 찍거나 받기를 누르세요.</p></div>
-      <div class="s reveal d1"><div class="n">2</div><h3>Hi Rokid 앱에서 넣기</h3><p>Hi Rokid 앱의 도구상자 › 안경 앱 관리에서 받은 파일을 고르면 안경으로 옮겨집니다.</p></div>
-      <div class="s reveal d2"><div class="n">3</div><h3>안경에서 열기</h3><p>안경의 앱 목록에서 열고, 관자놀이를 톡 두드려 시작합니다.</p></div>
-    </div>
-    <p class="note reveal">AI가 답하는 앱(보고 묻기, 기억, 요리 같은)은 처음 한 번 OpenAI나 Anthropic 같은 곳의 API 키를 넣어야 합니다. 요금은 그곳에 직접 냅니다. 넣는 법은 <a href="details.html#get">자세히 보기</a>에 있어요.</p>
-  </div>
-</section>
+<s["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ction class="how" id="how" aria-labelledby="how-t">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] <div class="wrap">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   <div class="head center reveal">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <span class="eyebrow"><i></i>설치하기</span>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <h2 id="how-t">세 단계면 끝나요</h2>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <p>케이블도 컴퓨터도 필요 없습니다.</p>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   </div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   <div class="list" id="howList">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <div class="s reveal"><div class="n">1</div><h3>휴대폰으로 받기</h3><p>위에서 마음에 드는 앱을 눌러 QR을 찍거나 받기를 누르세요.</p></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <div class="s reveal d1"><div class="n">2</div><h3>Hi Rokid 앱에서 넣기</h3><p>Hi Rokid 앱의 도구상자 › 안경 앱 관리에서 받은 파일을 고르면 안경으로 옮겨집니다.</p></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <div class="s reveal d2"><div class="n">3</div><h3>안경에서 열기</h3><p>안경의 앱 목록에서 열고, 관자놀이를 톡 두드려 시작합니다.</p></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   </div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   <p class="note reveal">AI가 답하는 앱(보고 묻기, 기억, 요리 같은)은 처음 한 번 OpenAI나 Anthropic 같은 곳의 API 키를 넣어야 합니다. 요금은 그곳에 직접 냅니다. 넣는 법은 <a href="details.html#get">자세히 보기</a>에 있어요.</p>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] </div>
+</s["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ction>
 
-<section id="faq" aria-labelledby="faq-t" style="padding-top:40px">
-  <div class="wrap">
-    <div class="head center reveal"><h2 id="faq-t">자주 묻는 것</h2></div>
-    <div class="faq" id="faqList">
-      <div class="q reveal"><button type="button" aria-expanded="false">정말 무료인가요?<i aria-hidden="true"></i></button><div class="a"><div><p>네, 앱은 모두 무료이고 광고도 없습니다. 다만 AI가 답하는 기능은 쓰는 분의 API 키로 돌아가서, 쓴 만큼 그 회사에 요금이 나갑니다. AI를 쓰지 않는 앱(수평, 높이 재기, 버스, 타이머 같은)은 아무 비용이 없어요.</p></div></div></div>
-      <div class="q reveal"><button type="button" aria-expanded="false">찍은 사진이나 대화는 어디로 가나요?<i aria-hidden="true"></i></button><div class="a"><div><p>사진은 질문할 때 내가 고른 AI에만 잠깐 보내지고 저장하지 않습니다. 기억 앱의 기록은 안경 안에만 남고, 며칠 뒤 스스로 지워집니다. 대화방은 내 Cloudflare 계정에만 저장됩니다. 저희 서버는 따로 없어요.</p></div></div></div>
-      <div class="q reveal"><button type="button" aria-expanded="false">실제 안경에서 다 잘 되나요?<i aria-hidden="true"></i></button><div class="a"><div><p>솔직히 말씀드리면 아직 하나씩 실제 안경으로 확인하는 중입니다. 시험판이라 생각해 주시고, 이상한 점은 알려 주시면 바로 고칩니다. 확인이 끝난 앱은 자세히 보기 쪽에 따로 표시해 둡니다.</p></div></div></div>
-      <div class="q reveal"><button type="button" aria-expanded="false">다른 스마트 안경에서도 되나요?<i aria-hidden="true"></i></button><div class="a"><div><p>지금은 로키드 글래스 2에 맞춰 만들었습니다. 화면 크기와 터치패드가 다른 안경에서는 제대로 보이지 않을 수 있어요.</p></div></div></div>
-      <div class="q reveal"><button type="button" aria-expanded="false">안경 기본 AI 비서와 뭐가 다른가요?<i aria-hidden="true"></i></button><div class="a"><div><p>기본 비서는 대화를 이어 기억하지 못하고, 주제별로 나눌 수도 없습니다. 대화방을 쓰면 주제마다 방이 생기고, 내가 고른 AI(ChatGPT나 Claude 같은)로 이전 이야기를 이어서 답합니다.</p></div></div></div>
-    </div>
-  </div>
-</section>
+<s["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ction id="faq" aria-labelledby="faq-t" style="padding-top:40px">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] <div class="wrap">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   <div class="head center reveal"><h2 id="faq-t">자주 묻는 것</h2></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   <div class="faq" id="faqList">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <div class="q reveal"><button type="button" aria-expanded="false">정말 무료인가요?<i aria-hidden="true"></i></button><div class="a"><div><p>네, 앱은 모두 무료이고 광고도 없습니다. 다만 AI가 답하는 기능은 쓰는 분의 API 키로 돌아가서, 쓴 만큼 그 회사에 요금이 나갑니다. AI를 쓰지 않는 앱(수평, 높이 재기, 버스, 타이머 같은)은 아무 비용이 없어요.</p></div></div></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <div class="q reveal"><button type="button" aria-expanded="false">찍은 사진이나 대화는 어디로 가나요?<i aria-hidden="true"></i></button><div class="a"><div><p>사진은 질문할 때 내가 고른 AI에만 잠깐 보내지고 저장하지 않습니다. 기억 앱의 기록은 안경 안에만 남고, 며칠 뒤 스스로 지워집니다. 대화방은 내 Cloudflare 계정에만 저장됩니다. 저희 서버는 따로 없어요.</p></div></div></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <div class="q reveal"><button type="button" aria-expanded="false">실제 안경에서 다 잘 되나요?<i aria-hidden="true"></i></button><div class="a"><div><p>솔직히 말씀드리면 아직 하나씩 실제 안경으로 확인하는 중입니다. 시험판이라 생각해 주시고, 이상한 점은 알려 주시면 바로 고칩니다. 확인이 끝난 앱은 자세히 보기 쪽에 따로 표시해 둡니다.</p></div></div></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <div class="q reveal"><button type="button" aria-expanded="false">다른 스마트 안경에서도 되나요?<i aria-hidden="true"></i></button><div class="a"><div><p>지금은 로키드 글래스 2에 맞춰 만들었습니다. 화면 크기와 터치패드가 다른 안경에서는 제대로 보이지 않을 수 있어요.</p></div></div></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <div class="q reveal"><button type="button" aria-expanded="false">안경 기본 AI 비서와 뭐가 다른가요?<i aria-hidden="true"></i></button><div class="a"><div><p>기본 비서는 대화를 이어 기억하지 못하고, 주제별로 나눌 수도 없습니다. 대화방을 쓰면 주제마다 방이 생기고, 내가 고른 AI(ChatGPT나 Claude 같은)로 이전 이야기를 이어서 답합니다.</p></div></div></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   </div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] </div>
+</s["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ction>
 
-<section class="end">
-  <div class="ring" aria-hidden="true"></div><div class="ring r2" aria-hidden="true"></div>
-  <div class="wrap">
-    <h2 class="reveal">오늘, 한 번<br><span class="grad">고개를 들어 보세요</span></h2>
-    <p class="reveal d1">앱 하나만 받아도 안경이 달라집니다. 처음이라면 기억이나 하늘부터 추천해요.</p>
-    <a class="btn main magnet reveal d2" href="#apps">앱 받으러 가기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-  </div>
-</section>
-</main>
+<s["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ction class="end">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] <div class="ring" aria-hidden="true"></div><div class="ring r2" aria-hidden="true"></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] <div class="wrap">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   <h2 class="reveal">오늘, 한 번<br><span class="grad">고개를 들어 보세요</span></h2>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   <p class="reveal d1">앱 하나만 받아도 안경이 달라집니다. 처음이라면 기억이나 하늘부터 추천해요.</p>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   <a class="btn main magnet reveal d2" href="#apps">앱 받으러 가기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] </div>
+</s["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ction>
+</["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ain>
 
-<footer>
-  <div class="wrap">
-    <span>Glim · 오드유닛</span>
-    <nav aria-label="바닥 안내">
-      <a href="details.html">자세히 보기 (만드는 사람용)</a>
-      <a href="https://github.com/pengveloper/glim">GitHub</a>
-      <a href="https://oddunit.co.kr">오드유닛</a>
-    </nav>
-  </div>
-</footer>
+<f["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]oter>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] <div class="wrap">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   <span>Glim · 오드유닛</span>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   <nav aria-label="바닥 안내">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <a href="details.html">자세히 보기 (만드는 사람용)</a>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <a href="https://github.com/pengveloper/glim">GitHub</a>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <a href="https://oddunit.co.kr">오드유닛</a>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   </nav>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] </div>
+</f["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]oter>
 
-<dialog id="sheet" aria-labelledby="sheetT">
-  <div class="sheet">
-    <button type="button" class="x" id="sheetX" aria-label="닫기">✕</button>
-    <div class="g" id="sheetG"></div>
-    <h3 id="sheetT"></h3>
-    <p id="sheetP"></p>
-    <div class="row">
-      <svg class="qr" id="sheetQR" role="img" aria-label="휴대폰으로 받는 QR"></svg>
-      <div>
-        <a class="btn main" id="sheetGet" href="#">휴대폰으로 받기</a>
-        <small id="sheetS">휴대폰 카메라로 QR을 찍어도 됩니다.</small>
-      </div>
-    </div>
-  </div>
-</dialog>
+<["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ialog id="sheet" aria-labelledby="sheetT">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] <div class="sheet">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   <button type="button" class="x" id="sheetX" aria-label="닫기">✕</button>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   <div class="g" id="sheetG"></div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   <h3 id="sheetT"></h3>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   <p id="sheetP"></p>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   <div class="row">
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <svg class="qr" id="sheetQR" role="img" aria-label="휴대폰으로 받는 QR"></svg>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     <div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]       <a class="btn main" id="sheetGet" href="#">휴대폰으로 받기</a>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]       <small id="sheetS">휴대폰 카메라로 QR을 찍어도 됩니다.</small>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     </div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   </div>
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] </div>
+</["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ialog>
 
-<script src="qr.js"></script>
-<script>
-(function(){
-"use strict";
-var REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
-var BASE = "https://github.com/pengveloper/glim/releases/download/ask-latest/glim-";
-function $(id){return document.getElementById(id)}
-function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+<sc["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ipt src="qr.js"></script>
+<sc["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ipt>
+(f["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]nction(){
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]use strict";
+v["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]r REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
+v["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]r BASE = "https://github.com/pengveloper/glim/releases/download/ask-latest/glim-";
+f["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]nction $(id){return document.getElementById(id)}
+f["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]nction esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 
-// ── 앱 목록 (쉬운 말로)
-var CATS = ["추천","새로 나옴","생활","몸·건강","공부·일","기본"];
-var APPS = [
-  ["recall","기억","추천","열쇠를 어디 뒀는지 물어보세요. 안경이 본 것을 기억해 뒀다가 알려 줍니다."],
-  ["act","보고 시키기","추천","포스터를 보며 \"일정에 넣어 줘\" 하고 끄덕이면, 휴대폰이 알아서 등록합니다."],
-  ["sky","하늘","추천","밤하늘을 올려다보면 별자리 선과 행성 이름이 그 자리에 떠오릅니다."],
-  ["ask","보고 묻기","추천","눈앞에 보이는 걸 그대로 물어보세요. 사진을 보고 AI가 답합니다."],
-  ["talk","라이브 통역","추천","외국인과 마주 보고 대화하세요. 상대 말은 자막으로, 내 말은 스피커로."],
-  ["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 바라보고 쓸어 넘기면 찍고 묻기, Claude 의 사진 부탁도 받아요."],
-  ["plan","평면도","새로 나옴","방 모서리를 한 번씩 바라보면 평면도와 넓이가 나옵니다. 줄자 없이."],
-  ["flip","눈짓 스위치","새로 나옴","스탠드를 바라보고 고개를 끄덕이면 불이 켜집니다. 쓰던 스마트 플러그 그대로."],
-  ["stick","붙임쪽지","새로 나옴","현관에 \"우산 챙기기\"를 붙여 두세요. 다음에 그쪽을 보면 쪽지가 보입니다."],
-  ["cook","요리","새로 나옴","냉장고 재료를 보여 주면 메뉴를 골라 주고, 순서를 한 줄씩. 손이 젖어도 끄덕이면 다음."],
-  ["whisper","귓속말","새로 나옴","회의 중에 질문이 나오면 답할 거리를 렌즈에 살짝 띄워 줍니다."],
-  ["bus","버스","생활","근처 정류장의 버스 도착 시간을 바로 봅니다."],
-  ["route","길 안내","생활","고개를 돌리면 화살표도 따라 돕니다. 걸으면서 길 찾기."],
-  ["timer","말로 타이머","생활","\"라면 3분\" 하고 말하면 끝. 여러 개도 한 번에 돌립니다."],
-  ["memo","말로 메모","생활","톡 두드리고 말하면 메모가 됩니다. 나중에 휴대폰으로 꺼내 보세요."],
-  ["pin","못","생활","그 자리에 메모를 꽂아 두면, 다시 가까이 갔을 때 나타납니다."],
-  ["price","값 바꾸기","생활","해외 가격표는 원화로, 마일과 화씨는 익숙한 단위로 바꿔 보여 줍니다."],
-  ["read","확대·읽기","생활","작은 글씨를 찍으면 크게 보여 주고, 소리 내어 읽어 줍니다."],
-  ["hue","색 이름","생활","보고 있는 곳의 색 이름을 알려 줍니다. 헷갈리기 쉬운 색도요."],
-  ["sun","해 길","생활","창밖을 보면 오늘, 한겨울, 한여름에 볕이 드는 시간을 알려 줍니다."],
-  ["sound","소리 알림","생활","사이렌이나 경보음이 울리면 눈으로 알려 줍니다."],
-  ["glance","곁눈","생활","걷는 동안 새로 눈에 띄는 것만 한 줄로 알려 줍니다."],
-  ["steps","단계 안내","생활","할 일을 말하면 한 단계씩 안내합니다. 끄덕이면 다음으로."],
-  ["neck","거북목","몸·건강","고개를 너무 오래 숙이고 있으면 살짝 알려 줍니다."],
-  ["stretch","목 풀기","몸·건강","제대로 돌려야 시간이 가는 목 스트레칭 여섯 가지."],
-  ["doze","꾸벅","몸·건강","졸다가 고개가 툭 떨어지면 깨워 줍니다."],
-  ["count","횟수","몸·건강","스쿼트, 팔굽혀펴기 횟수를 대신 세어 줍니다."],
-  ["stride","달리기 폼","몸·건강","달릴 때 발걸음 박자와 자세를 봐 줍니다."],
-  ["level","수평","몸·건강","액자를 걸 때 렌즈에 수평선을 띄워 줍니다."],
-  ["height","높이 재기","몸·건강","나무나 건물 높이를, 아래와 꼭대기를 한 번씩 보는 것만으로 잽니다."],
-  ["tilt","고개 2048","몸·건강","고개를 까딱여서 하는 2048 게임. 목 운동은 덤."],
-  ["caption","실시간 자막","공부·일","시끄러운 곳에서도 들리는 말을 자막으로 보여 줍니다."],
-  ["cue","프롬프터","공부·일","말하는 속도에 맞춰 대본이 따라 올라갑니다."],
-  ["filler","말버릇","공부·일","발표 연습 때 \"약간\", \"뭔가\"를 몇 번 했는지 세어 줍니다."],
-  ["label","이름표","공부·일","물건을 보고 톡 두드리면 외국어 이름을 알려 주고 단어장에 모읍니다."],
-  ["vocab","단어장","공부·일","알면 끄덕, 모르면 도리도리. 잊을 즈음 다시 물어봅니다."],
-  ["quote","밑줄","공부·일","책 속 좋은 문장을 보고 톡 두드리면 옮겨 적어 둡니다."],
-  ["rsvp","빠르게 읽기","공부·일","글을 한 자리에서 한 덩어리씩 보여 줘 빠르게 읽습니다."],
-  ["tune","조율","공부·일","기타 줄을 감으면서 눈앞의 바늘로 조율합니다."],
-  ["nodok","끄덕 승인","공부·일","컴퓨터의 \"계속할까요?\"에 고개만 끄덕여 답합니다."],
-  ["pad","안경 조작","기본","휴대폰을 안경의 리모컨과 키보드로 씁니다."],
-  ["web","브라우저","기본","웹페이지와 PDF를 안경 화면에 맞게 다시 정리해 보여 줍니다."],
-  ["hud","알림 연결","기본","휴대폰 알림 중 필요한 것만 골라 안경에 띄웁니다."],
-  ["relay","알림 연결 (휴대폰용)","기본","휴대폰에 설치하는 짝꿍 앱. 알림과 위치를 안경으로 보냅니다."]
+//["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]── 앱 목록 (쉬운 말로)
+v["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]r CATS = ["추천","새로 나옴","생활","몸·건강","공부·일","기본"];
+v["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]r APPS = [
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["recall","기억","추천","열쇠를 어디 뒀는지 물어보세요. 안경이 본 것을 기억해 뒀다가 알려 줍니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["act","보고 시키기","추천","포스터를 보며 \"일정에 넣어 줘\" 하고 끄덕이면, 휴대폰이 알아서 등록합니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["sky","하늘","추천","밤하늘을 올려다보면 별자리 선과 행성 이름이 그 자리에 떠오릅니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["ask","보고 묻기","추천","눈앞에 보이는 걸 그대로 물어보세요. 사진을 보고 AI가 답합니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["talk","라이브 통역","추천","외국인과 마주 보고 대화하세요. 상대 말은 자막으로, 내 말은 스피커로."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 바라보고 쓸어 넘기면 찍고 묻기, Claude 의 사진 부탁도 받아요."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["plan","평면도","새로 나옴","방 모서리를 한 번씩 바라보면 평면도와 넓이가 나옵니다. 줄자 없이."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["flip","눈짓 스위치","새로 나옴","스탠드를 바라보고 고개를 끄덕이면 불이 켜집니다. 쓰던 스마트 플러그 그대로."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["stick","붙임쪽지","새로 나옴","현관에 \"우산 챙기기\"를 붙여 두세요. 다음에 그쪽을 보면 쪽지가 보입니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["cook","요리","새로 나옴","냉장고 재료를 보여 주면 메뉴를 골라 주고, 순서를 한 줄씩. 손이 젖어도 끄덕이면 다음."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["whisper","귓속말","새로 나옴","회의 중에 질문이 나오면 답할 거리를 렌즈에 살짝 띄워 줍니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["bus","버스","생활","근처 정류장의 버스 도착 시간을 바로 봅니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["route","길 안내","생활","고개를 돌리면 화살표도 따라 돕니다. 걸으면서 길 찾기."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["timer","말로 타이머","생활","\"라면 3분\" 하고 말하면 끝. 여러 개도 한 번에 돌립니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["memo","말로 메모","생활","톡 두드리고 말하면 메모가 됩니다. 나중에 휴대폰으로 꺼내 보세요."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["pin","못","생활","그 자리에 메모를 꽂아 두면, 다시 가까이 갔을 때 나타납니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["price","값 바꾸기","생활","해외 가격표는 원화로, 마일과 화씨는 익숙한 단위로 바꿔 보여 줍니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["read","확대·읽기","생활","작은 글씨를 찍으면 크게 보여 주고, 소리 내어 읽어 줍니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["hue","색 이름","생활","보고 있는 곳의 색 이름을 알려 줍니다. 헷갈리기 쉬운 색도요."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["sun","해 길","생활","창밖을 보면 오늘, 한겨울, 한여름에 볕이 드는 시간을 알려 줍니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["sound","소리 알림","생활","사이렌이나 경보음이 울리면 눈으로 알려 줍니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["glance","곁눈","생활","걷는 동안 새로 눈에 띄는 것만 한 줄로 알려 줍니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["steps","단계 안내","생활","할 일을 말하면 한 단계씩 안내합니다. 끄덕이면 다음으로."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["neck","거북목","몸·건강","고개를 너무 오래 숙이고 있으면 살짝 알려 줍니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["stretch","목 풀기","몸·건강","제대로 돌려야 시간이 가는 목 스트레칭 여섯 가지."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["doze","꾸벅","몸·건강","졸다가 고개가 툭 떨어지면 깨워 줍니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["count","횟수","몸·건강","스쿼트, 팔굽혀펴기 횟수를 대신 세어 줍니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["stride","달리기 폼","몸·건강","달릴 때 발걸음 박자와 자세를 봐 줍니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["level","수평","몸·건강","액자를 걸 때 렌즈에 수평선을 띄워 줍니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["height","높이 재기","몸·건강","나무나 건물 높이를, 아래와 꼭대기를 한 번씩 보는 것만으로 잽니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["tilt","고개 2048","몸·건강","고개를 까딱여서 하는 2048 게임. 목 운동은 덤."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["caption","실시간 자막","공부·일","시끄러운 곳에서도 들리는 말을 자막으로 보여 줍니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["cue","프롬프터","공부·일","말하는 속도에 맞춰 대본이 따라 올라갑니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["filler","말버릇","공부·일","발표 연습 때 \"약간\", \"뭔가\"를 몇 번 했는지 세어 줍니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["label","이름표","공부·일","물건을 보고 톡 두드리면 외국어 이름을 알려 주고 단어장에 모읍니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["vocab","단어장","공부·일","알면 끄덕, 모르면 도리도리. 잊을 즈음 다시 물어봅니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["quote","밑줄","공부·일","책 속 좋은 문장을 보고 톡 두드리면 옮겨 적어 둡니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["rsvp","빠르게 읽기","공부·일","글을 한 자리에서 한 덩어리씩 보여 줘 빠르게 읽습니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["tune","조율","공부·일","기타 줄을 감으면서 눈앞의 바늘로 조율합니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["nodok","끄덕 승인","공부·일","컴퓨터의 \"계속할까요?\"에 고개만 끄덕여 답합니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["pad","안경 조작","기본","휴대폰을 안경의 리모컨과 키보드로 씁니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["web","브라우저","기본","웹페이지와 PDF를 안경 화면에 맞게 다시 정리해 보여 줍니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["hud","알림 연결","기본","휴대폰 알림 중 필요한 것만 골라 안경에 띄웁니다."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["relay","알림 연결 (휴대폰용)","기본","휴대폰에 설치하는 짝꿍 앱. 알림과 위치를 안경으로 보냅니다."]
 ];
 
-// ── 렌즈 장면
-var SCENES = [
-  {app:"기억", w:"w-home", t:"오후 2:14", big:"열쇠는 현관 신발장 위에", sub:"23분 전, 우산 옆에 두셨어요.\n그 뒤로는 본 적이 없습니다.", f:"\"열쇠 어디 뒀지?\"",
-   q:"\"열쇠 어디 뒀지?\"", h:"물건 둔 곳이 생각 안 날 때", p:"안경이 그동안 본 것을 짧은 글로 적어 둡니다. 물어보면 언제, 어디서 봤는지 알려 주고, 기록에 없으면 둘러보는 동안 대신 찾아 줘요."},
-  {app:"보고 시키기", w:"w-street", t:"토 11:02", big:"벚꽃 축제 · 4월 5일(토) 오후 2시", sub:"일정에 넣을까요?\n장소: 여의도 한강공원", f:"끄덕: 넣기 · 도리도리: 그만",
-   q:"\"이거 일정에 넣어 줘\"", h:"포스터를 보고 바로 일정에", p:"보이는 걸 보면서 말하고, 고개를 끄덕이면 휴대폰이 알아서 등록합니다. 명함은 연락처로, 와이파이 안내문은 바로 연결로."},
-  {app:"하늘", w:"w-night", t:"21:40 · 남동쪽", big:"오리온자리", sub:"왼쪽 위 붉은 별이 베텔게우스\n그 아래 세 별이 오리온의 허리띠", f:"밀어서 시간 바꾸기",
-   q:"고개를 들기만 하면", h:"밤하늘이 별자리 지도로", p:"올려다보는 쪽의 별자리 선과 이름이 그 자리에 겹쳐 보입니다. 달과 행성, 해가 지나갈 길까지."},
-  {app:"대화방 · 제주 여행", w:"w-street", t:"오전 9:12", big:"렌터카는 완전 자차로 하세요", sub:"제주 여행 방에서 이어 갑니다.\n지난번 고른 업체는 하루 만 원쯤 더예요.", f:"\"여행 방으로\" · \"새 방\"",
-   q:"\"그래서 보험은?\"", h:"AI와의 대화가 이어집니다", p:"어제 렌터카 얘기를 했다면 오늘 \"보험은?\"만 물어도 알아듣습니다. 주제마다 방이 따로 있어서 이야기가 섞이지 않아요."},
-  {app:"눈짓 스위치", w:"w-home", t:"오후 11:30", big:"스탠드 · 끄덕이면 켜기", sub:"\n", f:"도리도리: 그만",
-   q:"바라보고, 끄덕", h:"손도 말도 없이 불을 켜요", p:"스탠드를 바라보면 이름이 뜨고, 끄덕이면 켜집니다. 쓰고 있던 스마트 플러그나 홈 어시스턴트를 그대로 씁니다."},
-  {app:"요리 · 3/6", w:"w-kitchen", t:"02:47 남음", big:"달걀 두 개를 넣고 3분 익혀요", sub:"다음: 대파를 넣고 섞기", f:"끄덕: 다음 · 도리도리: 앞으로",
-   q:"\"이걸로 뭐 해 먹지?\"", h:"냉장고 재료로 오늘 메뉴", p:"재료를 보여 주면 만들 수 있는 요리를 고르고, 순서를 한 줄씩 띄웁니다. 기다리는 단계에선 시간도 재 줘요."},
-  {app:"귓속말", w:"w-office", t:"● 듣는 중", big:"2027년 3월 31일까지", sub:"들린 말: \"그 계약 언제 끝나죠?\"", f:"미리 적어 둔 메모에서 찾았어요",
-   q:"\"그 계약 언제 끝나죠?\"", h:"회의 중에 답이 막힐 때", p:"질문이 들리면 답할 거리를 렌즈에 한 줄 띄워 줍니다. 회의 전에 메모를 적어 두면 거기서 먼저 찾아요."},
-  {app:"평면도", w:"w-room", t:"점 4개", big:"12.4㎡ · 3.8평", sub:"벽 4.02m · 3.08m · 4.00m · 3.11m", f:"줄자 없이, 바라보기만",
-   q:"모서리를 하나씩 바라보면", h:"방 넓이가 궁금할 때", p:"방 가운데 서서 바닥 모서리를 차례로 바라보고 톡 두드리면 평면도와 넓이가 나옵니다."}
+//["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]── 렌즈 장면
+v["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]r SCENES = [
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] {app:"기억", w:"w-home", t:"오후 2:14", big:"열쇠는 현관 신발장 위에", sub:"23분 전, 우산 옆에 두셨어요.\n그 뒤로는 본 적이 없습니다.", f:"\"열쇠 어디 뒀지?\"",
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]  q:"\"열쇠 어디 뒀지?\"", h:"물건 둔 곳이 생각 안 날 때", p:"안경이 그동안 본 것을 짧은 글로 적어 둡니다. 물어보면 언제, 어디서 봤는지 알려 주고, 기록에 없으면 둘러보는 동안 대신 찾아 줘요."},
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] {app:"보고 시키기", w:"w-street", t:"토 11:02", big:"벚꽃 축제 · 4월 5일(토) 오후 2시", sub:"일정에 넣을까요?\n장소: 여의도 한강공원", f:"끄덕: 넣기 · 도리도리: 그만",
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]  q:"\"이거 일정에 넣어 줘\"", h:"포스터를 보고 바로 일정에", p:"보이는 걸 보면서 말하고, 고개를 끄덕이면 휴대폰이 알아서 등록합니다. 명함은 연락처로, 와이파이 안내문은 바로 연결로."},
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] {app:"하늘", w:"w-night", t:"21:40 · 남동쪽", big:"오리온자리", sub:"왼쪽 위 붉은 별이 베텔게우스\n그 아래 세 별이 오리온의 허리띠", f:"밀어서 시간 바꾸기",
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]  q:"고개를 들기만 하면", h:"밤하늘이 별자리 지도로", p:"올려다보는 쪽의 별자리 선과 이름이 그 자리에 겹쳐 보입니다. 달과 행성, 해가 지나갈 길까지."},
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] {app:"대화방 · 제주 여행", w:"w-street", t:"오전 9:12", big:"렌터카는 완전 자차로 하세요", sub:"제주 여행 방에서 이어 갑니다.\n지난번 고른 업체는 하루 만 원쯤 더예요.", f:"\"여행 방으로\" · \"새 방\"",
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]  q:"\"그래서 보험은?\"", h:"AI와의 대화가 이어집니다", p:"어제 렌터카 얘기를 했다면 오늘 \"보험은?\"만 물어도 알아듣습니다. 주제마다 방이 따로 있어서 이야기가 섞이지 않아요."},
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] {app:"눈짓 스위치", w:"w-home", t:"오후 11:30", big:"스탠드 · 끄덕이면 켜기", sub:"\n", f:"도리도리: 그만",
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]  q:"바라보고, 끄덕", h:"손도 말도 없이 불을 켜요", p:"스탠드를 바라보면 이름이 뜨고, 끄덕이면 켜집니다. 쓰고 있던 스마트 플러그나 홈 어시스턴트를 그대로 씁니다."},
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] {app:"요리 · 3/6", w:"w-kitchen", t:"02:47 남음", big:"달걀 두 개를 넣고 3분 익혀요", sub:"다음: 대파를 넣고 섞기", f:"끄덕: 다음 · 도리도리: 앞으로",
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]  q:"\"이걸로 뭐 해 먹지?\"", h:"냉장고 재료로 오늘 메뉴", p:"재료를 보여 주면 만들 수 있는 요리를 고르고, 순서를 한 줄씩 띄웁니다. 기다리는 단계에선 시간도 재 줘요."},
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] {app:"귓속말", w:"w-office", t:"● 듣는 중", big:"2027년 3월 31일까지", sub:"들린 말: \"그 계약 언제 끝나죠?\"", f:"미리 적어 둔 메모에서 찾았어요",
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]  q:"\"그 계약 언제 끝나죠?\"", h:"회의 중에 답이 막힐 때", p:"질문이 들리면 답할 거리를 렌즈에 한 줄 띄워 줍니다. 회의 전에 메모를 적어 두면 거기서 먼저 찾아요."},
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] {app:"평면도", w:"w-room", t:"점 4개", big:"12.4㎡ · 3.8평", sub:"벽 4.02m · 3.08m · 4.00m · 3.11m", f:"줄자 없이, 바라보기만",
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]  q:"모서리를 하나씩 바라보면", h:"방 넓이가 궁금할 때", p:"방 가운데 서서 바닥 모서리를 차례로 바라보고 톡 두드리면 평면도와 넓이가 나옵니다."}
 ];
 
-// ── 글자가 쳐지듯
-function typer(el){
-  var timer=0;
-  return function(text,done){
-    clearTimeout(timer);
-    if(REDUCE){el.textContent=text;done&&done();return}
-    var i=0;el.innerHTML='<span class="caret"></span>';
-    (function step(){
-      i++;el.textContent=text.slice(0,i);
-      if(i<text.length){el.insertAdjacentHTML("beforeend",'<span class="caret"></span>');timer=setTimeout(step,text[i-1]==="\n"?160:28+Math.random()*30)}
-      else done&&done();
-    })();
-  };
+//["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]── 글자가 쳐지듯
+f["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]nction typer(el){
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] var timer=0;
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] return function(text,done){
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   clearTimeout(timer);
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   if(REDUCE){el.textContent=text;done&&done();return}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   var i=0;el.innerHTML='<span class="caret"></span>';
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   (function step(){
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     i++;el.textContent=text.slice(0,i);
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     if(i<text.length){el.insertAdjacentHTML("beforeend",'<span class="caret"></span>');timer=setTimeout(step,text[i-1]==="\n"?160:28+Math.random()*30)}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]     else done&&done();
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   })();
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] };
 }
-function lens(prefix,world){
-  var big=typer($(prefix+"Big")),sub=typer($(prefix+"Sub"));
-  return function(sc){
-    world.className="world "+sc.w;
-    $(prefix+"H").textContent=sc.app;$(prefix+"T").textContent=sc.t;$(prefix+"F").textContent=sc.f;
-    $(prefix+"Sub").textContent="";
-    big(sc.big,function(){setTimeout(function(){sub(sc.sub)},180)});
-  };
+f["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]nction lens(prefix,world){
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] var big=typer($(prefix+"Big")),sub=typer($(prefix+"Sub"));
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] return function(sc){
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   world.className="world "+sc.w;
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   $(prefix+"H").textContent=sc.app;$(prefix+"T").textContent=sc.t;$(prefix+"F").textContent=sc.f;
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   $(prefix+"Sub").textContent="";
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   big(sc.big,function(){setTimeout(function(){sub(sc.sub)},180)});
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] };
 }
 
-// 첫 화면 렌즈: 장면을 돌려 가며
-var showHero=lens("h",$("heroWorld")),heroAt=0,heroTimer=0,dots=$("heroDots");
-var HERO=[0,1,2,5];
-dots.innerHTML=HERO.map(function(n,i){return '<button type="button" role="tab" aria-label="'+esc(SCENES[n].app)+'" aria-current="'+(i===0)+'"></button>'}).join("");
-function hero(i){
-  heroAt=(i+HERO.length)%HERO.length;showHero(SCENES[HERO[heroAt]]);
-  Array.prototype.forEach.call(dots.children,function(b,k){b.setAttribute("aria-current",k===heroAt?"true":"false")});
-  clearTimeout(heroTimer);if(!REDUCE)heroTimer=setTimeout(function(){hero(heroAt+1)},5600);
+//["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]첫 화면 렌즈: 장면을 돌려 가며
+v["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]r showHero=lens("h",$("heroWorld")),heroAt=0,heroTimer=0,dots=$("heroDots");
+v["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]r HERO=[0,1,2,5];
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ots.innerHTML=HERO.map(function(n,i){return '<button type="button" role="tab" aria-label="'+esc(SCENES[n].app)+'" aria-current="'+(i===0)+'"></button>'}).join("");
+f["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]nction hero(i){
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] heroAt=(i+HERO.length)%HERO.length;showHero(SCENES[HERO[heroAt]]);
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] Array.prototype.forEach.call(dots.children,function(b,k){b.setAttribute("aria-current",k===heroAt?"true":"false")});
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] clearTimeout(heroTimer);if(!REDUCE)heroTimer=setTimeout(function(){hero(heroAt+1)},5600);
 }
-dots.addEventListener("click",function(e){var b=e.target.closest("button");if(b)hero(Array.prototype.indexOf.call(dots.children,b))});
-hero(0);
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ots.addEventListener("click",function(e){var b=e.target.closest("button");if(b)hero(Array.prototype.indexOf.call(dots.children,b))});
+h["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ro(0);
 
-// 렌즈를 마우스 쪽으로 살짝 기울입니다
-function tilt(el,deg){
-  if(REDUCE||matchMedia("(pointer:coarse)").matches)return;
-  el.addEventListener("mousemove",function(e){var r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
-    el.style.transform="rotateY("+(x*deg)+"deg) rotateX("+(-y*deg)+"deg)";el.querySelector(".sheen").style.setProperty("--sx",(x*60)+"%")});
-  el.addEventListener("mouseleave",function(){el.style.transform="";el.querySelector(".sheen").style.setProperty("--sx","0")});
+//["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]렌즈를 마우스 쪽으로 살짝 기울입니다
+f["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]nction tilt(el,deg){
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] if(REDUCE||matchMedia("(pointer:coarse)").matches)return;
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] el.addEventListener("mousemove",function(e){var r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   el.style.transform="rotateY("+(x*deg)+"deg) rotateX("+(-y*deg)+"deg)";el.querySelector(".sheen").style.setProperty("--sx",(x*60)+"%")});
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] el.addEventListener("mouseleave",function(){el.style.transform="";el.querySelector(".sheen").style.setProperty("--sx","0")});
 }
-tilt($("heroLens"),14);tilt($("storyLens"),10);
+ti["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]t($("heroLens"),14);tilt($("storyLens"),10);
 
-// 흐르는 띠
-var chips=APPS.slice(0,24).map(function(a){return '<span><b>'+esc(a[1][0])+'</b>'+esc(a[1])+'</span>'}).join("");
-$("marquee").innerHTML=chips+chips;
+//["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]흐르는 띠
+v["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]r chips=APPS.slice(0,24).map(function(a){return '<span><b>'+esc(a[1][0])+'</b>'+esc(a[1])+'</span>'}).join("");
+$(["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]marquee").innerHTML=chips+chips;
 
-// 이런 순간에: 내려 읽는 대로 렌즈가 바뀝니다
-var showStory=lens("s",$("storyWorld")),steps=$("steps");
-steps.innerHTML=SCENES.map(function(sc,i){return '<div class="step" data-i="'+i+'"><div class="who">'+esc(sc.app.split(" · ")[0])+' <i>'+esc(sc.q)+'</i></div><h3>'+esc(sc.h)+'</h3><p>'+esc(sc.p)+'</p></div>'}).join("");
-var storyAt=-1;
-function story(i){if(i===storyAt)return;storyAt=i;showStory(SCENES[i]);
-  Array.prototype.forEach.call(steps.children,function(s,k){s.classList.toggle("on",k===i)})}
-story(0);
-var so=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)story(+e.target.getAttribute("data-i"))})},{rootMargin:"-45% 0px -45% 0px"});
-Array.prototype.forEach.call(steps.children,function(s){so.observe(s)});
+//["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]이런 순간에: 내려 읽는 대로 렌즈가 바뀝니다
+v["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]r showStory=lens("s",$("storyWorld")),steps=$("steps");
+st["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ps.innerHTML=SCENES.map(function(sc,i){return '<div class="step" data-i="'+i+'"><div class="who">'+esc(sc.app.split(" · ")[0])+' <i>'+esc(sc.q)+'</i></div><h3>'+esc(sc.h)+'</h3><p>'+esc(sc.p)+'</p></div>'}).join("");
+v["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]r storyAt=-1;
+f["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]nction story(i){if(i===storyAt)return;storyAt=i;showStory(SCENES[i]);
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] Array.prototype.forEach.call(steps.children,function(s,k){s.classList.toggle("on",k===i)})}
+st["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ry(0);
+v["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]r so=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)story(+e.target.getAttribute("data-i"))})},{rootMargin:"-45% 0px -45% 0px"});
+A["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ray.prototype.forEach.call(steps.children,function(s){so.observe(s)});
 
-// 대화방 예시: 말이 하나씩 올라옵니다
-var CHAT=[
-  ["sys","어제 · 제주 여행 방"],["me","3월에 제주 가는데 렌터카 어디가 싸?"],["it","공항 밖 업체가 대체로 쌉니다. 셔틀로 5분이면 가요."],
-  ["sys","오늘 · 안경에서"],["me","그래서 보험은?"],["it","제주 여행 방에서 이어 갈게요. 어제 말한 공항 밖 업체라면 완전 자차를 권합니다. 하루 만 원쯤 더예요."]
+//["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]대화방 예시: 말이 하나씩 올라옵니다
+v["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]r CHAT=[
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["sys","어제 · 제주 여행 방"],["me","3월에 제주 가는데 렌터카 어디가 싸?"],["it","공항 밖 업체가 대체로 쌉니다. 셔틀로 5분이면 가요."],
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] ["sys","오늘 · 안경에서"],["me","그래서 보험은?"],["it","제주 여행 방에서 이어 갈게요. 어제 말한 공항 밖 업체라면 완전 자차를 권합니다. 하루 만 원쯤 더예요."]
 ];
-var chatBox=$("chatMsgs"),chatDone=false;
-function playChat(){
-  if(chatDone)return;chatDone=true;
-  chatBox.innerHTML=CHAT.map(function(m){return '<div class="m '+m[0]+'">'+esc(m[1])+'</div>'}).join("");
-  Array.prototype.forEach.call(chatBox.children,function(el,i){setTimeout(function(){el.classList.add("show")},REDUCE?0:300+i*750)});
-  var tabs=$("chatTabs").children,t=0;
-  if(!REDUCE)setInterval(function(){tabs[t].classList.remove("on");t=(t+1)%tabs.length;tabs[t].classList.add("on")},2600);
+v["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]r chatBox=$("chatMsgs"),chatDone=false;
+f["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]nction playChat(){
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] if(chatDone)return;chatDone=true;
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] chatBox.innerHTML=CHAT.map(function(m){return '<div class="m '+m[0]+'">'+esc(m[1])+'</div>'}).join("");
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] Array.prototype.forEach.call(chatBox.children,function(el,i){setTimeout(function(){el.classList.add("show")},REDUCE?0:300+i*750)});
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] var tabs=$("chatTabs").children,t=0;
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] if(!REDUCE)setInterval(function(){tabs[t].classList.remove("on");t=(t+1)%tabs.length;tabs[t].classList.add("on")},2600);
 }
-new IntersectionObserver(function(es,o){es.forEach(function(e){if(e.isIntersecting){playChat();o.disconnect()}})},{threshold:.35}).observe(chatBox);
+n["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]w IntersectionObserver(function(es,o){es.forEach(function(e){if(e.isIntersecting){playChat();o.disconnect()}})},{threshold:.35}).observe(chatBox);
 
-// 앱 카드
-var grid=$("grid"),filters=$("filters"),counts={};
-APPS.forEach(function(a){counts[a[2]]=(counts[a[2]]||0)+1});
-filters.innerHTML='<button type="button" aria-pressed="true" data-c="">전체<em>'+APPS.length+'</em></button>'+CATS.map(function(c){return '<button type="button" aria-pressed="false" data-c="'+c+'">'+c+'<em>'+counts[c]+'</em></button>'}).join("");
-grid.innerHTML=APPS.map(function(a,i){
-  var feat=a[2]==="추천"&&i<3,isNew=a[2]==="새로 나옴";
-  return '<button type="button" class="card reveal'+(feat?" feature":"")+'" data-c="'+a[2]+'" data-i="'+i+'"><div class="g" aria-hidden="true">'+esc(a[1][0])+'</div><h3>'+esc(a[1])+(isNew?'<small>NEW</small>':'')+'</h3><p>'+esc(a[3])+'</p><span class="more">받기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>';
-}).join("");
-filters.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var c=b.getAttribute("data-c");
-  Array.prototype.forEach.call(filters.children,function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});
-  Array.prototype.forEach.call(grid.children,function(k){k.classList.toggle("hide",!!c&&k.getAttribute("data-c")!==c);k.classList.add("in")})});
-grid.addEventListener("mousemove",function(e){var c=e.target.closest(".card");if(!c)return;var r=c.getBoundingClientRect();
-  c.style.setProperty("--mx",(e.clientX-r.left)+"px");c.style.setProperty("--my",(e.clientY-r.top)+"px")});
+//["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]앱 카드
+v["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]r grid=$("grid"),filters=$("filters"),counts={};
+APPS["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]forEach(function(a){counts[a[2]]=(counts[a[2]]||0)+1});
+fi["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ters.innerHTML='<button type="button" aria-pressed="true" data-c="">전체<em>'+APPS.length+'</em></button>'+CATS.map(function(c){return '<button type="button" aria-pressed="false" data-c="'+c+'">'+c+'<em>'+counts[c]+'</em></button>'}).join("");
+g["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]id.innerHTML=APPS.map(function(a,i){
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] var feat=a[2]==="추천"&&i<3,isNew=a[2]==="새로 나옴";
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] return '<button type="button" class="card reveal'+(feat?" feature":"")+'" data-c="'+a[2]+'" data-i="'+i+'"><div class="g" aria-hidden="true">'+esc(a[1][0])+'</div><h3>'+esc(a[1])+(isNew?'<small>NEW</small>':'')+'</h3><p>'+esc(a[3])+'</p><span class="more">받기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>';
+})["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]join("");
+fi["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ters.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var c=b.getAttribute("data-c");
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] Array.prototype.forEach.call(filters.children,function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] Array.prototype.forEach.call(grid.children,function(k){k.classList.toggle("hide",!!c&&k.getAttribute("data-c")!==c);k.classList.add("in")})});
+g["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]id.addEventListener("mousemove",function(e){var c=e.target.closest(".card");if(!c)return;var r=c.getBoundingClientRect();
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] c.style.setProperty("--mx",(e.clientX-r.left)+"px");c.style.setProperty("--my",(e.clientY-r.top)+"px")});
 
-// 앱 자세히: QR 과 받기
-var sheet=$("sheet");
-function qrSvg(el,url){
-  var m=QR.make(url),n=m.length,q=2,d="",r,c;
-  for(r=0;r<n;r++)for(c=0;c<n;c++)if(m[r][c])d+="M"+(c+q)+" "+(r+q)+"h1v1h-1z";
-  el.setAttribute("viewBox","0 0 "+(n+2*q)+" "+(n+2*q));el.setAttribute("shape-rendering","crispEdges");
-  el.innerHTML='<path d="'+d+'" fill="#06130b"/>';
+//["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]앱 자세히: QR 과 받기
+v["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]r sheet=$("sheet");
+f["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]nction qrSvg(el,url){
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] var m=QR.make(url),n=m.length,q=2,d="",r,c;
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] for(r=0;r<n;r++)for(c=0;c<n;c++)if(m[r][c])d+="M"+(c+q)+" "+(r+q)+"h1v1h-1z";
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] el.setAttribute("viewBox","0 0 "+(n+2*q)+" "+(n+2*q));el.setAttribute("shape-rendering","crispEdges");
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] el.innerHTML='<path d="'+d+'" fill="#06130b"/>';
 }
-grid.addEventListener("click",function(e){var c=e.target.closest(".card");if(!c)return;var a=APPS[+c.getAttribute("data-i")];
-  var url=BASE+a[0]+".apk";
-  $("sheetG").textContent=a[1][0];$("sheetT").textContent=a[1];$("sheetP").textContent=a[3];
-  $("sheetGet").href=url;$("sheetS").textContent=a[0]==="relay"?"이 앱은 안경이 아니라 휴대폰에 설치합니다.":"휴대폰 카메라로 QR을 찍어도 됩니다. 받은 파일은 Hi Rokid 앱에서 안경으로 옮기세요.";
-  qrSvg($("sheetQR"),url);
-  if(sheet.showModal)sheet.showModal();else location.href=url;
+g["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]id.addEventListener("click",function(e){var c=e.target.closest(".card");if(!c)return;var a=APPS[+c.getAttribute("data-i")];
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] var url=BASE+a[0]+".apk";
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] $("sheetG").textContent=a[1][0];$("sheetT").textContent=a[1];$("sheetP").textContent=a[3];
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] $("sheetGet").href=url;$("sheetS").textContent=a[0]==="relay"?"이 앱은 안경이 아니라 휴대폰에 설치합니다.":"휴대폰 카메라로 QR을 찍어도 됩니다. 받은 파일은 Hi Rokid 앱에서 안경으로 옮기세요.";
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] qrSvg($("sheetQR"),url);
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] if(sheet.showModal)sheet.showModal();else location.href=url;
 });
-$("sheetX").addEventListener("click",function(){sheet.close()});
-sheet.addEventListener("click",function(e){if(e.target===sheet)sheet.close()});
+$(["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]sheetX").addEventListener("click",function(){sheet.close()});
+sh["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]et.addEventListener("click",function(e){if(e.target===sheet)sheet.close()});
 
-// 자주 묻는 것
-$("faqList").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var q=b.parentNode,open=!q.classList.contains("open");
-  q.classList.toggle("open",open);b.setAttribute("aria-expanded",open?"true":"false")});
+//["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]자주 묻는 것
+$(["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]faqList").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var q=b.parentNode,open=!q.classList.contains("open");
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] q.classList.toggle("open",open);b.setAttribute("aria-expanded",open?"true":"false")});
 
-// 내려가면 하나씩 나타나기
-var ro=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");ro.unobserve(e.target)}})},{threshold:.12});
-document.querySelectorAll(".reveal").forEach(function(el){ro.observe(el)});
+//["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]내려가면 하나씩 나타나기
+v["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]r ro=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");ro.unobserve(e.target)}})},{threshold:.12});
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ocument.querySelectorAll(".reveal").forEach(function(el){ro.observe(el)});
 
-// 숫자가 올라가기
-document.querySelectorAll(".count").forEach(function(el){
-  var to=+el.getAttribute("data-to"),t0=0;
-  if(REDUCE){el.textContent=to;return}
-  setTimeout(function(){(function f(t){if(!t0)t0=t;var k=Math.min(1,(t-t0)/1400);el.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)})(performance.now())},700);
+//["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]숫자가 올라가기
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ocument.querySelectorAll(".count").forEach(function(el){
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] var to=+el.getAttribute("data-to"),t0=0;
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] if(REDUCE){el.textContent=to;return}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] setTimeout(function(){(function f(t){if(!t0)t0=t;var k=Math.min(1,(t-t0)/1400);el.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)})(performance.now())},700);
 });
 
-// 설치 단계의 선이 내려가는 만큼 차오릅니다
-var how=$("howList");
-function howFill(){var r=how.getBoundingClientRect(),p=Math.min(1,Math.max(0,(innerHeight*.75-r.top)/(r.height+innerHeight*.25)));
-  how.style.setProperty("--p",p.toFixed(3));Array.prototype.forEach.call(how.children,function(s,i){s.classList.toggle("on",p>=i/2-.02)})}
+//["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]설치 단계의 선이 내려가는 만큼 차오릅니다
+v["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]r how=$("howList");
+f["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]nction howFill(){var r=how.getBoundingClientRect(),p=Math.min(1,Math.max(0,(innerHeight*.75-r.top)/(r.height+innerHeight*.25)));
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] how.style.setProperty("--p",p.toFixed(3));Array.prototype.forEach.call(how.children,function(s,i){s.classList.toggle("on",p>=i/2-.02)})}
 
-// 머리줄, 빛, 자석 버튼
-var top=$("top"),glow=$("glow");
-addEventListener("scroll",function(){top.classList.toggle("solid",scrollY>20);howFill()},{passive:true});
-howFill();
-if(!REDUCE&&!matchMedia("(pointer:coarse)").matches){
-  addEventListener("mousemove",function(e){glow.style.left=e.clientX+"px";glow.style.top=e.clientY+"px"},{passive:true});
-  document.querySelectorAll(".magnet").forEach(function(b){
-    b.addEventListener("mousemove",function(e){var r=b.getBoundingClientRect();b.style.transform="translate("+((e.clientX-r.left-r.width/2)*.18)+"px,"+((e.clientY-r.top-r.height/2)*.28)+"px)"});
-    b.addEventListener("mouseleave",function(){b.style.transform=""});
-  });
-}else glow.style.opacity="0";
+//["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]머리줄, 빛, 자석 버튼
+v["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]r top=$("top"),glow=$("glow");
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ddEventListener("scroll",function(){top.classList.toggle("solid",scrollY>20);howFill()},{passive:true});
+h["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]wFill();
+if(!REDU["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]E&&!matchMedia("(pointer:coarse)").matches){
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] addEventListener("mousemove",function(e){glow.style.left=e.clientX+"px";glow.style.top=e.clientY+"px"},{passive:true});
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] document.querySelectorAll(".magnet").forEach(function(b){
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   b.addEventListener("mousemove",function(e){var r=b.getBoundingClientRect();b.style.transform="translate("+((e.clientX-r.left-r.width/2)*.18)+"px,"+((e.clientY-r.top-r.height/2)*.28)+"px)"});
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   b.addEventListener("mouseleave",function(){b.style.transform=""});
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] });
+}["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]lse glow.style.opacity="0";
 
-// 바탕의 빛 알갱이: 천천히 떠다니고 마우스를 살짝 피합니다
-var cv=$("stars"),cx=cv.getContext("2d"),P=[],mx=-999,my=-999,W,H,dpr=Math.min(2,devicePixelRatio||1);
-function size(){W=cv.width=innerWidth*dpr;H=cv.height=innerHeight*dpr;cv.style.width=innerWidth+"px";cv.style.height=innerHeight+"px";
-  P=[];var n=Math.min(140,Math.round(innerWidth*innerHeight/11000));
-  for(var i=0;i<n;i++)P.push({x:Math.random()*W,y:Math.random()*H,r:(Math.random()*1.4+.3)*dpr,v:(Math.random()*.25+.05)*dpr,a:Math.random()*.6+.15,t:Math.random()*6})}
-size();addEventListener("resize",size);
-addEventListener("mousemove",function(e){mx=e.clientX*dpr;my=e.clientY*dpr},{passive:true});
-function draw(){
-  cx.clearRect(0,0,W,H);
-  for(var i=0;i<P.length;i++){var p=P[i];p.y-=p.v;p.t+=.02;if(p.y<-5){p.y=H+5;p.x=Math.random()*W}
-    var dx=p.x-mx,dy=p.y-my,d=Math.sqrt(dx*dx+dy*dy);if(d<120*dpr){p.x+=dx/d*1.2;p.y+=dy/d*1.2}
-    cx.globalAlpha=p.a*(.6+.4*Math.sin(p.t));cx.fillStyle=i%7===0?"#8fd3ff":"#66ff9e";cx.beginPath();cx.arc(p.x,p.y,p.r,0,6.283);cx.fill()}
-  requestAnimationFrame(draw);
+//["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]바탕의 빛 알갱이: 천천히 떠다니고 마우스를 살짝 피합니다
+v["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]r cv=$("stars"),cx=cv.getContext("2d"),P=[],mx=-999,my=-999,W,H,dpr=Math.min(2,devicePixelRatio||1);
+f["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]nction size(){W=cv.width=innerWidth*dpr;H=cv.height=innerHeight*dpr;cv.style.width=innerWidth+"px";cv.style.height=innerHeight+"px";
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] P=[];var n=Math.min(140,Math.round(innerWidth*innerHeight/11000));
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] for(var i=0;i<n;i++)P.push({x:Math.random()*W,y:Math.random()*H,r:(Math.random()*1.4+.3)*dpr,v:(Math.random()*.25+.05)*dpr,a:Math.random()*.6+.15,t:Math.random()*6})}
+siz["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]();addEventListener("resize",size);
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ddEventListener("mousemove",function(e){mx=e.clientX*dpr;my=e.clientY*dpr},{passive:true});
+f["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]nction draw(){
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] cx.clearRect(0,0,W,H);
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] for(var i=0;i<P.length;i++){var p=P[i];p.y-=p.v;p.t+=.02;if(p.y<-5){p.y=H+5;p.x=Math.random()*W}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   var dx=p.x-mx,dy=p.y-my,d=Math.sqrt(dx*dx+dy*dy);if(d<120*dpr){p.x+=dx/d*1.2;p.y+=dy/d*1.2}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]   cx.globalAlpha=p.a*(.6+.4*Math.sin(p.t));cx.fillStyle=i%7===0?"#8fd3ff":"#66ff9e";cx.beginPath();cx.arc(p.x,p.y,p.r,0,6.283);cx.fill()}
+["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."] requestAnimationFrame(draw);
 }
-if(!REDUCE)draw();else cv.style.display="none";
+if(!REDU["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]E)draw();else cv.style.display="none";
 })();
-</script>
-</body>
-</html>
+</sc["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]ipt>
+</b["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]dy>
+</ht["room","대화방","새로 나옴","주제마다 방을 따로 두고, 지난 이야기를 기억한 채 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."]l>

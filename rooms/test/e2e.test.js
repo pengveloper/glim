@@ -269,7 +269,7 @@ try {
   eq('인사', [init.result.protocolVersion, init.result.serverInfo.name, !!init.result.capabilities.tools], ['2025-03-26', 'glim-rooms', true]);
   eq('모르는 판은 가장 새 판으로', (await mcp({ jsonrpc: '2.0', id: 2, method: 'initialize', params: { protocolVersion: '1999-01-01' } })).data.result.protocolVersion, '2025-06-18');
   eq('알림에는 답하지 않는다', (await mcp({ jsonrpc: '2.0', method: 'notifications/initialized' })).status, 202);
-  eq('도구 목록', (await mcp({ jsonrpc: '2.0', id: 3, method: 'tools/list' })).data.result.tools.map((t) => t.name), ['rooms_list', 'room_read', 'rooms_search', 'room_note', 'glasses_photo', 'glasses_photo_get', 'glasses_message', 'memo_read', 'memo_add']);
+  eq('도구 목록', (await mcp({ jsonrpc: '2.0', id: 3, method: 'tools/list' })).data.result.tools.map((t) => t.name), ['rooms_list', 'room_read', 'rooms_search', 'room_note', 'glasses_photo', 'glasses_video', 'glasses_get', 'glasses_message', 'memo_read', 'memo_add']);
   const callTool = async (name, args) => (await mcp({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name, arguments: args } })).data.result;
   ok('방 목록 읽기', (await callTool('rooms_list', {})).content[0].text.includes('제주 3월 여행'));
   const read = await callTool('room_read', { room: '제주', limit: 4 });
@@ -302,16 +302,33 @@ try {
     ok('부탁한 쪽이 사진을 받는다', got1.isError === false && got1.content[1].type === 'image' && got1.content[1].mimeType === 'image/jpeg' && Buffer.from(got1.content[1].data, 'base64').equals(Buffer.from(jpeg)), JSON.stringify(got1).slice(0, 200));
     eq('찍은 뒤엔 목록에서 빠진다', (await box('/agent/inbox')).data.items.length, 0);
     eq('같은 부탁에 두 번 못 올린다', (await box(`/agent/inbox/${seenItem.id}?do=photo`, { method: 'POST', body: jpeg })).status, 410);
-    const later = await callTool('glasses_photo_get', { id: seenItem.id, wait_seconds: 0 });
+    const later = await callTool('glasses_get', { id: seenItem.id, wait_seconds: 0 });
     eq('나중에 다시 받아도 같은 사진', later.content[1].data, got1.content[1].data);
     // 기다리지 않는 부탁, 그리고 넘기기
     const quick = await callTool('glasses_photo', { why: '냉장고 안', wait_seconds: 0 });
     const qid = quick.content[0].text.match(/id ([a-z0-9]+)/)[1];
     ok('기다리지 않으면 id 를 준다', quick.content[0].text.includes('아직 찍지 않았습니다'));
     eq('넘기기', (await box(`/agent/inbox/${qid}?do=skip`, { method: 'POST' })).status, 200);
-    ok('넘긴 것을 알려 준다', (await callTool('glasses_photo_get', { id: qid })).content[0].text.includes('넘겼습니다'));
+    ok('넘긴 것을 알려 준다', (await callTool('glasses_get', { id: qid })).content[0].text.includes('넘겼습니다'));
     eq('빈 부탁은 안 된다', (await callTool('glasses_photo', { why: '  ' })).isError, true);
-    eq('없는 부탁', (await callTool('glasses_photo_get', { id: 'zzzzzzzz', wait_seconds: 0 })).isError, true);
+    eq('없는 부탁', (await callTool('glasses_get', { id: 'zzzzzzzz', wait_seconds: 0 })).isError, true);
+    // 그림을 못 받는 곳을 위해 글로 풀어 준다
+    const desc = await callTool('glasses_get', { id: seenItem.id, wait_seconds: 0, describe: true });
+    ok('사진 풀이', desc.content[0].text.includes('사진 풀이:') && desc.content[0].text.includes('초록색 표지판'), desc.content[0].text);
+    ok('묻지 않으면 풀지 않는다', !later.content[0].text.includes('사진 풀이'));
+    const anno = (await mcp({ jsonrpc: '2.0', id: 3, method: 'tools/list' })).data.result.tools;
+    eq('읽기 도구 표시', anno.filter((t) => t.annotations.readOnlyHint).map((t) => t.name), ['rooms_list', 'room_read', 'rooms_search', 'glasses_get', 'memo_read']);
+    // 영상: 1초마다 한 장, 그동안 한 말
+    const vid = callTool('glasses_video', { why: '프린터가 종이 먹는 순간', seconds: 30, wait_seconds: 12 });
+    let vItem = null;
+    for (let i = 0; i < 20 && !vItem; i++) { await new Promise((r) => setTimeout(r, 300)); vItem = (await box('/agent/inbox')).data.items.find((x) => x.kind === 'video'); }
+    eq('영상 부탁이 뜬다(초는 15까지)', [vItem && vItem.why, vItem && vItem.seconds], ['프린터가 종이 먹는 순간', 15]);
+    const f64 = Buffer.from(jpeg).toString('base64');
+    eq('사진이 빈 영상은 거절', (await box(`/agent/inbox/${vItem.id}?do=video`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ frames: [] }) })).status, 400);
+    eq('너무 많은 사진은 거절', (await box(`/agent/inbox/${vItem.id}?do=video`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ frames: Array(16).fill(f64) }) })).status, 413);
+    eq('영상 올리기', (await box(`/agent/inbox/${vItem.id}?do=video`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ frames: [f64, f64, f64], said: '여기서 걸려요', every: 1 }) })).status, 200);
+    const v = await vid;
+    ok('부탁한 쪽이 사진들과 말을 받는다', v.content.length === 4 && v.content.slice(1).every((c) => c.type === 'image') && v.content[0].text.includes('3장') && v.content[0].text.includes('여기서 걸려요'), JSON.stringify(v.content[0]));
     // 렌즈에 글 띄우기
     eq('글 띄우기', (await callTool('glasses_message', { text: '배선 확인 끝났습니다. 빨간 선만 바꾸세요.' })).content[0].text.startsWith('안경에 띄웠습니다'), true);
     const note = (await box('/agent/inbox')).data.items[0];

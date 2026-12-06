@@ -77,6 +77,13 @@ object Check : Checks() {
         same("작은 사진은 그대로", Talk.sample(1280, 960), 1)
         same("큰 사진은 줄인다", Talk.sample(4032, 3024), 2)
         same("아주 큰 사진", Talk.sample(8000, 6000), 4)
+        part("Talk · 영상 부탁")
+        val vb = Talk.inbox("{\"items\":[{\"id\":\"v1\",\"kind\":\"video\",\"why\":\"움직임\",\"seconds\":30}]}")
+        same("영상 부탁 읽기", vb?.map { it.kind to it.seconds }, listOf("video" to 15))
+        val body = Talk.videoBody(listOf("QUJD", "REVG"), "여기 \"걸려요\"", 1.0)
+        val parsed = com.glim.kit.Json.obj(body)
+        same("영상 본문 사진", com.glim.kit.Json.list(parsed, "frames"), listOf("QUJD", "REVG"))
+        same("영상 본문 말", com.glim.kit.Json.str(parsed, "said"), "여기 \"걸려요\"")
         return done()
     }
 }
