@@ -220,7 +220,17 @@ async function talk(o) {
   });
 
   // 물음은 답을 기다리기 전에 먼저 적어 둡니다. 모델이 답하지 못해도, 도중에 끊겨도 한 말은 남습니다.
-  const qid = await store.turnAdd(room.id, 'user', text || '(사진을 보고)', o.via, now, urls.length ? 1 : 0);
+  // 같은 말을 다시 보내온 것이면(답이 오다 끊겨서) 물음을 또 적지 않고 아까 적은 것을 씁니다.
+  let qid = 0;
+  if (mid) {
+    const was = await store.getJson(mid, null);
+    if (was && was.id === ask.messageId && was.q && !was.said && now - was.at < 120000) {
+      const r0 = await store.room(was.room);
+      if (r0) { room = r0; qid = was.q; }
+    }
+  }
+  if (!qid) qid = await store.turnAdd(room.id, 'user', text || '(사진을 보고)', o.via, now, urls.length ? 1 : 0);
+  if (mid) await store.setJson(mid, { id: ask.messageId, q: qid, room: room.id, at: now });
   const here = o.room ? null : await enter(store, user, cur, room, now);
 
   const plainer = new C.Plain();
@@ -324,6 +334,28 @@ async function agent(req, env, ctx, store) {
     },
     photo: () => write(C.photoFrames(ask)),
   }), (write, e) => write(C.answerFrame(ask, sorry(e), false) + C.answerFrame(ask, '', true)));
+}
+
+// ───────────────────────── 안경 앱이 보는 것: 방 목록과 지금 방의 최근 대화
+//
+// 안경 앱은 휴대폰 화면처럼 들어올 수 없으므로, 안경 열쇠로 읽기만 하는 두 곳을 둡니다.
+// 방 바꾸기는 따로 두지 않고 "○○ 방으로"라는 말을 보내 같은 길로 합니다.
+
+async function lensView(req, store, url) {
+  if (req.method !== 'GET') return bad(405, 'GET 으로만 받습니다');
+  const token = bearer(req);
+  const key = token ? await store.keyFind(await sha(token)) : null;
+  if (!key || key.kind !== 'agent') return bad(401, '열쇠가 맞지 않습니다');
+  const user = String(url.searchParams.get('user') || 'me').slice(0, 80) || 'me';
+  const cur = await curOf(store, user);
+  if (url.pathname === '/agent/rooms') {
+    const rooms = (await store.rooms()).slice(0, 30).map((r) => ({ id: r.id, title: r.title, n: r.n, updated: r.updated, pinned: r.pinned }));
+    return json({ rooms, current: cur.room || '' });
+  }
+  const room = await store.room(cur.room);
+  if (!room) return json({ room: null, turns: [] });
+  const turns = (await store.turnsPage(room.id, 0, 8)).map((t) => ({ role: t.role, text: C.clip(t.text, 400), at: t.at }));
+  return json({ room: { id: room.id, title: room.title, summary: C.clip(room.summary || '', 300) }, turns });
 }
 
 // ───────────────────────── 안경 앱 짝짓기
@@ -693,10 +725,10 @@ async function api(req, env, ctx, store, url) {
 
 const PAGE_HEADERS = {
   'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store',
-  'content-security-policy': "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+  'content-security-policy': "default-src 'self'; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; script-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
   'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff',
 };
-const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0b0d0c"/><circle cx="32" cy="32" r="17" fill="none" stroke="#6ef7a0" stroke-width="5"/><circle cx="32" cy="32" r="5" fill="#6ef7a0"/></svg>`;
+const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#050807"/><circle cx="32" cy="32" r="17" fill="none" stroke="#66ff9e" stroke-width="5"/><circle cx="32" cy="32" r="5" fill="#66ff9e"/></svg>`;
 
 export default {
   async fetch(req, env, ctx) {
@@ -706,13 +738,14 @@ export default {
       if (p === '/health') return json({ ok: true });
       if (p === '/icon.svg') return new Response(ICON, { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=86400' } });
       if (p === '/manifest.webmanifest') {
-        return json({ name: 'Glim 대화방', short_name: '대화방', start_url: '/', display: 'standalone', background_color: '#0b0d0c', theme_color: '#0b0d0c', icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' }] }, 200, { 'content-type': 'application/manifest+json' });
+        return json({ name: 'Glim 대화방', short_name: '대화방', start_url: '/', display: 'standalone', background_color: '#050807', theme_color: '#050807', icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' }] }, 200, { 'content-type': 'application/manifest+json' });
       }
       if (p === '/' && req.method === 'GET') return new Response(ui, { headers: PAGE_HEADERS });
       if (!env.DB) return bad(500, '저장소(D1)가 이어져 있지 않습니다. 배포 설정의 DB 를 확인해 주세요.');
       const store = new Store(env.DB, env.BAK || null);
       await store.init();
       if (p === '/agent/sse' || p === '/api/sse' || p === '/sse') return await agent(req, env, ctx, store);
+      if (p === '/agent/rooms' || p === '/agent/recent') return await lensView(req, store, url);
       if (p === '/pair/start' && req.method === 'POST') return await pairStart(store);
       if (p === '/pair/poll' && req.method === 'GET') return await pairPoll(req, store, url);
       if (p.startsWith('/mcp/')) return await mcp(req, store, p.slice(5));

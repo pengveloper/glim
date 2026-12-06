@@ -302,6 +302,16 @@ try {
   const appFrames = (await app.text()).split('\n\n').filter((f) => f.startsWith('event:message')).map((f) => JSON.parse(f.split('\ndata:')[1]));
   ok('안경 앱에는 방 이름을 덧붙인다', appFrames.at(-1).is_finish === true && typeof appFrames.at(-1).glim.room === 'string' && appFrames.at(-1).glim.room.length > 0 && !appFrames[0].glim, JSON.stringify(appFrames));
   ok('다른 곳에는 규격 그대로', !(await say(ak.secret, '지금 무슨 방이야')).frames.some((f) => 'glim' in f));
+  {
+    const view = async (path, k = got.key) => { const r = await fetch(BASE + path, { headers: { authorization: 'Bearer ' + k } }); return { status: r.status, data: await r.json() }; };
+    eq('안경 열쇠 없이는 못 본다', (await view('/agent/rooms?user=U1', 'gla_wrong')).status, 401);
+    const lr = (await view('/agent/rooms?user=U1')).data;
+    ok('안경이 보는 방 목록', lr.rooms.length >= 3 && lr.rooms.some((r) => r.id === lr.current) && lr.rooms.every((r) => typeof r.title === 'string'), JSON.stringify(lr));
+    const rc = (await view('/agent/recent?user=U1')).data;
+    ok('안경이 보는 최근 대화', rc.room && rc.room.id === lr.current && rc.turns.length > 0 && rc.turns.length <= 8 && rc.turns.every((t) => t.role && t.text), JSON.stringify(rc).slice(0, 300));
+    eq('처음 보는 사람은 빈 방', (await view('/agent/recent?user=nobody')).data, { room: null, turns: [] });
+    eq('POST 는 받지 않는다', (await fetch(BASE + '/agent/rooms', { method: 'POST', headers: { authorization: 'Bearer ' + got.key } })).status, 405);
+  }
 
   // ── 안경에 넣는 에이전트(aiui/)의 논리를 이 서버에 붙여 돌려 봅니다.
   // 안경의 실행 환경은 여기 없으므로 말 알아듣기·카메라·저장소는 흉내로 채웁니다. 화면 그리기는 보지 못합니다.
@@ -398,6 +408,19 @@ try {
     ok('다시 온 같은 말에는 아까의 답', textOf(r1).startsWith('답: 같은 말 두 번') && textOf(r2) === textOf(r1), textOf(r2));
     eq('모델은 한 번만 부른다', seen.filter((x) => x.lastText.endsWith('같은 말 두 번')).length, 1);
     eq('한 번만 적는다', (await call('GET', '/api/state')).data.counts.turns, before.counts.turns + 2);
+    // 답이 오다 끊겨 같은 말을 다시 보내면, 물음은 한 번만 적힌다
+    const cut = { message_id: 'cut-1', agent_id: 'agent-1', user_id: 'U1', message: [{ role: 'user', type: 'text', text: '끊겼다 다시 묻기' }] };
+    const ctl = new AbortController();
+    const half = await fetch(BASE + '/agent/sse', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ak.secret }, body: JSON.stringify(cut), signal: ctl.signal });
+    const rd = half.body.getReader(); await rd.read(); ctl.abort();
+    await sleep(800);
+    const n0 = (await call('GET', '/api/state')).data.counts.turns;
+    const again2 = await (await fetch(BASE + '/agent/sse', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ak.secret }, body: JSON.stringify(cut) })).text();
+    ok('다시 보내면 답이 온다', textOf(again2).includes('끊겼다 다시 묻기'), textOf(again2));
+    await sleep(300);
+    const qs = (await call('GET', '/api/search?q=' + encodeURIComponent('끊겼다 다시 묻기'))).data.turns.filter((t) => t.role === 'user');
+    eq('물음은 한 번만', qs.length, 1);
+    ok('수가 맞다', (await call('GET', '/api/state')).data.counts.turns - n0 <= 1);
 
     // 지운 것은 휴지통에서 기다린다
     const victim = (await call('GET', '/api/rooms')).data.rooms.find((r) => r.title === '코딩');

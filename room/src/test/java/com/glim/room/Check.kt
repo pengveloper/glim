@@ -40,6 +40,24 @@ object Check : Checks() {
         same("주소 다듬기", Talk.base(" https://a.workers.dev/ "), "https://a.workers.dev")
         same("http 는 받지 않는다", Talk.base("http://a.dev"), null)
         same("기본 주소는 맞는 꼴", Talk.base(Talk.DEFAULT_BASE), Talk.DEFAULT_BASE)
+        part("Talk · 방 목록 · 최근 대화")
+        val rs = Talk.rooms("{\"rooms\":[{\"id\":\"a\",\"title\":\"제주 여행\",\"n\":12,\"pinned\":1},{\"id\":\"b\",\"title\":\"코딩\",\"n\":3,\"pinned\":0},{\"id\":\"\",\"title\":\"x\"}],\"current\":\"b\"}")!!
+        same("방 목록", rs.list.map { it.title to it.pinned }, listOf("제주 여행" to true, "코딩" to false))
+        same("지금 방", rs.current, "b")
+        same("못 읽으면", Talk.rooms("oops"), null)
+        val rc = Talk.recent("{\"room\":{\"title\":\"제주\",\"summary\":\"3월\"},\"turns\":[{\"role\":\"user\",\"text\":\"보험은?\"},{\"role\":\"agent\",\"text\":\"자차요\"},{\"role\":\"agent\",\"text\":\" \"}]}")!!
+        same("최근 대화", rc.lines, listOf(Talk.Line(true, "보험은?"), Talk.Line(false, "자차요")))
+        same("빈 방", Talk.recent("{\"room\":null,\"turns\":[]}")!!.lines.size, 0)
+        same("방 바꾸는 말", Talk.switchTo("제주 여행"), "제주 여행 방으로")
+
+        part("Talk · 다시 보내기")
+        same("닿지 못하면 1.5초 뒤", Talk.retryAfter(0, -1, false), 1500L)
+        same("두 번째는 4초 뒤", Talk.retryAfter(1, 503, false), 4000L)
+        same("세 번째는 없음", Talk.retryAfter(2, -1, false), null)
+        same("답이 조금이라도 왔으면 다시 묻지 않는다", Talk.retryAfter(0, -1, true), null)
+        same("열쇠 문제는 다시 보내지 않는다", Talk.retryAfter(0, 401, false), null)
+        same("한도 초과는 다시", Talk.retryAfter(0, 429, false), 1500L)
+        ok("실패를 말로", Talk.failSay(-1).contains("연결") && Talk.failSay(502).contains("서버") && Talk.failSay(418).contains("418"))
         return done()
     }
 }

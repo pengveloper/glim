@@ -76,4 +76,53 @@ object Talk {
         val t = s.orEmpty().trim().trimEnd('/')
         return if (Regex("https://[A-Za-z0-9.-]+(:\\d+)?").matches(t)) t else null
     }
+
+    // ---- 방 목록 · 최근 대화 ----
+
+    data class Room(val id: String, val title: String, val n: Int, val pinned: Boolean)
+    data class Rooms(val list: List<Room>, val current: String)
+
+    fun rooms(body: String?): Rooms? {
+        val o = Json.obj(body) ?: return null
+        val list = Json.list(o, "rooms").mapNotNull { r ->
+            val id = Json.str(r, "id"); val title = Json.str(r, "title")
+            if (id.isEmpty() || title.isEmpty()) null
+            else Room(id, title, (Json.at(r, "n") as? Number)?.toInt() ?: 0, (Json.at(r, "pinned") as? Number)?.toInt() == 1)
+        }
+        return Rooms(list, Json.str(o, "current"))
+    }
+
+    data class Line(val me: Boolean, val text: String)
+    data class Recent(val title: String, val summary: String, val lines: List<Line>)
+
+    fun recent(body: String?): Recent? {
+        val o = Json.obj(body) ?: return null
+        val title = Json.str(o, "room.title")
+        val lines = Json.list(o, "turns").mapNotNull { t -> Json.str(t, "text").takeIf { it.isNotBlank() }?.let { Line(Json.str(t, "role") == "user", it) } }
+        return Recent(title, Json.str(o, "room.summary"), lines)
+    }
+
+    /** 방을 고르면 이 말을 보냅니다. 서버가 같은 길로 방을 바꿉니다. */
+    fun switchTo(title: String) = "$title 방으로"
+
+    // ---- 다시 보내기 ----
+
+    /**
+     * 실패했을 때 다시 보낼지와 얼마 뒤에 보낼지. 같은 물음 번호로 보내므로 서버는 두 번 적지 않습니다.
+     * @param status 0 이하는 닿지 못한 것. @param got 답이 이미 조금이라도 왔는지.
+     */
+    fun retryAfter(attempt: Int, status: Int, got: Boolean): Long? {
+        if (got || attempt >= 2) return null
+        val worth = status <= 0 || status == 429 || status in 500..599
+        return if (worth) longArrayOf(1500L, 4000L)[attempt] else null
+    }
+
+    /** 실패를 사람 말로. */
+    fun failSay(status: Int): String = when {
+        status <= 0 -> "서버에 닿지 못했습니다. 와이파이나 휴대폰 연결을 확인해 주세요"
+        status == 429 -> "잠시 너무 많이 물었습니다. 조금 뒤에 다시 해 주세요"
+        status in 500..599 -> "서버가 잠시 답하지 못했습니다"
+        status == 400 -> "말을 알아듣지 못했습니다"
+        else -> "답을 받지 못했습니다 ($status)"
+    }
 }
