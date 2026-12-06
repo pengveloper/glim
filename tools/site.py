@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-카탈로그 쪽(docs/index.html)의 '더 있는 앱' 자리를 다시 짭니다.
+카탈로그 쪽(docs/details.html)의 '더 있는 앱' 자리를 다시 짭니다.
 
 앱 목록은 tools/apps.tsv 에서, 앱마다의 긴 설명은 아래 MORE 에서 옵니다.
 처음 여덟 개는 쪽 위쪽에 렌즈 미리보기와 함께 손으로 짠 자리가 따로 있어 여기서 다루지 않습니다.
@@ -72,11 +72,11 @@ def main():
         apps.append({"id": aid, "name": name, "group": group, "what": blurb, "why": why, "needs": needs, "glyph": glyph(aid) or name[0]})
     data = json.dumps(apps, ensure_ascii=False, separators=(",", ":"))
 
-    p = os.path.join(ROOT, "docs/index.html")
+    p = os.path.join(ROOT, "docs/details.html")
     s = open(p, encoding="utf-8").read()
     a, b = "/*MORE-DATA*/", "/*END-MORE-DATA*/"
     if a not in s or b not in s:
-        sys.exit("docs/index.html 에 자리 표시가 없습니다")
+        sys.exit("docs/details.html 에 자리 표시가 없습니다")
     s = s[:s.index(a) + len(a)] + "var MORE=" + data + ";" + s[s.index(b):]
     s = re.sub(r'(<span id="more-n">)[^<]*(</span>)', r"\g<1>%d\g<2>" % len(apps), s)
     open(p, "w", encoding="utf-8").write(s)
