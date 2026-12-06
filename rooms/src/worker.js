@@ -10,6 +10,7 @@
 import ui from './ui.html';
 import * as C from './core.js';
 import * as M from './model.js';
+import * as B from './inbox.js';
 import { Store, TRASH_DAYS } from './store.js';
 
 const enc = new TextEncoder();
@@ -358,6 +359,27 @@ async function lensView(req, store, url) {
   return json({ room: { id: room.id, title: room.title, summary: C.clip(room.summary || '', 300) }, turns });
 }
 
+/** 안경 받은 편지함: 부탁 목록 보기, 사진 올리기, 넘기기·확인. */
+async function inbox(req, store, url) {
+  const token = bearer(req);
+  const key = token ? await store.keyFind(await sha(token)) : null;
+  if (!key || key.kind !== 'agent') return bad(401, '열쇠가 맞지 않습니다');
+  if (url.pathname === '/agent/inbox') {
+    if (req.method !== 'GET') return bad(405, 'GET 으로만 받습니다');
+    return json({ items: await B.waiting(store) });
+  }
+  if (req.method !== 'POST') return bad(405, 'POST 로만 받습니다');
+  const id = url.pathname.slice('/agent/inbox/'.length);
+  const act = url.searchParams.get('do');
+  let r;
+  if (act === 'photo') {
+    if (Number(req.headers.get('content-length') || 0) > B.IMG_MAX) return bad(413, '사진이 너무 큽니다');
+    r = await B.photo(store, id, await req.arrayBuffer());
+  } else if (act === 'skip' || act === 'seen') r = await B.close(store, id, act);
+  else return bad(400, 'do 는 photo, skip, seen 가운데 하나입니다');
+  return r.status === 200 ? json({ ok: true }) : bad(r.status, r.error);
+}
+
 /** 안경 앱이 녹음한 말을 받아 적어 돌려줍니다. 안경 열쇠로만 받습니다. */
 async function hearIt(req, env, store) {
   if (req.method !== 'POST') return bad(405, 'POST 로만 받습니다');
@@ -436,7 +458,28 @@ async function findRoom(store, ref) {
 }
 const stamp = (at, tz) => { try { return new Intl.DateTimeFormat('ko-KR', { timeZone: tz, dateStyle: 'medium', timeStyle: 'short' }).format(new Date(at)); } catch { return new Date(at).toISOString(); } };
 
-async function tool(store, name, a) {
+async function tool(store, name, a, from = '') {
+  if (name === 'glasses_photo' || name === 'glasses_photo_get') {
+    let id = a.id;
+    if (name === 'glasses_photo') {
+      const why = C.squash(a.why);
+      if (!why) throw new Error('무엇을 찍어 달라는지 why 에 적어 주세요');
+      id = (await B.add(store, { kind: 'photo', why, from })).id;
+    }
+    const wait = a.wait_seconds == null ? 20 : Number(a.wait_seconds) || 0;
+    const r = await B.await_(store, id, wait * 1000);
+    if (!r) throw new Error('그런 부탁이 없습니다: ' + id);
+    if (r.img) return { content: [{ type: 'text', text: `안경에서 찍은 사진입니다 (부탁: ${r.item.why})` }, { type: 'image', data: r.img, mimeType: 'image/jpeg' }] };
+    if (r.item.state === 'skip') return `사용자가 안경에서 이 부탁을 넘겼습니다 (id ${id}).`;
+    if (r.item.state !== 'wait' || Date.now() - r.item.at > B.PHOTO_WAIT_MS) return `부탁이 지났습니다 (id ${id}). 필요하면 다시 부탁하세요.`;
+    return `안경에 부탁을 띄웠습니다. 아직 찍지 않았습니다 (id ${id}). 사용자에게 안경에서 대화방 앱을 열고 톡 해 달라고 말한 뒤, glasses_photo_get 으로 다시 받으세요.`;
+  }
+  if (name === 'glasses_message') {
+    const text = String(a.text || '').trim();
+    if (!text) throw new Error('띄울 글이 비었습니다');
+    await B.add(store, { kind: 'note', text: C.clip(text, 600), from });
+    return '안경에 띄웠습니다. 대화방 앱이 열려 있으면 곧 보이고, 아니면 다음에 열 때 보입니다.';
+  }
   const tz = (await prefsOf(store)).tz;
   if (name === 'rooms_list') {
     const rooms = await store.rooms();
@@ -476,7 +519,7 @@ async function tool(store, name, a) {
 
 const MCP_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
-async function rpc(store, m) {
+async function rpc(store, m, from = '') {
   const reply = (result) => ({ jsonrpc: '2.0', id: m.id, result });
   const fail = (code, message) => ({ jsonrpc: '2.0', id: m.id ?? null, error: { code, message } });
   if (!m || m.jsonrpc !== '2.0' || typeof m.method !== 'string') return fail(-32600, 'Invalid Request');
@@ -486,14 +529,17 @@ async function rpc(store, m) {
     return reply({
       protocolVersion: MCP_VERSIONS.includes(p.protocolVersion) ? p.protocolVersion : MCP_VERSIONS[0],
       capabilities: { tools: {} }, serverInfo: { name: 'glim-rooms', version: '1.0.0' },
-      instructions: '사용자가 안경에서 나눈 주제별 대화방입니다. 방을 읽어 이어서 이야기하거나, 방에 글을 남겨 안경에서 이어 보게 할 수 있습니다.',
+      instructions: '사용자가 안경에서 나눈 주제별 대화방입니다. 방을 읽어 이어서 이야기하거나, 방에 글을 남겨 안경에서 이어 보게 할 수 있습니다. 실물을 봐야 하는 작업이면 glasses_photo 로 안경에 사진을 부탁하고, 끝나면 glasses_message 로 알릴 수 있습니다.',
     });
   }
   if (m.method === 'ping') return reply({});
   if (m.method === 'tools/list') return reply({ tools: C.TOOLS });
   if (m.method === 'tools/call') {
     if (!C.TOOLS.some((t) => t.name === p.name)) return fail(-32602, 'Unknown tool: ' + p.name);
-    try { return reply({ content: [{ type: 'text', text: await tool(store, p.name, p.arguments || {}) }], isError: false }); }
+    try {
+      const out = await tool(store, p.name, p.arguments || {}, from);
+      return reply(typeof out === 'string' ? { content: [{ type: 'text', text: out }], isError: false } : { ...out, isError: false });
+    }
     catch (e) { return reply({ content: [{ type: 'text', text: String(e.message || e) }], isError: true }); }
   }
   return fail(-32601, 'Method not found');
@@ -507,10 +553,10 @@ async function mcp(req, store, token) {
   try { body = await req.json(); } catch { return json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }, 400); }
   await store.keyTouch(key);
   if (Array.isArray(body)) {
-    const out = (await Promise.all(body.map((m) => rpc(store, m)))).filter(Boolean);
+    const out = (await Promise.all(body.map((m) => rpc(store, m, key.label)))).filter(Boolean);
     return out.length ? json(out) : new Response(null, { status: 202 });
   }
-  const out = await rpc(store, body);
+  const out = await rpc(store, body, key.label);
   return out ? json(out) : new Response(null, { status: 202 });
 }
 
@@ -767,6 +813,7 @@ export default {
       if (p === '/agent/sse' || p === '/api/sse' || p === '/sse') return await agent(req, env, ctx, store);
       if (p === '/agent/rooms' || p === '/agent/recent') return await lensView(req, store, url);
       if (p === '/agent/hear') return await hearIt(req, env, store);
+      if (p === '/agent/inbox' || p.startsWith('/agent/inbox/')) return await inbox(req, store, url);
       if (p === '/pair/start' && req.method === 'POST') return await pairStart(store);
       if (p === '/pair/poll' && req.method === 'GET') return await pairPoll(req, store, url);
       if (p.startsWith('/mcp/')) return await mcp(req, store, p.slice(5));
@@ -785,5 +832,6 @@ export default {
     for (let i = 0; i < 20; i++) { const r = await store.mirror(1000); if (!r.on || !r.more) break; }
     await store.del('purged');
     await tidy(store, await prefsOf(store));
+    await B.tidy(store);
   },
 };

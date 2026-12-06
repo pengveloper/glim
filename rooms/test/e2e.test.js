@@ -269,7 +269,7 @@ try {
   eq('인사', [init.result.protocolVersion, init.result.serverInfo.name, !!init.result.capabilities.tools], ['2025-03-26', 'glim-rooms', true]);
   eq('모르는 판은 가장 새 판으로', (await mcp({ jsonrpc: '2.0', id: 2, method: 'initialize', params: { protocolVersion: '1999-01-01' } })).data.result.protocolVersion, '2025-06-18');
   eq('알림에는 답하지 않는다', (await mcp({ jsonrpc: '2.0', method: 'notifications/initialized' })).status, 202);
-  eq('도구 목록', (await mcp({ jsonrpc: '2.0', id: 3, method: 'tools/list' })).data.result.tools.map((t) => t.name), ['rooms_list', 'room_read', 'rooms_search', 'room_note', 'memo_read', 'memo_add']);
+  eq('도구 목록', (await mcp({ jsonrpc: '2.0', id: 3, method: 'tools/list' })).data.result.tools.map((t) => t.name), ['rooms_list', 'room_read', 'rooms_search', 'room_note', 'glasses_photo', 'glasses_photo_get', 'glasses_message', 'memo_read', 'memo_add']);
   const callTool = async (name, args) => (await mcp({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name, arguments: args } })).data.result;
   ok('방 목록 읽기', (await callTool('rooms_list', {})).content[0].text.includes('제주 3월 여행'));
   const read = await callTool('room_read', { room: '제주', limit: 4 });
@@ -286,6 +286,39 @@ try {
   eq('없는 방', (await callTool('room_read', { room: 'zzzz' })).isError, true);
   eq('모르는 도구', (await mcp({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'rm_rf', arguments: {} } })).data.error.code, -32602);
   eq('모르는 일', (await mcp({ jsonrpc: '2.0', id: 5, method: 'resources/list' })).data.error.code, -32601);
+  // ── 안경 받은 편지함: 밖에서 사진을 부탁하고, 안경이 찍어 올린다
+  {
+    const box = async (path, opt = {}, k = ak.secret) => { const r = await fetch(BASE + path, { ...opt, headers: { authorization: 'Bearer ' + k, ...(opt.headers || {}) } }); return { status: r.status, data: await r.json() }; };
+    eq('편지함은 안경 열쇠로만', (await box('/agent/inbox', {}, 'gla_wrong')).status, 401);
+    eq('처음엔 비었다', (await box('/agent/inbox')).data, { items: [] });
+    const jpeg = new Uint8Array(3000).map((_, i) => (i * 7) % 256); jpeg.set([0xff, 0xd8, 0xff], 0);
+    // 부탁한 쪽은 기다리고, 그 사이 안경이 목록을 보고 찍어 올린다
+    const asking = callTool('glasses_photo', { why: '책상 위 보드 배선 찍어 주세요', wait_seconds: 12 });
+    let seenItem = null;
+    for (let i = 0; i < 20 && !seenItem; i++) { await new Promise((r) => setTimeout(r, 300)); seenItem = (await box('/agent/inbox')).data.items[0]; }
+    ok('안경에 부탁이 뜬다', seenItem && seenItem.kind === 'photo' && seenItem.why === '책상 위 보드 배선 찍어 주세요' && seenItem.from === '내 대화 앱', JSON.stringify(seenItem));
+    eq('사진 올리기', (await box(`/agent/inbox/${seenItem.id}?do=photo`, { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: jpeg })).status, 200);
+    const got1 = await asking;
+    ok('부탁한 쪽이 사진을 받는다', got1.isError === false && got1.content[1].type === 'image' && got1.content[1].mimeType === 'image/jpeg' && Buffer.from(got1.content[1].data, 'base64').equals(Buffer.from(jpeg)), JSON.stringify(got1).slice(0, 200));
+    eq('찍은 뒤엔 목록에서 빠진다', (await box('/agent/inbox')).data.items.length, 0);
+    eq('같은 부탁에 두 번 못 올린다', (await box(`/agent/inbox/${seenItem.id}?do=photo`, { method: 'POST', body: jpeg })).status, 410);
+    const later = await callTool('glasses_photo_get', { id: seenItem.id, wait_seconds: 0 });
+    eq('나중에 다시 받아도 같은 사진', later.content[1].data, got1.content[1].data);
+    // 기다리지 않는 부탁, 그리고 넘기기
+    const quick = await callTool('glasses_photo', { why: '냉장고 안', wait_seconds: 0 });
+    const qid = quick.content[0].text.match(/id ([a-z0-9]+)/)[1];
+    ok('기다리지 않으면 id 를 준다', quick.content[0].text.includes('아직 찍지 않았습니다'));
+    eq('넘기기', (await box(`/agent/inbox/${qid}?do=skip`, { method: 'POST' })).status, 200);
+    ok('넘긴 것을 알려 준다', (await callTool('glasses_photo_get', { id: qid })).content[0].text.includes('넘겼습니다'));
+    eq('빈 부탁은 안 된다', (await callTool('glasses_photo', { why: '  ' })).isError, true);
+    eq('없는 부탁', (await callTool('glasses_photo_get', { id: 'zzzzzzzz', wait_seconds: 0 })).isError, true);
+    // 렌즈에 글 띄우기
+    eq('글 띄우기', (await callTool('glasses_message', { text: '배선 확인 끝났습니다. 빨간 선만 바꾸세요.' })).content[0].text.startsWith('안경에 띄웠습니다'), true);
+    const note = (await box('/agent/inbox')).data.items[0];
+    eq('안경이 글을 본다', [note.kind, note.text], ['note', '배선 확인 끝났습니다. 빨간 선만 바꾸세요.']);
+    eq('본 글은 빠진다', [(await box(`/agent/inbox/${note.id}?do=seen`, { method: 'POST' })).status, (await box('/agent/inbox')).data.items.length], [200, 0]);
+    eq('모르는 일', (await box(`/agent/inbox/${note.id}?do=eat`, { method: 'POST' })).status, 400);
+  }
   eq('묶음 요청', (await mcp([{ jsonrpc: '2.0', id: 6, method: 'ping' }, { jsonrpc: '2.0', method: 'notifications/initialized' }])).data.length, 1);
   // 받은 글 방은 방 고르기의 후보가 아닙니다
   await say(ak.secret, '파이썬 딕셔너리는?', 'U4');

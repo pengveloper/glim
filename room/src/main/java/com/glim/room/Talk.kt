@@ -134,12 +134,42 @@ object Talk {
 
     /** 처음 여는 사람에게 보여 줄 세 쪽. */
     val INTRO = listOf(
-        Triple("대화방은 이렇게 엽니다", "안경의 앱 목록에서 '대화방'을 엽니다.\n\"Hi Rokid\"라고 부르는 안경 기본 비서와는 다른 앱입니다.", "톡: 다음"),
-        Triple("말하는 법", "관자놀이를 톡 두드리고 말하면 됩니다.\n말이 끝나면 저절로 보내고, 답이 렌즈에 뜹니다.", "톡: 다음"),
-        Triple("방 바꾸기", "\"새 방 제주 여행\", \"여행 방으로\"처럼 말하세요.\n길게 누르면 방 목록과 지난 대화가 나옵니다.", "톡: 시작하기"),
+        Triple("대화방은 앱입니다", "안경 앱 목록에서 '대화방'을 엽니다.\n\"Hi Rokid\" 기본 비서와는 따로 움직입니다.\n열면 바로 듣기 시작합니다.", "톡: 다음"),
+        Triple("말하기", "톡 두드리고 말하면 끝. 말이 멈추면 저절로 보냅니다.\n답을 읽어 준 뒤 잠깐 더 들으니, 이어서 물어보세요.", "톡: 다음"),
+        Triple("보고 묻기", "궁금한 것을 바라보고 앞으로 쓸기.\n한 장 찍은 뒤 \"이거 뭐야?\", \"영어로 읽어 줘\"처럼 물으세요.", "톡: 다음"),
+        Triple("방과 부탁", "\"새 방 제주 여행\", \"여행 방으로\"로 주제를 나눕니다.\nClaude 가 사진을 부탁하면 렌즈에 뜹니다. 톡 하면 찍어 보냅니다.", "톡: 시작하기"),
     )
 
     /** 서버가 받아 적은 글. */
     fun heard(body: String?): String? = Json.obj(body)?.let { o -> (Json.at(o, "text") as? String) }
     fun hearFail(status: Int, body: String?): String = Json.str(Json.obj(body), "error").ifEmpty { if (status <= 0) "받아 적기 서버에 닿지 못했습니다" else "받아 적지 못했습니다 ($status)" }
+
+    /** 밖(Claude 등)에서 온 부탁. kind: photo(사진 부탁) | note(렌즈에 띄울 글) */
+    data class Box(val id: String, val kind: String, val why: String, val text: String, val from: String)
+
+    fun inbox(body: String?): List<Box>? {
+        val o = Json.obj(body) ?: return null
+        if (Json.at(o, "items") !is List<*>) return null
+        return Json.list(o, "items").mapNotNull { r ->
+            val id = Json.str(r, "id"); val kind = Json.str(r, "kind")
+            if (id.isEmpty() || (kind != "photo" && kind != "note")) null
+            else Box(id, kind, Json.str(r, "why"), Json.str(r, "text"), Json.str(r, "from"))
+        }
+    }
+
+    /** 부탁한 곳 이름. 비었으면 '밖에서'. */
+    fun fromName(b: Box) = b.from.ifBlank { "밖에서" }
+
+    /** 찍고 묻기에서 아무 말 없이 끝나면 이 물음으로 보냅니다. */
+    const val LOOK_DEFAULT = "이게 뭐야? 보이는 것을 짧게 알려 줘"
+
+    /** 사진을 줄일 때 긴 변의 최대 길이(점). */
+    const val PHOTO_SIDE = 1600
+
+    /** 원래 크기에서 [PHOTO_SIDE] 안으로 줄이는 배율(2의 거듭제곱). */
+    fun sample(w: Int, h: Int, side: Int = PHOTO_SIDE): Int {
+        var n = 1
+        while (maxOf(w, h) / (n * 2) >= side) n *= 2
+        return n
+    }
 }
