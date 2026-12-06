@@ -1,0 +1,27 @@
+name: rooms
+
+# 대화방 서버와 안경 에이전트의 시험. 진짜 Workers 런타임을 로컬에 띄우고 가짜 모델을 붙여 끝에서 끝까지 봅니다.
+on:
+  push:
+    branches: [main]
+    paths: ["rooms/**", "aiui/**", ".github/workflows/rooms.yml"]
+  pull_request:
+    paths: ["rooms/**", "aiui/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rooms
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci --no-audit --no-fund
+      - run: npm test

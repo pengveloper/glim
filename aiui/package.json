@@ -1,0 +1,7 @@
+{
+  "name": "glim-rooms",
+  "version": "1.0.0",
+  "description": "주제별 대화방을 안경에서 말로 이어 가는 에이전트",
+  "main": "app.js",
+  "dependencies": {}
+}

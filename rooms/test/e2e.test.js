@@ -1,0 +1,415 @@
+// node test/e2e.test.js — 서버를 진짜 Workers 런타임(로컬)에 띄우고, 가짜 모델 서버를 붙여
+// 안경이 부르는 길, 휴대폰 화면이 쓰는 길, 다른 서비스가 읽는 길을 끝에서 끝까지 봅니다.
+import http from 'node:http';
+import { spawn } from 'node:child_process';
+import { rmSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
+
+const PORT = 8799, MODEL_PORT = 8798;
+const BASE = `http://127.0.0.1:${PORT}`;
+let pass = 0, fail = 0;
+function eq(name, got, want) {
+  const a = JSON.stringify(got), b = JSON.stringify(want);
+  if (a === b) pass++; else { fail++; console.log(`실패: ${name}\n   나온 것 ${a}\n   바란 것 ${b}`); }
+}
+const ok = (name, c, note = '') => { if (c) pass++; else { fail++; console.log(`실패: ${name} ${note}`); } };
+
+// ── 가짜 모델. 받은 것을 적어 두고, 물음의 종류에 따라 정해진 답을 흘려보냅니다.
+const seen = [];
+const model = http.createServer((req, res) => {
+  let raw = '';
+  req.on('data', (d) => { raw += d; });
+  req.on('end', () => {
+    const body = JSON.parse(raw || '{}');
+    const anthropic = req.url.endsWith('/messages');
+    const system = anthropic ? body.system : body.messages[0].content;
+    const msgs = anthropic ? body.messages : body.messages.slice(1);
+    const last = msgs[msgs.length - 1];
+    const lastText = typeof last.content === 'string' ? last.content : last.content.map((p) => p.text || '').join('');
+    const hasImage = typeof last.content !== 'string' && last.content.some((p) => p.type === 'image_url' || p.type === 'image');
+    seen.push({ url: req.url, auth: req.headers.authorization || req.headers['x-api-key'] || '', system, msgs, lastText, hasImage, max: body.max_tokens });
+    if ((req.headers.authorization || '') === 'Bearer BAD') { res.writeHead(401, { 'content-type': 'application/json' }); return res.end('{"error":{"message":"Incorrect API key provided"}}'); }
+    let reply;
+    if (system.includes('어느 방 이야기인지')) {
+      const said = lastText.split('사용자의 말:\n')[1] || '';
+      const lines = lastText.split('\n').filter((l) => /^\d+\. /.test(l));
+      const find = (w) => { const l = lines.find((x) => x.includes(w)); return l ? l.split('.')[0] : null; };
+      reply = said.includes('렌터카') ? (find('제주') || '0 렌터카') : said.includes('파이썬') ? (find('코딩') || '0 코딩') : '0 주식 공부';
+    } else if (system.includes('제목을 짓는다')) reply = '"제주 3월 여행"';
+    else if (system.includes('지금까지를 다음 대화에서')) reply = '요약입니다. 3월 제주 여행을 준비 중이고 렌터카를 알아보고 있다.';
+    else if (hasImage) reply = '사진에는 **초록색 표지판**이 보입니다.';
+    else if (lastText.includes('길게')) reply = '긴 답입니다. ' + '가나다라마바사 '.repeat(90);
+    else reply = `답: ${lastText.split('\n').pop()} (말 ${msgs.length}개)`;
+    const parts = reply.match(/[\s\S]{1,9}/g) || [''];
+    res.writeHead(200, { 'content-type': 'text/event-stream' });
+    if (anthropic) {
+      for (const p of parts) res.write(`event: content_block_delta\ndata: ${JSON.stringify({ type: 'content_block_delta', delta: { type: 'text_delta', text: p } })}\n\n`);
+      res.end('event: message_stop\ndata: {"type":"message_stop"}\n\n');
+    } else {
+      for (const p of parts) res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: p } }] })}\n\n`);
+      res.end('data: [DONE]\n\n');
+    }
+  });
+});
+await new Promise((r) => model.listen(MODEL_PORT, '127.0.0.1', r));
+
+rmSync('.tmp/e2e', { recursive: true, force: true });
+const dev = spawn('npx', ['wrangler', 'dev', '--local', '--port', String(PORT), '--ip', '127.0.0.1', '--persist-to', '.tmp/e2e', '--var', 'SETUP_CODE:첫-코드-123', '--show-interactive-dev-session=false'],
+  { detached: true, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false', NO_PROXY: '127.0.0.1,localhost', no_proxy: '127.0.0.1,localhost' } });
+let log = '';
+dev.stdout.on('data', (d) => { log += d; });
+dev.stderr.on('data', (d) => { log += d; });
+// wrangler 가 띄운 런타임까지 함께 내립니다. 남아 있으면 다음 시험이 옛 서버를 보게 됩니다.
+const stop = () => { try { process.kill(-dev.pid, 'SIGTERM'); } catch { /* 이미 내려갔습니다 */ } model.close(); };
+
+let up = false;
+for (let i = 0; i < 90 && !up; i++) {
+  await sleep(500);
+  try { up = (await fetch(BASE + '/health')).ok; } catch { /* 아직 뜨는 중 */ }
+}
+if (!up) { console.log('서버가 뜨지 않았습니다.\n' + log.slice(-2000)); stop(); process.exit(1); }
+
+let jar = '';
+async function call(method, path, body, opt = {}) {
+  const headers = { ...(opt.headers || {}) };
+  if (method !== 'GET' && !opt.noMark) headers['x-glim'] = '1';
+  if (body !== undefined) headers['content-type'] = 'application/json';
+  if (jar && !opt.noCookie) headers.cookie = jar;
+  const res = await fetch(BASE + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const set = res.headers.get('set-cookie');
+  if (set && !opt.keepJar) jar = set.split(';')[0];
+  const text = await res.text();
+  let data = null;
+  try { data = JSON.parse(text); } catch { /* 글 그대로 */ }
+  return { status: res.status, data, text, res };
+}
+
+/** 안경이 하듯 부릅니다. 받은 조각들을 풀어서 돌려줍니다. */
+let mid = 1000;
+async function glasses(key, message, user = 'U1') {
+  const body = { message_id: String(++mid), agent_id: 'agent-1', user_id: user, message, metadata: { language: 'ko-KR', location: '서울 서대문구', current_time: '2026-12-06 12:00:00', weather: '맑음', battery: '80' } };
+  const res = await fetch(BASE + '/agent/sse', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key }, body: JSON.stringify(body) });
+  const raw = await res.text();
+  const frames = raw.split('\n\n').filter((f) => f.startsWith('event:message')).map((f) => JSON.parse(f.split('\ndata:')[1]));
+  return { status: res.status, raw, frames, text: frames.filter((f) => f.type === 'answer').map((f) => f.answer_stream).join(''), mid: String(mid) };
+}
+const say = (key, text, user) => glasses(key, [{ role: 'user', type: 'text', text, image_url: null }], user);
+const settle = () => sleep(700); // 답을 보낸 뒤에 하는 일(제목·요약)이 끝나기를 기다립니다
+
+try {
+  // ── 화면과 문지기
+  const page = await call('GET', '/');
+  ok('화면이 뜬다', page.status === 200 && page.res.headers.get('content-type').includes('text/html') && page.res.headers.get('content-security-policy').includes("frame-ancestors 'none'"));
+  eq('아직 주인이 없다', (await call('GET', '/api/state')).data, { claimed: false, authed: false });
+  eq('들어오기 전에는 못 본다', (await call('GET', '/api/rooms')).status, 401);
+  eq('틀린 코드', (await call('POST', '/api/claim', { code: '아무거나' })).status, 403);
+  eq('표시 없는 요청은 받지 않는다', (await call('POST', '/api/claim', { code: '첫-코드-123' }, { noMark: true })).status, 403);
+  const claim = await call('POST', '/api/claim', { code: '첫-코드-123' });
+  ok('맞는 코드로 주인이 된다', claim.status === 200 && jar.startsWith('glim=glw_') && /HttpOnly; Secure; SameSite=Strict/.test(claim.res.headers.get('set-cookie')));
+  eq('코드는 한 번만', (await call('POST', '/api/claim', { code: '첫-코드-123' }, { noCookie: true, keepJar: true })).status, 403);
+  let st = (await call('GET', '/api/state')).data;
+  eq('들어온 뒤', [st.claimed, st.authed, st.model.set, st.prefs.route, st.counts], [true, true, false, 'idle', { rooms: 0, turns: 0 }]);
+
+  // ── 안경 열쇠
+  const ak = (await call('POST', '/api/keys', { kind: 'agent', label: '내 안경' })).data;
+  ok('안경 열쇠', ak.secret.startsWith('gla_') && ak.url === BASE + '/agent/sse');
+  eq('열쇠 없이', (await glasses('', [{ role: 'user', type: 'text', text: '안녕' }])).status, 401);
+  eq('틀린 열쇠', (await say('gla_wrong', '안녕')).status, 401);
+  eq('GET 은 받지 않는다', (await fetch(BASE + '/agent/sse', { headers: { authorization: 'Bearer ' + ak.secret } })).status, 405);
+  const none = await say(ak.secret, '안녕');
+  ok('모델이 없을 때의 말', none.text.includes('모델이 연결되지 않았습니다') && none.frames.at(-1).is_finish === true);
+
+  // ── 모델 넣기
+  eq('이상한 주소', (await call('PUT', '/api/settings', { model: { url: 'ftp://x', model: 'm' } })).status, 400);
+  const setm = (await call('PUT', '/api/settings', { model: { url: `http://127.0.0.1:${MODEL_PORT}/v1`, model: 'fake-big', fast: 'fake-small', key: 'sk-test-1234' } })).data;
+  eq('모델 설정이 보이는 꼴', [setm.model.set, setm.model.kind, setm.model.key, setm.model.tail, JSON.stringify(setm).includes('sk-test')], [true, 'openai', true, '1234', false]);
+  eq('연결 시험', (await call('POST', '/api/test', {})).data.ok, true);
+  eq('모델에 간 열쇠', seen.at(-1).auth, 'Bearer sk-test-1234');
+
+  // ── 첫 말: 방이 생기고, 제목이 붙는다
+  const a1 = await say(ak.secret, '제주도 3월 날씨 어때?');
+  ok('규격: event:message 로 시작', a1.raw.includes('event:message\ndata:{') && !/^data:/m.test(a1.raw.replace(/event:message\ndata:/g, '')));
+  ok('규격: 받은 번호를 그대로', a1.frames.every((f) => f.message_id === a1.mid && f.agent_id === 'agent-1' && f.role === 'agent'));
+  eq('규격: 마지막만 끝 표시', a1.frames.map((f) => f.is_finish).filter(Boolean).length, 1);
+  ok('규격: 끝 조각이 마지막', a1.frames.at(-1).is_finish === true);
+  eq('답', a1.text, '답: 제주도 3월 날씨 어때? (말 1개)');
+  let q = seen.findLast((s) => s.system.includes('귀로 듣고') && s.lastText.includes('제주도 3월'));
+  ok('안경용 지시', q.system.includes('귀로 듣고 작은 렌즈로') && q.system.includes('서울 서대문구') && q.max === 440);
+  await settle();
+  let rooms = (await call('GET', '/api/rooms')).data.rooms;
+  eq('방 하나, 제목은 모델이 지음', [rooms.length, rooms[0].title, rooms[0].n, rooms[0].auto_title], [1, '제주 3월 여행', 2, 0]);
+  const jeju = rooms[0].id;
+  eq('제목 짓기는 가벼운 모델로', seen.find((s) => s.system.includes('제목을 짓는다')) && true, true);
+
+  // ── 맥락이 이어진다
+  const a2 = await say(ak.secret, '그럼 옷은 어떻게 입어?');
+  q = seen.at(-1);
+  eq('앞말이 함께 간다', q.msgs.map((m) => [m.role, m.content]), [['user', '제주도 3월 날씨 어때?'], ['assistant', '답: 제주도 3월 날씨 어때? (말 1개)'], ['user', '그럼 옷은 어떻게 입어?']]);
+  ok('방 이름이 지시에', q.system.includes('이 방: 제주 3월 여행'));
+  eq('같은 방에 쌓인다', a2.text, '답: 그럼 옷은 어떻게 입어? (말 3개)');
+
+  // ── 말로 방 다루기
+  eq('새 방', (await say(ak.secret, '새 방 코딩')).text, '코딩 방을 열었습니다. 말씀하세요.');
+  const beforeCmd = seen.length;
+  eq('방 목록', (await say(ak.secret, '방 목록 알려 줘')).text, '방이 2개 있습니다. 코딩, 제주 3월 여행.');
+  eq('지금 방', (await say(ak.secret, '지금 무슨 방이야')).text, '지금은 코딩 방입니다.');
+  eq('명령은 모델을 부르지 않는다', seen.length, beforeCmd);
+  await say(ak.secret, '파이썬 리스트 정렬은?');
+  q = seen.at(-1);
+  eq('새 방은 맥락이 따로', [q.msgs.length, q.system.includes('이 방: 코딩')], [1, true]);
+  eq('방 바꾸기', (await say(ak.secret, '제주 방으로 가자')).text, '제주 3월 여행 방입니다.');
+  await say(ak.secret, '숙소는 어디가 좋아?');
+  eq('돌아온 방의 맥락', seen.at(-1).msgs.length, 5);
+  eq('이전 방', (await say(ak.secret, '이전 방')).text, '코딩 방입니다.');
+  eq('없는 방은 새로', (await say(ak.secret, '운동 방으로')).text, '운동 방이 없어서 새로 열었습니다. 말씀하세요.');
+  eq('이름 바꾸기', (await say(ak.secret, '방 이름 헬스로 바꿔 줘')).text, '방 이름을 헬스로 바꿨습니다.');
+  ok('뜻이 흐린 말은 물음으로', (await say(ak.secret, '회사 방 열어')).text.startsWith('답: 회사 방 열어'));
+  rooms = (await call('GET', '/api/rooms')).data.rooms;
+  eq('방 이름들', rooms.map((r) => r.title).sort(), ['제주 3월 여행', '코딩', '헬스']);
+  const gym = rooms.find((r) => r.title === '헬스').id, coding = rooms.find((r) => r.title === '코딩').id;
+
+  // 방금 것 옮기기: 헬스 방에 잘못 들어간 말을 코딩 방으로
+  eq('옮기기', (await say(ak.secret, '이거 코딩 방으로 옮겨 줘')).text, '방금 대화를 코딩 방으로 옮겼습니다. 여기서 이어 가세요.');
+  eq('옮긴 뒤 헬스 방', (await call('GET', `/api/rooms/${gym}/turns`)).data.turns.length, 0);
+  eq('옮긴 뒤 코딩 방', (await call('GET', `/api/rooms/${coding}/turns`)).data.turns.map((t) => t.text).slice(-2), ['회사 방 열어', '답: 회사 방 열어 (말 1개)']);
+
+  // ── 기억해 둬
+  eq('기억', (await say(ak.secret, '기억해 둬 나는 땅콩을 못 먹어')).text, '기억해 두었습니다. 나는 땅콩을 못 먹어');
+  eq('메모', (await call('GET', '/api/memo')).data.memo, '- 나는 땅콩을 못 먹어');
+  await say(ak.secret, '간식 추천해 줘');
+  ok('메모가 지시에 들어간다', seen.at(-1).system.includes('사용자에 대한 메모:\n- 나는 땅콩을 못 먹어'));
+
+  // ── 눈앞을 묻는 말 → 사진 부탁 → 사진이 오면 그 물음으로 답
+  const p1 = await say(ak.secret, '이게 뭐야');
+  eq('사진 부탁', [p1.frames.map((f) => f.type), p1.frames[0].tool_call.command, p1.frames.at(-1).is_finish, p1.text], [['tool_call', 'tool_call'], 'take_photo', true, '']);
+  const beforePic = seen.length;
+  const p2 = await glasses(ak.secret, [{ role: 'user', type: 'image', text: '', image_url: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==' }]);
+  q = seen.at(-1);
+  eq('사진과 기다리던 물음', [seen.length - beforePic, q.hasImage, q.lastText], [1, true, '이게 뭐야']);
+  eq('꾸밈을 걷어 낸 답', p2.text, '사진에는 초록색 표지판이 보입니다.');
+  const lastTurns = (await call('GET', `/api/rooms/${coding}/turns`)).data.turns.slice(-2);
+  eq('사진은 두지 않고 표시만', [lastTurns[0].text, lastTurns[0].pic, lastTurns[1].text], ['이게 뭐야', 1, '사진에는 초록색 표지판이 보입니다.']);
+
+  // ── 방 고르기
+  // 처음 말을 거는 사람(지금 방이 없음): 있는 방 가운데서 고른다
+  await say(ak.secret, '렌터카 보험은 꼭 들어야 해?', 'U2');
+  const route = seen.findLast((s) => s.system.includes('어느 방 이야기인지'));
+  ok('방 고르는 물음', route.lastText.includes('제주 3월 여행') && route.lastText.includes('렌터카 보험') && route.max === 40);
+  eq('고른 방에 쌓인다', (await call('GET', `/api/rooms/${jeju}/turns`)).data.turns.at(-2).text, '렌터카 보험은 꼭 들어야 해?');
+  // 어느 방도 아니면 새 방
+  await say(ak.secret, '주식 공부를 시작하려는데', 'U3');
+  rooms = (await call('GET', '/api/rooms')).data.rooms;
+  ok('새 이야기는 새 방', rooms.some((r) => r.title === '주식 공부'));
+  // 말할 때마다 고르기: 코딩 방에 있다가 제주 이야기를 하면 알리고 옮겨 간다
+  eq('고르는 방식 바꾸기', (await call('PUT', '/api/settings', { prefs: { route: 'always', length: 'short' } })).data.prefs.route, 'always');
+  const hop = await say(ak.secret, '렌터카 반납은 몇 시까지야?');
+  ok('옮겨 간다고 알린다', hop.text.startsWith('제주 3월 여행 방에서 이어 갑니다. 답: 렌터카 반납'), hop.text);
+  eq('알리는 말은 적어 두지 않는다', (await call('GET', `/api/rooms/${jeju}/turns`)).data.turns.at(-1).text.startsWith('답: 렌터카 반납'), true);
+  eq('짧게 답하기', seen.at(-1).max, 180);
+  const stay = await say(ak.secret, '렌터카 주유는?');
+  ok('같은 방이면 알리지 않는다', stay.text.startsWith('답: 렌터카 주유'));
+  await call('PUT', '/api/settings', { prefs: { route: 'idle', length: 'normal' } });
+
+  // ── 길어지면 요약에 접어 넣는다
+  for (let i = 0; i < 4; i++) { await say(ak.secret, `길게 설명해 줘 ${i}`); await settle(); }
+  await settle();
+  const jr = (await call('GET', `/api/rooms/${jeju}`)).data.room;
+  ok('요약이 생긴다', jr.summary.startsWith('요약입니다.') && jr.summed > 0, JSON.stringify(jr));
+  const sumAsk = seen.findLast((s) => s.system.includes('지금까지를 다음 대화에서'));
+  ok('요약 물음에 오간 말', sumAsk.lastText.includes('사용자: 제주도 3월 날씨 어때?') && sumAsk.lastText.includes('방 제목: 제주 3월 여행'));
+  await say(ak.secret, '그래서 결론은?');
+  q = seen.at(-1);
+  ok('요약이 지시에 들어가고, 접힌 말은 빠진다', q.system.includes('이 방의 지금까지:\n요약입니다.') && !JSON.stringify(q.msgs).includes('제주도 3월 날씨 어때?') && q.msgs[0].role === 'user');
+
+  // ── 휴대폰에서 이어 쓰기
+  const web = await call('POST', `/api/rooms/${jeju}/ask`, { text: '휴대폰에서 이어서 물어봐' });
+  const lines = web.text.split('\n\n').filter((l) => l.startsWith('data: ')).map((l) => JSON.parse(l.slice(6)));
+  ok('휴대폰 답이 흘러온다', lines.filter((l) => l.delta).map((l) => l.delta).join('').startsWith('답: 휴대폰에서 이어서 물어봐') && lines.at(-1).done === true && lines.at(-1).room === jeju);
+  q = seen.at(-1);
+  ok('휴대폰용 지시와 같은 맥락', q.system.includes('휴대폰에서 이어 쓰고') && q.system.includes('요약입니다.') && q.max === 1400);
+  eq('어디서 한 말인지', (await call('GET', `/api/rooms/${jeju}/turns`)).data.turns.at(-1).via, '휴대폰');
+  eq('빈 말은 받지 않는다', (await call('POST', `/api/rooms/${jeju}/ask`, { text: '  ' })).status, 400);
+  const made = (await call('POST', '/api/rooms', {})).data.room;
+  eq('휴대폰에서 연 방', [made.title, made.auto_title], ['새 방', 1]);
+
+  // ── 방 손보기, 찾기, 내보내기
+  eq('이름·고정', (({ title, pinned }) => [title, pinned])((await call('PATCH', `/api/rooms/${made.id}`, { title: '  장보기  ', pinned: true })).data.room), ['장보기', 1]);
+  eq('고정한 방이 맨 위', (await call('GET', '/api/rooms')).data.rooms[0].title, '장보기');
+  const found = (await call('GET', '/api/search?q=' + encodeURIComponent('렌터카'))).data;
+  ok('찾기', found.turns.length >= 3 && found.turns.every((t) => t.text.includes('렌터카')) && found.turns[0].title === '제주 3월 여행');
+  eq('짧은 말은 찾지 않는다', (await call('GET', '/api/search?q=a')).data, { turns: [], rooms: [] });
+  eq('찾는 말의 기호는 글자로', (await call('GET', '/api/search?q=' + encodeURIComponent('%%'))).data.turns.length, 0);
+  const exp = await call('GET', `/api/rooms/${jeju}/export`);
+  ok('내보내기', exp.text.startsWith('# 제주 3월 여행') && exp.text.includes('제주도 3월 날씨 어때?') && exp.res.headers.get('content-disposition').includes('.md'));
+  const t0 = (await call('GET', `/api/rooms/${coding}/turns`)).data.turns;
+  await call('POST', `/api/turns/${t0[0].id}/move`, { room: made.id });
+  eq('말 하나 옮기기', (await call('GET', `/api/rooms/${made.id}/turns`)).data.turns.map((t) => t.id), [t0[0].id]);
+  await call('DELETE', `/api/turns/${t0[0].id}`);
+  eq('말 하나 지우기', (await call('GET', `/api/rooms/${made.id}/turns`)).data.turns.length, 0);
+  eq('방 지우기', [(await call('DELETE', `/api/rooms/${made.id}`)).status, (await call('GET', `/api/rooms/${made.id}`)).status], [200, 404]);
+  eq('메모 고치기', [(await call('PUT', '/api/memo', { memo: '- 고친 메모' })).status, (await call('GET', '/api/memo')).data.memo], [200, '- 고친 메모']);
+
+  // ── 다른 대화 서비스가 읽고 쓰는 길 (MCP)
+  const mk = (await call('POST', '/api/keys', { kind: 'mcp', label: '내 대화 앱' })).data;
+  ok('연결 주소', mk.url.startsWith(BASE + '/mcp/glm_') && !mk.secret);
+  const mcp = async (body, url = mk.url, method = 'POST') => {
+    const res = await fetch(url, { method, headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: method === 'POST' ? JSON.stringify(body) : undefined });
+    const text = await res.text();
+    return { status: res.status, data: text ? JSON.parse(text) : null };
+  };
+  eq('틀린 주소', (await mcp({ jsonrpc: '2.0', id: 1, method: 'ping' }, BASE + '/mcp/glm_nope')).status, 401);
+  eq('GET 은 받지 않는다', (await mcp(null, mk.url, 'GET')).status, 405);
+  const init = (await mcp({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 't', version: '1' } } })).data;
+  eq('인사', [init.result.protocolVersion, init.result.serverInfo.name, !!init.result.capabilities.tools], ['2025-03-26', 'glim-rooms', true]);
+  eq('모르는 판은 가장 새 판으로', (await mcp({ jsonrpc: '2.0', id: 2, method: 'initialize', params: { protocolVersion: '1999-01-01' } })).data.result.protocolVersion, '2025-06-18');
+  eq('알림에는 답하지 않는다', (await mcp({ jsonrpc: '2.0', method: 'notifications/initialized' })).status, 202);
+  eq('도구 목록', (await mcp({ jsonrpc: '2.0', id: 3, method: 'tools/list' })).data.result.tools.map((t) => t.name), ['rooms_list', 'room_read', 'rooms_search', 'room_note', 'memo_read', 'memo_add']);
+  const callTool = async (name, args) => (await mcp({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name, arguments: args } })).data.result;
+  ok('방 목록 읽기', (await callTool('rooms_list', {})).content[0].text.includes('제주 3월 여행'));
+  const read = await callTool('room_read', { room: '제주', limit: 4 });
+  ok('방 읽기(제목으로)', read.isError === false && read.content[0].text.includes('지금까지: 요약입니다.') && read.content[0].text.includes('사용자: 휴대폰에서 이어서 물어봐'));
+  ok('찾기 도구', (await callTool('rooms_search', { query: '렌터카' })).content[0].text.includes('제주 3월 여행'));
+  eq('글 남기기', (await callTool('room_note', { text: '밖에서 정리한 일정입니다.' })).content[0].text, '받은 글 방에 남겼습니다.');
+  rooms = (await call('GET', '/api/rooms')).data.rooms;
+  const inbox = rooms.find((r) => r.title === '받은 글');
+  eq('받은 글 방', [(await call('GET', `/api/rooms/${inbox.id}/turns`)).data.turns.map((t) => [t.role, t.via, t.text])], [[['agent', '밖에서', '밖에서 정리한 일정입니다.']]]);
+  await callTool('room_note', { text: '둘째 글' });
+  eq('받은 글 방은 하나', (await call('GET', '/api/rooms')).data.rooms.filter((r) => r.title === '받은 글').length, 1);
+  await callTool('memo_add', { text: '아침형 인간' });
+  eq('메모 도구', (await callTool('memo_read', {})).content[0].text, '- 고친 메모\n- 아침형 인간');
+  eq('없는 방', (await callTool('room_read', { room: 'zzzz' })).isError, true);
+  eq('모르는 도구', (await mcp({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'rm_rf', arguments: {} } })).data.error.code, -32602);
+  eq('모르는 일', (await mcp({ jsonrpc: '2.0', id: 5, method: 'resources/list' })).data.error.code, -32601);
+  eq('묶음 요청', (await mcp([{ jsonrpc: '2.0', id: 6, method: 'ping' }, { jsonrpc: '2.0', method: 'notifications/initialized' }])).data.length, 1);
+  // 받은 글 방은 방 고르기의 후보가 아닙니다
+  await say(ak.secret, '파이썬 딕셔너리는?', 'U4');
+  ok('받은 글은 후보에서 빠진다', !seen.findLast((s) => s.system.includes('어느 방 이야기인지')).lastText.includes('받은 글'));
+
+  // ── 안경 앱 짝짓기: 안경이 숫자를 띄우고, 휴대폰에서 그 숫자를 넣으면 안경이 열쇠를 받아 간다
+  const ps = await (await fetch(BASE + '/pair/start', { method: 'POST' })).json();
+  ok('짝짓기 시작', /^\d{6}$/.test(ps.code) && ps.poll.startsWith('glq_') && ps.minutes === 10);
+  const poll = async (id = ps.id, secret = ps.poll) => (await (await fetch(BASE + '/pair/poll?id=' + id, { headers: { 'x-pair': secret } })).json());
+  eq('아직 기다림', await poll(), { state: 'wait' });
+  eq('받는 쪽 비밀이 틀리면', await poll(ps.id, 'glq_wrong'), { state: 'gone' });
+  eq('들어오지 않은 사람은 못 붙인다', (await call('POST', '/api/pair', { code: ps.code }, { noCookie: true, keepJar: true })).status, 401);
+  eq('틀린 숫자', (await call('POST', '/api/pair', { code: ps.code === '111111' ? '222222' : '111111' })).status, 404);
+  eq('숫자가 아닌 것', (await call('POST', '/api/pair', { code: 'abc' })).status, 400);
+  eq('맞는 숫자', (await call('POST', '/api/pair', { code: ps.code.slice(0, 3) + ' ' + ps.code.slice(3) })).data, { ok: true });
+  const got = await poll();
+  ok('안경이 열쇠를 받는다', got.state === 'ready' && got.key.startsWith('gla_'));
+  eq('열쇠는 한 번만', await poll(), { state: 'gone' });
+  const app = await fetch(BASE + '/agent/sse', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + got.key, 'x-glim-client': 'aiui' },
+    body: JSON.stringify({ message_id: 'p1', agent_id: 'glim-aiui', user_id: 'U1', message: [{ role: 'user', type: 'text', text: '지금 무슨 방이야' }] }) });
+  const appFrames = (await app.text()).split('\n\n').filter((f) => f.startsWith('event:message')).map((f) => JSON.parse(f.split('\ndata:')[1]));
+  ok('안경 앱에는 방 이름을 덧붙인다', appFrames.at(-1).is_finish === true && typeof appFrames.at(-1).glim.room === 'string' && appFrames.at(-1).glim.room.length > 0 && !appFrames[0].glim, JSON.stringify(appFrames));
+  ok('다른 곳에는 규격 그대로', !(await say(ak.secret, '지금 무슨 방이야')).frames.some((f) => 'glim' in f));
+
+  // ── 안경에 넣는 에이전트(aiui/)의 논리를 이 서버에 붙여 돌려 봅니다.
+  // 안경의 실행 환경은 여기 없으므로 말 알아듣기·카메라·저장소는 흉내로 채웁니다. 화면 그리기는 보지 못합니다.
+  {
+    const ink = readFileSync(new URL('../../aiui/pages/index/index.ink', import.meta.url), 'utf8');
+    const src = ink.split('<script setup>')[1].split('</script>')[0]
+      .replace("import { BASE, LANG } from '../../config.js';", `const BASE = ${JSON.stringify(BASE)}, LANG = 'ko-KR';`);
+    ok('에이전트 글에서 설정 줄을 찾았다', src.includes('const BASE = "http'));
+    mkdirSync('.tmp', { recursive: true });
+    writeFileSync('.tmp/agent.mjs', src);
+    const box = new Map();
+    globalThis.localStorage = { getItem: (k) => (box.has(k) ? box.get(k) : null), setItem: (k, v) => box.set(k, String(v)), removeItem: (k) => box.delete(k) };
+    let nextSaid = '';
+    globalThis.SpeechRecognition = class {
+      start() { setTimeout(() => { if (nextSaid) this.onresult({ results: [Object.assign([{ transcript: nextSaid }], { isFinal: true })] }); this.onend(); }, 20); }
+      stop() {} abort() {}
+    };
+    let shots = 0, tracksStopped = 0;
+    const media = { getUserMedia: async () => ({ getVideoTracks: () => [{}], getTracks: () => [{ stop: () => { tracksStopped++; } }] }) };
+    try { globalThis.navigator.mediaDevices = media; } catch { Object.defineProperty(globalThis, 'navigator', { value: { mediaDevices: media }, configurable: true }); }
+    globalThis.ImageCapture = class { async takePhoto() { shots++; return new Blob([new Uint8Array([255, 216, 255, 224, 1, 2, 3])], { type: 'image/jpeg' }); } };
+    const mod = await import(new URL('../.tmp/agent.mjs?' + Date.now(), import.meta.url));
+    const page = Object.create(mod.default);
+    page.data = { ...mod.default.data };
+    page.setData = function (o) { Object.assign(this.data, o); };
+    const until = async (cond, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { if (cond()) return true; await sleep(40); } return false; };
+    const key = (code) => { const e = { code, prevented: false, preventDefault() { this.prevented = true; } }; page.onKeyDown(e); return e; };
+
+    page.onLoad();
+    ok('처음 열면 숫자를 띄운다', await until(() => /^\d{3} \d{3}$/.test(page.data.code)) && page.data.mode === 'pair', JSON.stringify(page.data));
+    eq('짝이 없을 때 탭은 아무 일도 하지 않는다', [key('Enter').prevented, page.data.mode], [true, 'pair']);
+    eq('휴대폰에서 숫자 넣기', (await call('POST', '/api/pair', { code: page.data.code })).data, { ok: true });
+    ok('열쇠를 받아 말할 준비가 된다', await until(() => page.data.mode === 'talk') && box.get('glim.rooms.key').startsWith('gla_') && page.data.hint.includes('탭: 말하기'));
+
+    nextSaid = '렌터카 반납 전에 주유해야 해?';
+    key('Enter');
+    ok('탭하면 듣는다', page.data.state === '듣는 중');
+    ok('들은 말을 보내고 답을 띄운다', await until(() => page.data.answer.startsWith('답: 렌터카 반납 전에 주유해야 해?') && page.data.state === '' && page.data.hint.includes('탭: 말하기')), JSON.stringify(page.data));
+    ok('지금 방 이름이 뜬다', page.data.room.length > 0 && page.data.room !== '대화방', page.data.room);
+    eq('들은 말도 남긴다', page.data.heard, '렌터카 반납 전에 주유해야 해?');
+
+    nextSaid = '새 방 장보기';
+    page.onVoiceWakeup({ preventDefault() { this.done = true; } });
+    ok('부르는 말로도 듣고, 방 명령이 통한다', await until(() => page.data.answer === '장보기 방을 열었습니다. 말씀하세요.' && page.data.room === '장보기'), JSON.stringify(page.data));
+
+    nextSaid = '이게 뭐야';
+    key('Enter');
+    ok('눈앞을 물으면 찍어서 다시 보낸다', await until(() => page.data.answer === '사진에는 초록색 표지판이 보입니다.' && page.data.hint.includes('탭: 말하기')) && shots === 1 && tracksStopped === 1, JSON.stringify([page.data, shots, tracksStopped]));
+    ok('사진은 글자 주소로 간다', seen.at(-1).hasImage && seen.at(-1).lastText === '이게 뭐야');
+
+    eq('쓸어서 넘기기', [key('ArrowDown').prevented, page.data.top, (key('ArrowUp'), page.data.top), (key('ArrowUp'), page.data.top)], [true, 110, 0, 0]);
+    // 답을 기다리는 중에 탭하면 그만둔다
+    nextSaid = '길게 설명해 줘';
+    key('Enter');
+    await until(() => page.data.state === '생각하는 중' || page.data.answer.length > 0);
+    key('Enter');
+    eq('기다리는 중의 탭은 그만두기', [page.data.guide, page.data.hint.includes('탭: 말하기')], ['그만두었습니다.', true]);
+    nextSaid = '';
+    key('Enter');
+    ok('들린 말이 없으면 그렇게 알린다', await until(() => page.data.guide.includes('들린 말이 없습니다')));
+
+    // 휴대폰에서 이 안경의 연결을 끊으면, 다음 말에서 다시 짝짓기로 돌아간다
+    const mineKeys = (await call('GET', '/api/keys')).data.keys.filter((k) => k.label === '안경 앱');
+    for (const k of mineKeys) await call('DELETE', '/api/keys/' + k.id);
+    nextSaid = '아직 되나';
+    key('Enter');
+    ok('끊긴 열쇠는 버리고 다시 짝을 짓는다', await until(() => page.data.mode === 'pair' && /^\d{3} \d{3}$/.test(page.data.code)) && !box.has('glim.rooms.key'), JSON.stringify(page.data));
+    page.onUnload();
+  }
+
+  // ── 모델이 거절할 때: 안경에는 말로 알린다
+  await call('PUT', '/api/settings', { model: { key: 'BAD' } });
+  const turnsBefore = (await call('GET', '/api/state')).data.counts.turns;
+  const badKey = await say(ak.secret, '안녕');
+  ok('열쇠가 틀리면 그렇게 말한다', badKey.text.includes('모델이 열쇠를 받아 주지 않습니다') && badKey.frames.at(-1).is_finish === true, badKey.raw);
+  eq('연결 시험도 알린다', (await call('POST', '/api/test', {})).data.ok, false);
+  eq('실패한 말은 쌓지 않는다', (await call('GET', '/api/state')).data.counts.turns, turnsBefore);
+  // Anthropic 꼴로도 같은 길이 돕니다
+  await call('PUT', '/api/settings', { model: { url: `http://127.0.0.1:${MODEL_PORT}`, kind: 'anthropic', key: 'ak-ant' } });
+  const ant = await say(ak.secret, '다른 꼴로도 되나');
+  q = seen.at(-1);
+  ok('Anthropic 꼴', ant.text.startsWith('답: 다른 꼴로도 되나') && q.url === '/v1/messages' && q.auth === 'ak-ant' && typeof q.system === 'string');
+
+  // ── 기기 들이기와 내보내기
+  const keys = (await call('GET', '/api/keys')).data;
+  eq('열쇠 목록', [keys.keys.map((k) => k.kind).sort(), JSON.stringify(keys).includes('hash')], [['agent', 'mcp', 'web'], false]);
+  const link = (await call('POST', '/api/link', {})).data;
+  const token = link.url.split('#enter=')[1];
+  const mine = jar;
+  const other = await call('POST', '/api/enter', { link: token }, { noCookie: true, keepJar: true });
+  ok('다른 기기 들이기', other.status === 200 && /glim=glw_/.test(other.res.headers.get('set-cookie')));
+  eq('들이는 주소는 한 번만', (await call('POST', '/api/enter', { link: token }, { noCookie: true, keepJar: true })).status, 403);
+  eq('기기가 둘', (await call('GET', '/api/keys')).data.keys.filter((k) => k.kind === 'web').length, 2);
+  await call('DELETE', `/api/keys/${ak.id}`);
+  eq('끊은 안경 열쇠', (await say(ak.secret, '안녕')).status, 401);
+  eq('지우기 확인 글', (await call('POST', '/api/wipe', { sure: '네' })).status, 400);
+  await call('POST', '/api/wipe', { sure: '모두 지우기' });
+  eq('모두 지운 뒤', [(await call('GET', '/api/state')).data.counts, (await call('GET', '/api/memo')).data.memo], [{ rooms: 0, turns: 0 }, '']);
+  await call('POST', '/api/logout', {});
+  jar = mine;
+  eq('나간 뒤', (await call('GET', '/api/rooms')).status, 401);
+} catch (e) {
+  fail++;
+  console.log('시험이 멈췄습니다: ' + (e && e.stack || e));
+  console.log(log.slice(-1500));
+}
+
+stop();
+console.log(`e2e: 통과 ${pass}, 실패 ${fail}`);
+process.exit(fail ? 1 : 0);

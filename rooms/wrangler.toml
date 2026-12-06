@@ -1,0 +1,21 @@
+# Glim 대화방 서버. `npx wrangler deploy` 로 올립니다.
+name = "glim-rooms"
+main = "src/worker.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+# 휴대폰 화면(ui.html)을 글 그대로 묶어 넣습니다.
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
+
+# 저장소. 직접 띄우려면 `npx wrangler d1 create glim-rooms` 로 만든 뒤 나온 id 로 바꿔 넣습니다.
+# 표는 서버가 처음 뜰 때 스스로 만듭니다.
+[[d1_databases]]
+binding = "DB"
+database_name = "glim-rooms"
+database_id = "2bba50c5-baa8-4067-aaf3-db707ac4c68d"
+
+[observability]
+enabled = true

@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b0d0c" media="(prefers-color-scheme:dark)">
+<meta name="theme-color" content="#f7f7f5" media="(prefers-color-scheme:light)">
+<title>Glim 대화방</title>
+<link rel="icon" href="/icon.svg">
+<link rel="manifest" href="/manifest.webmanifest">
+<style>
+:root{--bg:#f7f7f5;--surface:#fff;--sunk:#eeefeb;--line:#e2e4df;--line-2:#cfd3cb;--ink:#161a18;--ink-2:#575e59;--ink-3:#7c837d;--accent:#8a5a0c;--accent-soft:#f6ead2;--accent-ink:#fff;--lens:#6ef7a0;--lens-dim:#2f7a4c;--ok:#19633a;--bad:#a3321f;--bad-soft:#fbe9e5;--me:#1f2623;--me-ink:#f3f6f4;
+--mono:ui-monospace,"SF Mono","Roboto Mono","Nanum Gothic Coding",monospace;--sans:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Segoe UI",sans-serif;--r:14px}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0b0d0c;--surface:#141816;--sunk:#0f1211;--line:#262b28;--line-2:#3a413c;--ink:#eef2ef;--ink-2:#a3aca6;--ink-3:#7b837d;--accent:#e8b057;--accent-soft:#2a2114;--accent-ink:#1a1509;--ok:#5fd68f;--bad:#ff8f7a;--bad-soft:#2c1512;--me:#e8b057;--me-ink:#1a1509}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overscroll-behavior-y:none;word-break:keep-all;overflow-wrap:anywhere}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+h1,h2,h3,p{margin:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+#app{max-width:720px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}
+.bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:6px;height:56px;padding:0 8px 0 16px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar h1{font-size:17px;font-weight:700;letter-spacing:-.02em;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .dot{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 34% 34%,var(--lens),var(--lens-dim) 60%,#08150e);flex:none;margin-right:4px}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--ink-2);flex:none}
+.ib:active{background:var(--sunk)}
+.ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.back{margin-left:-10px}
+.pad{padding:16px}
+.muted{color:var(--ink-2)}
+.small{font-size:13.5px;line-height:1.55}
+.eyebrow{font:650 12.5px/1 var(--sans);letter-spacing:.02em;color:var(--ink-3);margin:24px 2px 10px}
+.eyebrow:first-child{margin-top:4px}
+
+/* 방 목록 */
+.rooms{list-style:none;margin:0;padding:0}
+.rooms li{border-bottom:1px solid var(--line)}
+.room{display:block;width:100%;text-align:left;padding:14px 16px;min-height:68px}
+.room:active{background:var(--sunk)}
+.room .t{display:flex;align-items:baseline;gap:8px}
+.room .t b{font-weight:650;letter-spacing:-.01em;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room .t time{font:500 12px/1 var(--mono);color:var(--ink-3);flex:none}
+.room .l{color:var(--ink-2);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.pin{color:var(--accent);font-size:12px;flex:none}
+.fab{position:fixed;right:max(16px,calc(50% - 344px));bottom:calc(20px + env(safe-area-inset-bottom));height:52px;padding:0 20px 0 16px;border-radius:26px;background:var(--accent);color:var(--accent-ink);font-weight:650;display:flex;align-items:center;gap:8px;box-shadow:0 6px 20px rgba(0,0,0,.22);z-index:15}
+.fab svg{width:20px;height:20px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.step{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:14px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.step i{font:600 12px/24px var(--mono);font-style:normal;width:24px;height:24px;border-radius:50%;text-align:center;background:var(--sunk);color:var(--ink-2);flex:none}
+.step.done i{background:var(--ok);color:var(--bg)}
+.step b{display:block;font-weight:650}
+.step span{color:var(--ink-2);font-size:14px}
+
+/* 대화 */
+.talk{flex:1;padding:12px 12px 8px;display:flex;flex-direction:column;gap:6px}
+.day{align-self:center;font:500 11.5px/1 var(--mono);color:var(--ink-3);margin:12px 0 6px}
+.b{max-width:86%;padding:9px 13px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere;position:relative}
+.b.me{align-self:flex-end;background:var(--me);color:var(--me-ink);border-bottom-right-radius:6px}
+.b.it{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:6px}
+.b.err{align-self:flex-start;background:var(--bad-soft);color:var(--bad);border-radius:12px;font-size:14.5px}
+.b.wait::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.5;margin-left:4px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.12}}
+.via{font:500 11px/1 var(--mono);color:var(--ink-3);margin:1px 6px 6px}
+.via.me{align-self:flex-end}
+.sum{margin:4px 0 8px;padding:12px 14px;border:1px dashed var(--line-2);border-radius:var(--r);font-size:14px;color:var(--ink-2)}
+.sum b{display:block;font:650 12px/1 var(--sans);color:var(--ink-3);margin-bottom:6px}
+.older{align-self:center;font-size:14px;color:var(--accent);padding:10px 14px}
+.composer{position:sticky;bottom:0;z-index:10;display:flex;align-items:flex-end;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+.composer textarea{flex:1;min-height:44px;max-height:160px;resize:none;border:1px solid var(--line-2);border-radius:22px;padding:10px 16px;background:var(--surface);line-height:1.45;outline:none}
+.composer textarea:focus{border-color:var(--accent)}
+.send{width:44px;height:44px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;flex:none}
+.send:disabled{opacity:.35}
+.send svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.thumb{position:relative;margin:0 8px 0 60px;align-self:flex-start}
+.thumb img{height:64px;border-radius:10px;border:1px solid var(--line);display:block}
+.thumb button{position:absolute;top:-8px;right:-8px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:14px;line-height:24px}
+
+/* 양식 */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:14px}
+label.f{display:grid;gap:6px;font-size:14px;color:var(--ink-2)}
+.in,select.in,textarea.in{width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line-2);border-radius:10px;background:var(--bg);color:var(--ink);outline:none}
+.in:focus{border-color:var(--accent)}
+textarea.in{min-height:220px;line-height:1.6;resize:vertical}
+.in.mono{font-family:var(--mono);font-size:14px}
+.btn{min-height:46px;padding:0 18px;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:650}
+.btn.line{background:none;border:1px solid var(--line-2);color:var(--ink)}
+.btn.bad{background:none;border:1px solid var(--bad);color:var(--bad)}
+.btn:disabled{opacity:.4}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row .grow{flex:1}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line-2);border-radius:12px;overflow:hidden}
+.seg button{min-height:44px;padding:0 8px;font-size:14.5px;color:var(--ink-2)}
+.seg button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);font-weight:650}
+.seg button+button{border-left:1px solid var(--line-2)}
+.note{font-size:13.5px;color:var(--ink-2);line-height:1.55}
+.okay{color:var(--ok)}.bad-t{color:var(--bad)}
+.code{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:var(--sunk);font:500 13px/1.5 var(--mono);overflow:hidden}
+.code span{flex:1;min-width:0;overflow-wrap:anywhere}
+.code button{flex:none;color:var(--accent);font:600 13px/1 var(--sans);padding:8px 6px}
+.keys{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.keys li{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+.keys li div{flex:1;min-width:0}
+.keys small{display:block;color:var(--ink-3);font-size:12.5px}
+.keys button{color:var(--bad);font-size:14px;padding:8px}
+ol.how{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14.5px;color:var(--ink-2)}
+ol.how b{color:var(--ink);font-weight:600}
+.hits{list-style:none;margin:0;padding:0}
+.hits li{border-bottom:1px solid var(--line)}
+.hit{display:block;width:100%;text-align:left;padding:12px 16px}
+.hit small{display:block;font:500 12px/1.4 var(--mono);color:var(--ink-3)}
+.hit mark{background:var(--accent-soft);color:var(--accent);border-radius:3px;padding:0 1px}
+.empty{padding:40px 24px;text-align:center;color:var(--ink-2)}
+
+/* 아래에서 올라오는 판 */
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:720px;background:var(--surface);border-radius:20px 20px 0 0;padding:10px 12px calc(14px + env(safe-area-inset-bottom));max-height:86dvh;overflow:auto}
+.sheet h2{font-size:15px;font-weight:650;padding:10px 8px 6px;color:var(--ink-2)}
+.sheet .opt{display:block;width:100%;text-align:left;min-height:50px;padding:0 10px;border-radius:12px;font-size:16px}
+.sheet .opt:active{background:var(--sunk)}
+.sheet .opt.bad-t{color:var(--bad)}
+.sheet .form{display:grid;gap:12px;padding:8px}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14.5px;z-index:60;max-width:88vw;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.gate{flex:1;display:grid;place-content:center;gap:18px;padding:28px;text-align:center}
+.gate .big{width:64px;height:64px;border-radius:50%;margin:0 auto;background:radial-gradient(circle at 34% 34%,var(--lens),var(--lens-dim) 60%,#08150e);box-shadow:0 0 30px color-mix(in srgb,var(--lens) 35%,transparent)}
+.gate h1{font-size:22px;letter-spacing:-.02em}
+.gate form{display:grid;gap:10px;width:min(340px,80vw);margin:0 auto}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app" aria-live="polite"></div>
+<script>
+'use strict';
+// Glim 대화방 — 휴대폰 화면. 받은 글은 언제나 글자로만 넣습니다(innerHTML 을 쓰지 않습니다).
+
+const app = document.getElementById('app');
+const S = { state: null, rooms: [], busy: false };
+
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'value') el.value = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  return el;
+}
+const ICONS = {
+  back: 'M15 5l-7 7 7 7', more: 'M5 12h.01M12 12h.01M19 12h.01', search: 'M11 4a7 7 0 105 12l4 4M11 4a7 7 0 010 14',
+  plus: 'M12 5v14M5 12h14', send: 'M5 12l14-7-5 7 5 7-14-7z', photo: 'M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 100-7 3.5 3.5 0 000 7z',
+};
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.setAttribute('d', ICONS[name]); svg.append(p);
+  return svg;
+}
+const ib = (name, label, onclick, cls = '') => h('button', { class: 'ib ' + cls, 'aria-label': label, title: label, onclick }, icon(name));
+
+async function api(method, path, body) {
+  const headers = {};
+  if (method !== 'GET') headers['x-glim'] = '1';
+  if (body !== undefined) headers['content-type'] = 'application/json';
+  let res;
+  try { res = await fetch('/api' + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }); }
+  catch { throw new Error('서버에 닿지 못했습니다. 연결을 확인해 주세요.'); }
+  let data = null;
+  try { data = await res.json(); } catch { /* 글이 아닌 답 */ }
+  if (res.status === 401 && S.state && S.state.authed) { S.state = null; boot(); }
+  if (!res.ok) throw new Error((data && data.error) || '일이 꼬였습니다 (' + res.status + ')');
+  return data;
+}
+
+let toastTimer = 0;
+function toast(text) {
+  document.querySelectorAll('.toast').forEach((t) => t.remove());
+  const t = h('div', { class: 'toast', role: 'status' }, text);
+  document.body.append(t);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.remove(), 2600);
+}
+async function copy(text, what = '복사했습니다') {
+  try { await navigator.clipboard.writeText(text); toast(what); } catch { toast('복사하지 못했습니다. 길게 눌러 복사해 주세요.'); }
+}
+
+/** 아래에서 올라오는 판. 닫는 함수를 돌려줍니다. */
+function sheet(title, build) {
+  const close = () => { veil.remove(); document.removeEventListener('keydown', esc); };
+  const esc = (e) => { if (e.key === 'Escape') close(); };
+  const box = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, h('h2', {}, title));
+  const veil = h('div', { class: 'veil', onclick: (e) => { if (e.target === veil) close(); } }, box);
+  build(box, close);
+  document.body.append(veil);
+  document.addEventListener('keydown', esc);
+  const first = box.querySelector('input,textarea,button');
+  if (first) first.focus();
+  return close;
+}
+function menu(title, items) {
+  sheet(title, (box, close) => {
+    for (const it of items) if (it) box.append(h('button', { class: 'opt' + (it.bad ? ' bad-t' : ''), onclick: () => { close(); it.run(); } }, it.label));
+    box.append(h('button', { class: 'opt muted', onclick: close }, '닫기'));
+  });
+}
+function prompt2(title, value, okLabel, placeholder = '') {
+  return new Promise((resolve) => {
+    sheet(title, (box, close) => {
+      const input = h('input', { class: 'in', value: value || '', placeholder, maxlength: '30', enterkeyhint: 'done' });
+      const form = h('form', { class: 'form', onsubmit: (e) => { e.preventDefault(); const v = input.value.trim(); close(); resolve(v || null); } },
+        input, h('button', { class: 'btn' }, okLabel));
+      box.append(form);
+      setTimeout(() => { input.focus(); input.select(); }, 30);
+    });
+  });
+}
+function confirm2(title, text, okLabel) {
+  return new Promise((resolve) => {
+    sheet(title, (box, close) => {
+      box.append(h('div', { class: 'form' }, h('p', { class: 'note' }, text),
+        h('button', { class: 'btn bad', onclick: () => { close(); resolve(true); } }, okLabel),
+        h('button', { class: 'btn line', onclick: () => { close(); resolve(false); } }, '그만두기')));
+    });
+  });
+}
+
+function ago(at) {
+  const d = Date.now() - at, m = Math.floor(d / 60000);
+  if (m < 1) return '방금';
+  if (m < 60) return m + '분 전';
+  if (m < 24 * 60) return Math.floor(m / 60) + '시간 전';
+  const day = new Date(at), now = new Date();
+  if (m < 48 * 60 && new Date(now - 86400000).getDate() === day.getDate()) return '어제';
+  return (day.getFullYear() === now.getFullYear() ? '' : day.getFullYear() + '. ') + (day.getMonth() + 1) + '월 ' + day.getDate() + '일';
+}
+const dayOf = (at) => { const d = new Date(at); return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; };
+const clockOf = (at) => new Date(at).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
+
+function show(...nodes) { app.replaceChildren(...nodes.flat().filter(Boolean)); window.scrollTo(0, 0); }
+function bar(title, opt = {}) {
+  return h('header', { class: 'bar' },
+    opt.back ? ib('back', '뒤로', () => { location.hash = opt.back === true ? '#/' : opt.back; }, 'back') : h('span', { class: 'dot' }),
+    h('h1', opt.onTitle ? { onclick: opt.onTitle, role: 'button', tabindex: '0' } : {}, title), opt.right || []);
+}
+
+// ───────────── 들어오기
+
+async function boot() {
+  const hash = location.hash;
+  let m;
+  try {
+    if ((m = hash.match(/^#setup=(.+)$/))) { history.replaceState(null, '', '#/'); await api('POST', '/claim', { code: decodeURIComponent(m[1]) }); toast('이 서버의 주인이 되었습니다'); }
+    else if ((m = hash.match(/^#enter=(.+)$/))) { history.replaceState(null, '', '#/'); await api('POST', '/enter', { link: decodeURIComponent(m[1]) }); toast('이 기기를 들였습니다'); }
+  } catch (e) { S.gateError = e.message; }
+  try { S.state = await api('GET', '/state'); } catch (e) { return show(h('div', { class: 'gate' }, h('div', { class: 'big' }), h('p', {}, e.message), h('button', { class: 'btn', onclick: boot }, '다시 해 보기'))); }
+  if (!S.state.authed) return gate();
+  route();
+}
+
+function gate() {
+  const claimed = S.state.claimed;
+  const input = h('input', { class: 'in mono', placeholder: claimed ? '들이는 주소의 끝부분' : '처음 코드', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+  const err = h('p', { class: 'small bad-t' }, S.gateError || '');
+  S.gateError = '';
+  const form = h('form', { onsubmit: async (e) => {
+    e.preventDefault();
+    const v = input.value.trim().replace(/^.*#(setup|enter)=/, '');
+    if (!v) return;
+    try { await api('POST', claimed ? '/enter' : '/claim', claimed ? { link: v } : { code: v }); await boot(); }
+    catch (ex) { err.textContent = ex.message; }
+  } }, input, h('button', { class: 'btn' }, claimed ? '들어가기' : '주인 되기'), err);
+  show(h('div', { class: 'gate' }, h('div', { class: 'big' }), h('h1', {}, 'Glim 대화방'),
+    h('p', { class: 'muted' }, claimed
+      ? '이미 주인이 있는 서버입니다. 들어와 있는 기기의 설정에서 "다른 기기 들이기"를 눌러 받은 주소로 열어 주세요.'
+      : '아직 주인이 없는 서버입니다. 받은 주소로 열면 바로 들어옵니다. 코드만 받았다면 아래에 넣어 주세요.'),
+    form));
+}
+
+// ───────────── 길
+
+window.addEventListener('hashchange', () => { if (S.state && S.state.authed) route(); });
+function route() {
+  const hsh = location.hash || '#/';
+  let m;
+  if ((m = hsh.match(/^#\/r\/([a-z0-9]+)$/))) return roomView(m[1]);
+  if (hsh === '#/search') return searchView();
+  if (hsh === '#/memo') return memoView();
+  if (hsh === '#/settings') return settingsView();
+  if (hsh === '#/link') return linkView();
+  return homeView();
+}
+
+// ───────────── 방 목록
+
+async function homeView() {
+  const right = [ib('search', '찾기', () => { location.hash = '#/search'; }), ib('more', '더 보기', () => menu('대화방', [
+    { label: '나에 대한 메모', run: () => { location.hash = '#/memo'; } },
+    { label: '안경과 다른 서비스 연결', run: () => { location.hash = '#/link'; } },
+    { label: '설정', run: () => { location.hash = '#/settings'; } },
+  ]))];
+  const list = h('ul', { class: 'rooms' });
+  const body = h('div', {});
+  show(bar('대화방', { right }), body, h('button', { class: 'fab', onclick: newRoom }, icon('plus'), '새 방'));
+  try {
+    const [st, r] = await Promise.all([api('GET', '/state'), api('GET', '/rooms')]);
+    S.state = st; S.rooms = r.rooms;
+  } catch (e) { return body.replaceChildren(h('p', { class: 'empty' }, e.message)); }
+  const st = S.state;
+  const steps = [
+    { done: st.model.set, title: '모델 넣기', text: '방과 맥락은 이 서버가 쥐고, 답은 내가 고른 모델이 합니다.', go: '#/settings' },
+    { done: st.agents > 0, title: '안경 연결하기', text: '안경의 기본 어시스턴트가 이 서버를 부르게 합니다.', go: '#/link' },
+    { done: S.rooms.length > 0, title: '말 걸어 보기', text: '안경에서 말하거나, 아래 "새 방"으로 여기서 시작합니다.', go: null },
+  ];
+  const kids = [];
+  if (steps.some((s) => !s.done)) {
+    kids.push(h('div', { class: 'pad' }, h('p', { class: 'eyebrow' }, '처음 할 일'), h('ol', { class: 'steps' }, steps.map((s, i) =>
+      h('li', {}, h('button', { class: 'step' + (s.done ? ' done' : ''), onclick: () => { if (s.go) location.hash = s.go; else newRoom(); } },
+        h('i', {}, s.done ? '✓' : String(i + 1)), h('div', {}, h('b', {}, s.title), h('span', {}, s.text))))))));
+  }
+  for (const r of S.rooms) {
+    list.append(h('li', {}, h('button', { class: 'room', onclick: () => { location.hash = '#/r/' + r.id; } },
+      h('div', { class: 't' }, r.pinned ? h('span', { class: 'pin', title: '고정' }, '●') : null, h('b', {}, r.title), h('time', {}, ago(r.updated))),
+      h('div', { class: 'l' }, r.last ? r.last.replace(/\s+/g, ' ') : '아직 오간 말이 없습니다'))));
+  }
+  if (S.rooms.length) kids.push(list, h('div', { style: 'height:96px' }));
+  else if (!steps.some((s) => !s.done)) kids.push(h('p', { class: 'empty' }, '아직 방이 없습니다.'));
+  body.replaceChildren(...kids);
+}
+async function newRoom() {
+  try { const r = await api('POST', '/rooms', {}); location.hash = '#/r/' + r.room.id; } catch (e) { toast(e.message); }
+}
+
+// ───────────── 방 하나
+
+async function roomView(id) {
+  let room = null, oldest = 0, image = '';
+  const talk = h('div', { class: 'talk' });
+  const title = h('h1', { role: 'button', tabindex: '0' }, '…');
+  const head = h('header', { class: 'bar' }, ib('back', '방 목록', () => { location.hash = '#/'; }, 'back'), title, ib('more', '방 메뉴', roomMenu));
+  title.addEventListener('click', rename);
+  const input = h('textarea', { rows: '1', placeholder: '이 방에서 이어 쓰기', 'aria-label': '할 말', enterkeyhint: 'send' });
+  const sendBtn = h('button', { class: 'send', 'aria-label': '보내기', disabled: true }, icon('send'));
+  const file = h('input', { type: 'file', accept: 'image/*', hidden: true });
+  const thumb = h('div', {});
+  const composer = h('form', { class: 'composer' }, ib('photo', '사진 붙이기', () => file.click()), input, sendBtn);
+  show(head, talk, thumb, composer, file);
+
+  const fit = () => { input.style.height = 'auto'; input.style.height = Math.min(160, input.scrollHeight) + 'px'; sendBtn.disabled = S.busy || (!input.value.trim() && !image); };
+  input.addEventListener('input', fit);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); composer.requestSubmit(); } });
+  composer.addEventListener('submit', (e) => { e.preventDefault(); send(); });
+  file.addEventListener('change', async () => {
+    const f = file.files[0]; file.value = '';
+    if (!f) return;
+    try { image = await shrink(f); } catch { return toast('이 사진은 읽지 못했습니다'); }
+    thumb.replaceChildren(h('div', { class: 'thumb' }, h('img', { src: image, alt: '붙인 사진' }), h('button', { 'aria-label': '사진 빼기', onclick: () => { image = ''; thumb.replaceChildren(); fit(); } }, '×')));
+    fit();
+  });
+
+  let lastDay = '';
+  function bubble(t) {
+    const out = [];
+    const d = dayOf(t.at);
+    if (d !== lastDay) { lastDay = d; out.push(h('div', { class: 'day' }, d)); }
+    const me = t.role === 'user';
+    const b = h('div', { class: 'b ' + (me ? 'me' : 'it') }, t.text);
+    if (t.id) b.addEventListener('click', () => turnMenu(t, b, tag));
+    const tag = h('div', { class: 'via' + (me ? ' me' : '') }, [t.via, t.pic ? '사진' : '', clockOf(t.at)].filter(Boolean).join(' · '));
+    out.push(b, tag);
+    return out;
+  }
+  async function load(before) {
+    const r = await api('GET', `/rooms/${id}/turns` + (before ? '?before=' + before : ''));
+    room = r.room; title.textContent = room.title; document.title = room.title + ' · Glim 대화방';
+    const nodes = [];
+    lastDay = '';
+    if (r.more) nodes.push(h('button', { class: 'older', onclick: async (e) => { e.target.disabled = true; const hgt = document.body.scrollHeight; await load(oldest).catch((x) => toast(x.message)); window.scrollTo(0, document.body.scrollHeight - hgt); } }, '앞의 말 더 보기'));
+    else if (room.summary) nodes.push(h('div', { class: 'sum' }, h('b', {}, '이 방의 지금까지'), room.summary));
+    for (const t of r.turns) nodes.push(...bubble(t));
+    if (before) { talk.querySelector('.older')?.remove(); talk.prepend(...nodes); }
+    else {
+      if (!r.turns.length) nodes.push(h('p', { class: 'empty' }, '여기서 말을 시작하면, 안경에서 이 방 이름을 불러 이어 갈 수 있습니다.'));
+      talk.replaceChildren(...nodes); window.scrollTo(0, document.body.scrollHeight);
+    }
+    if (r.turns.length) oldest = r.turns[0].id;
+  }
+  try { await load(0); } catch (e) { return talk.replaceChildren(h('p', { class: 'empty' }, e.message)); }
+
+  async function send() {
+    const text = input.value.trim(), pic = image;
+    if (S.busy || (!text && !pic)) return;
+    S.busy = true;
+    talk.querySelector('.empty')?.remove();
+    const mine = bubble({ role: 'user', text: text || '(사진을 보고)', at: Date.now(), via: '휴대폰', pic: pic ? 1 : 0 });
+    const ans = h('div', { class: 'b it wait' }, '');
+    talk.append(...mine, ans);
+    input.value = ''; image = ''; thumb.replaceChildren(); fit();
+    window.scrollTo(0, document.body.scrollHeight);
+    const failed = (msg) => { ans.className = 'b err'; ans.textContent = msg; mine.forEach((n) => n.remove()); if (!input.value) { input.value = text; fit(); } };
+    try {
+      const res = await fetch(`/api/rooms/${id}/ask`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-glim': '1' }, body: JSON.stringify({ text, image: pic || undefined }) });
+      if (!res.ok) { let msg = '보내지 못했습니다'; try { msg = (await res.json()).error || msg; } catch { /* 그대로 */ } throw new Error(msg); }
+      const reader = res.body.getReader(), dec = new TextDecoder();
+      let buf = '', done = false, got = '';
+      while (!done) {
+        const r = await reader.read();
+        if (r.done) break;
+        buf += dec.decode(r.value, { stream: true });
+        let cut;
+        while ((cut = buf.indexOf('\n\n')) >= 0) {
+          const line = buf.slice(0, cut); buf = buf.slice(cut + 2);
+          if (!line.startsWith('data: ')) continue;
+          const o = JSON.parse(line.slice(6));
+          if (o.error) throw new Error(o.error);
+          if (o.delta) { got += o.delta; ans.textContent = got; const near = innerHeight + scrollY > document.body.scrollHeight - 160; if (near) window.scrollTo(0, document.body.scrollHeight); }
+          if (o.done) done = true;
+        }
+      }
+      if (!got) throw new Error('답을 받지 못했습니다. 다시 보내 주세요.');
+      ans.classList.remove('wait');
+      talk.append(h('div', { class: 'via' }, '휴대폰 · ' + clockOf(Date.now())));
+      // 방 제목은 답을 보낸 뒤에 지어집니다.
+      setTimeout(async () => { try { const r = await api('GET', '/rooms/' + id); room = r.room; title.textContent = room.title; } catch { /* 다음에 열 때 보입니다 */ } }, 2500);
+    } catch (e) { failed(e.message); }
+    S.busy = false; fit();
+  }
+
+  async function rename() {
+    const v = await prompt2('방 이름 바꾸기', room.title, '바꾸기');
+    if (!v) return;
+    try { room = (await api('PATCH', '/rooms/' + id, { title: v })).room; title.textContent = room.title; } catch (e) { toast(e.message); }
+  }
+  function roomMenu() {
+    menu(room ? room.title : '방', [
+      { label: '이름 바꾸기', run: rename },
+      { label: room.pinned ? '고정 풀기' : '맨 위에 고정', run: async () => { try { room = (await api('PATCH', '/rooms/' + id, { pinned: !room.pinned })).room; toast(room.pinned ? '맨 위에 고정했습니다' : '고정을 풀었습니다'); } catch (e) { toast(e.message); } } },
+      { label: '글로 내려받기', run: () => { location.href = `/api/rooms/${id}/export`; } },
+      { label: '이 방 지우기', bad: true, run: async () => { if (await confirm2('이 방 지우기', `"${room.title}" 방과 그 안의 말을 모두 지웁니다. 되돌릴 수 없습니다.`, '지우기')) { try { await api('DELETE', '/rooms/' + id); location.hash = '#/'; } catch (e) { toast(e.message); } } } },
+    ]);
+  }
+  function turnMenu(t, b, tag) {
+    menu(t.role === 'user' ? '내 말' : '답', [
+      { label: '복사', run: () => copy(t.text) },
+      { label: '다른 방으로 옮기기', run: async () => {
+        let rooms = [];
+        try { rooms = (await api('GET', '/rooms')).rooms.filter((r) => r.id !== id); } catch (e) { return toast(e.message); }
+        if (!rooms.length) return toast('옮길 다른 방이 없습니다');
+        menu('어느 방으로 옮길까요', rooms.slice(0, 12).map((r) => ({ label: r.title, run: async () => { try { await api('POST', `/turns/${t.id}/move`, { room: r.id }); b.remove(); tag.remove(); toast(r.title + ' 방으로 옮겼습니다'); } catch (e) { toast(e.message); } } })));
+      } },
+      { label: '이 말 지우기', bad: true, run: async () => { try { await api('DELETE', '/turns/' + t.id); b.remove(); tag.remove(); } catch (e) { toast(e.message); } } },
+    ]);
+  }
+}
+
+/** 사진을 긴 쪽 1280 으로 줄여 JPEG 로. */
+function shrink(f) {
+  return new Promise((resolve, reject) => {
+    const img = new Image(), url = URL.createObjectURL(f);
+    img.onload = () => {
+      const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('read')); };
+    img.src = url;
+  });
+}
+
+// ───────────── 찾기
+
+function searchView() {
+  const input = h('input', { class: 'in', type: 'search', placeholder: '모든 방에서 찾기', enterkeyhint: 'search', 'aria-label': '찾을 말' });
+  const out = h('ul', { class: 'hits' });
+  let timer = 0, seq = 0;
+  function mark(text, q) {
+    const flat = text.replace(/\s+/g, ' ');
+    const i = flat.toLowerCase().indexOf(q.toLowerCase());
+    if (i < 0) return [flat.slice(0, 90)];
+    const from = Math.max(0, i - 24);
+    return [(from ? '…' : '') + flat.slice(from, i), h('mark', {}, flat.slice(i, i + q.length)), flat.slice(i + q.length, i + q.length + 60)];
+  }
+  async function run() {
+    const q = input.value.trim(), mine = ++seq;
+    if (q.length < 2) return out.replaceChildren();
+    let r;
+    try { r = await api('GET', '/search?q=' + encodeURIComponent(q)); } catch (e) { return out.replaceChildren(h('p', { class: 'empty' }, e.message)); }
+    if (mine !== seq) return;
+    const items = [
+      ...r.rooms.map((x) => h('li', {}, h('button', { class: 'hit', onclick: () => { location.hash = '#/r/' + x.id; } }, h('small', {}, '방'), x.title))),
+      ...r.turns.map((t) => h('li', {}, h('button', { class: 'hit', onclick: () => { location.hash = '#/r/' + t.room; } }, h('small', {}, t.title + ' · ' + ago(t.at)), ...mark(t.text, q)))),
+    ];
+    out.replaceChildren(...(items.length ? items : [h('p', { class: 'empty' }, '찾지 못했습니다.')]));
+  }
+  input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 250); });
+  show(bar('찾기', { back: true }), h('div', { class: 'pad' }, input), out);
+  input.focus();
+}
+
+// ───────────── 메모
+
+async function memoView() {
+  const area = h('textarea', { class: 'in', placeholder: '- 한 줄에 하나씩\n- 예: 땅콩을 못 먹는다\n- 예: 회의는 매주 화요일 10시', maxlength: '2400' });
+  const save = h('button', { class: 'btn', onclick: async () => { try { await api('PUT', '/memo', { memo: area.value }); toast('저장했습니다'); } catch (e) { toast(e.message); } } }, '저장');
+  show(bar('나에 대한 메모', { back: true }), h('div', { class: 'pad' }, h('div', { class: 'card' },
+    h('p', { class: 'note' }, '모든 방이 함께 아는 것입니다. 안경에서 "기억해 둬 …"라고 말하면 여기에 한 줄이 보태집니다. 물음과 상관없으면 꺼내지 않습니다.'),
+    area, h('div', { class: 'row' }, save))));
+  try { area.value = (await api('GET', '/memo')).memo; } catch (e) { toast(e.message); }
+}
+
+// ───────────── 설정
+
+function seg(options, value, onpick) {
+  const el = h('div', { class: 'seg', role: 'group' });
+  for (const [v, label] of options) el.append(h('button', { type: 'button', 'aria-pressed': String(v === value), onclick: (e) => { el.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', 'false')); e.currentTarget.setAttribute('aria-pressed', 'true'); onpick(v); } }, label));
+  return el;
+}
+
+async function settingsView() {
+  const body = h('div', { class: 'pad' });
+  show(bar('설정', { back: true }), body);
+  let st, keys;
+  try { [st, keys] = await Promise.all([api('GET', '/state'), api('GET', '/keys')]); S.state = st; } catch (e) { return body.replaceChildren(h('p', { class: 'empty' }, e.message)); }
+  const m = st.model, p = st.prefs;
+
+  const url = h('input', { class: 'in mono', value: m.url, placeholder: 'https://api.anthropic.com', inputmode: 'url', autocapitalize: 'off', spellcheck: 'false' });
+  const name = h('input', { class: 'in mono', value: m.model, placeholder: '모델 이름', autocapitalize: 'off', spellcheck: 'false' });
+  const fast = h('input', { class: 'in mono', value: m.fast, placeholder: '비워 두면 위 모델을 씁니다', autocapitalize: 'off', spellcheck: 'false' });
+  const key = h('input', { class: 'in mono', type: 'password', placeholder: m.key ? '저장됨 (끝 ' + m.tail + ') · 바꿀 때만' : '모델 열쇠', autocomplete: 'off' });
+  const result = h('p', { class: 'note' }, m.fixed ? '배포할 때 넣은 값이 먼저 쓰입니다.' : '');
+  const saveModel = h('button', { class: 'btn', onclick: async () => {
+    saveModel.disabled = true; result.className = 'note'; result.textContent = '저장하고 모델에 말을 걸어 보는 중…';
+    try {
+      const body2 = { url: url.value.trim(), model: name.value.trim(), fast: fast.value.trim() };
+      if (key.value.trim()) body2.key = key.value.trim();
+      await api('PUT', '/settings', { model: body2 });
+      key.value = '';
+      const t = await api('POST', '/test', {});
+      result.className = 'note ' + (t.ok ? 'okay' : 'bad-t');
+      result.textContent = t.ok ? '잘 됩니다. 모델의 답: ' + t.text : t.error;
+    } catch (e) { result.className = 'note bad-t'; result.textContent = e.message; }
+    saveModel.disabled = false;
+  } }, '저장하고 시험하기');
+
+  const savePrefs = async (patch) => { try { await api('PUT', '/settings', { prefs: patch }); toast('바꿨습니다'); } catch (e) { toast(e.message); } };
+  const keep = h('select', { class: 'in', onchange: () => savePrefs({ keepDays: Number(keep.value) }) },
+    [[0, '지우지 않음'], [30, '30일 지난 말 지우기'], [90, '90일 지난 말 지우기'], [365, '1년 지난 말 지우기']].map(([v, l]) => h('option', { value: String(v), selected: Number(p.keepDays) === v }, l)));
+
+  const devices = h('ul', { class: 'keys' }, keys.keys.filter((k) => k.kind === 'web').map((k) => h('li', {},
+    h('div', {}, k.label || '기기', k.id === keys.me ? ' (이 기기)' : '', h('small', {}, '들인 날 ' + dayOf(k.created))),
+    h('button', { onclick: async () => {
+      if (!await confirm2(k.id === keys.me ? '이 기기에서 나가기' : '기기 내보내기', k.id === keys.me ? '이 기기에서 나갑니다. 다시 들어오려면 다른 기기에서 들이는 주소를 받아야 합니다.' : '그 기기는 더 이상 이 서버를 볼 수 없습니다.', '내보내기')) return;
+      try { await api('DELETE', '/keys/' + k.id); if (k.id === keys.me) { S.state = null; boot(); } else settingsView(); } catch (e) { toast(e.message); }
+    } }, k.id === keys.me ? '나가기' : '내보내기'))));
+  const linkOut = h('div', {});
+  const addDevice = h('button', { class: 'btn line', onclick: async () => {
+    try {
+      const l = await api('POST', '/link', {});
+      linkOut.replaceChildren(h('div', { class: 'code' }, h('span', {}, l.url), h('button', { onclick: () => copy(l.url, '주소를 복사했습니다') }, '복사')),
+        h('p', { class: 'note' }, `들일 기기에서 이 주소를 엽니다. ${l.minutes}분 동안, 한 번만 쓸 수 있습니다.`));
+    } catch (e) { toast(e.message); }
+  } }, '다른 기기 들이기');
+
+  body.replaceChildren(
+    h('p', { class: 'eyebrow' }, '모델'),
+    h('div', { class: 'card' },
+      h('p', { class: 'note' }, '방과 맥락은 이 서버가 쥐고, 답은 여기에 넣은 모델이 합니다. Anthropic 주소면 그 꼴로, 그 밖에는 OpenAI 꼴(chat/completions)로 보냅니다. 열쇠는 이 서버의 저장소에 두고 화면에 다시 보여 주지 않습니다.'),
+      h('label', { class: 'f' }, '주소', url), h('label', { class: 'f' }, '모델 이름', name),
+      h('label', { class: 'f' }, '가벼운 모델 이름 (방 고르기·제목·요약에 씀)', fast), h('label', { class: 'f' }, '열쇠', key),
+      h('div', { class: 'row' }, saveModel), result),
+    h('p', { class: 'eyebrow' }, '안경에서의 답'),
+    h('div', { class: 'card' },
+      h('label', { class: 'f' }, '길이', seg([['short', '짧게'], ['normal', '보통'], ['long', '길게']], p.length, (v) => savePrefs({ length: v }))),
+      h('label', { class: 'f' }, '어느 방 이야기인지 고르기', seg([['idle', '오랜만일 때'], ['always', '말할 때마다'], ['off', '고르지 않음']], p.route, (v) => savePrefs({ route: v }))),
+      h('p', { class: 'note' }, '"오랜만일 때"는 세 시간 넘게 조용했다가 말을 걸 때만 고릅니다. "말할 때마다"는 방을 잘 찾아가지만 답이 조금 늦어집니다. 어느 쪽이든 "여행 방으로", "새 방"처럼 말로 바꿀 수 있습니다.')),
+    h('p', { class: 'eyebrow' }, '보관'),
+    h('div', { class: 'card' }, h('label', { class: 'f' }, '오래된 말', keep),
+      h('p', { class: 'note' }, `지금 방 ${st.counts.rooms}개, 말 ${st.counts.turns}개가 있습니다. 사진은 저장하지 않습니다.`),
+      h('div', { class: 'row' }, h('button', { class: 'btn bad', onclick: async () => {
+        if (!await confirm2('모두 지우기', '모든 방과 말, 메모를 지웁니다. 모델 설정과 연결은 남습니다. 되돌릴 수 없습니다.', '모두 지우기')) return;
+        try { await api('POST', '/wipe', { sure: '모두 지우기' }); toast('모두 지웠습니다'); settingsView(); } catch (e) { toast(e.message); }
+      } }, '방과 말 모두 지우기'))),
+    h('p', { class: 'eyebrow' }, '이 화면을 볼 수 있는 기기'),
+    h('div', { class: 'card' }, devices, h('div', { class: 'row' }, addDevice), linkOut),
+    h('div', { style: 'height:40px' }));
+}
+
+// ───────────── 연결
+
+async function linkView() {
+  const body = h('div', { class: 'pad' });
+  show(bar('연결', { back: true }), body);
+  let keys;
+  try { keys = await api('GET', '/keys'); } catch (e) { return body.replaceChildren(h('p', { class: 'empty' }, e.message)); }
+  const origin = location.origin;
+  const list = (kind, empty) => {
+    const mine = keys.keys.filter((k) => k.kind === kind);
+    if (!mine.length) return h('p', { class: 'note' }, empty);
+    return h('ul', { class: 'keys' }, mine.map((k) => h('li', {},
+      h('div', {}, k.label || (kind === 'agent' ? '안경' : '연결'), h('small', {}, '만든 날 ' + dayOf(k.created) + (k.used ? ' · 마지막으로 쓴 때 ' + ago(k.used) : ' · 아직 쓰지 않음'))),
+      h('button', { onclick: async () => { if (!await confirm2('연결 끊기', '이 열쇠로는 더 이상 들어올 수 없습니다.', '끊기')) return; try { await api('DELETE', '/keys/' + k.id); linkView(); } catch (e) { toast(e.message); } } }, '끊기'))));
+  };
+  const agentOut = h('div', {}), mcpOut = h('div', {});
+  const makeAgent = h('button', { class: 'btn', onclick: async () => {
+    const label = await prompt2('이 열쇠의 이름', '내 안경', '만들기');
+    if (!label) return;
+    try {
+      const k = await api('POST', '/keys', { kind: 'agent', label });
+      agentOut.replaceChildren(
+        h('label', { class: 'f' }, '열쇠 (AK)', h('div', { class: 'code' }, h('span', {}, k.secret), h('button', { onclick: () => copy(k.secret, '열쇠를 복사했습니다') }, '복사'))),
+        h('p', { class: 'note bad-t' }, '이 열쇠는 지금만 보입니다. 닫기 전에 붙여 넣어 주세요. 잃어버리면 끊고 새로 만들면 됩니다.'));
+    } catch (e) { toast(e.message); }
+  } }, '안경 열쇠 만들기');
+  const makeMcp = h('button', { class: 'btn', onclick: async () => {
+    const label = await prompt2('이 연결의 이름', '내 대화 앱', '만들기');
+    if (!label) return;
+    try {
+      const k = await api('POST', '/keys', { kind: 'mcp', label });
+      mcpOut.replaceChildren(
+        h('label', { class: 'f' }, '연결 주소', h('div', { class: 'code' }, h('span', {}, k.url), h('button', { onclick: () => copy(k.url, '주소를 복사했습니다') }, '복사'))),
+        h('p', { class: 'note bad-t' }, '이 주소가 곧 열쇠입니다. 지금만 보이니 닫기 전에 붙여 넣어 주세요.'));
+    } catch (e) { toast(e.message); }
+  } }, '연결 주소 만들기');
+
+  const pairIn = h('input', { class: 'in mono', inputmode: 'numeric', maxlength: '7', placeholder: '안경에 뜬 여섯 자리', autocomplete: 'off', 'aria-label': '안경에 뜬 숫자', style: 'font-size:22px;letter-spacing:.12em;text-align:center' });
+  const pairOut = h('p', { class: 'note' }, '');
+  const pairForm = h('form', { class: 'row', onsubmit: async (e) => {
+    e.preventDefault();
+    pairOut.className = 'note';
+    try { await api('POST', '/pair', { code: pairIn.value }); pairIn.value = ''; pairOut.className = 'note okay'; pairOut.textContent = '짝이 맞았습니다. 안경이 곧 말할 준비가 됩니다.'; setTimeout(linkView, 1800); }
+    catch (ex) { pairOut.className = 'note bad-t'; pairOut.textContent = ex.message; }
+  } }, h('div', { class: 'grow' }, pairIn), h('button', { class: 'btn' }, '짝짓기'));
+
+  body.replaceChildren(
+    h('p', { class: 'eyebrow' }, '안경에 넣는 대화방 (Hi Rokid 에이전트)'),
+    h('div', { class: 'card' },
+      h('p', { class: 'note' }, '안경에서 대화방 에이전트를 열면 여섯 자리 숫자가 뜹니다. 그 숫자를 여기에 넣으면 그 안경이 이 서버와 이어집니다. 숫자는 10분 동안만 쓸 수 있습니다.'),
+      pairForm, pairOut, list('agent', '아직 이어진 안경이 없습니다.'),
+      h('ol', { class: 'how' },
+        h('li', {}, h('b', {}, 'AIUI Studio'), ' (aiui-global.rokid.com)에 로키드 계정으로 들어가 New Agent › Import 로 저장소의 ', h('b', {}, 'agent-glim-rooms'), ' 가지 주소를 넣습니다.'),
+        h('li', {}, h('b', {}, 'Device Debug'), ' 탭에서 꾸려 저장합니다. "Debug version ready"가 뜨면 됩니다.'),
+        h('li', {}, '휴대폰의 ', h('b', {}, 'Hi Rokid › 설정 › 개발자 옵션 › AIUI'), ' 에서 안경으로 내려받습니다.'),
+        h('li', {}, '안경에서 에이전트를 열어 뜬 숫자를 위에 넣습니다.')),
+      h('p', { class: 'note' }, '로키드 쪽 화면은 이름과 자리가 바뀔 수 있습니다. 심사에 내지 않아도 내 안경에서는 쓸 수 있습니다.')),
+    h('p', { class: 'eyebrow' }, '灵珠 사용자 지정 에이전트 (중국 계정)'),
+    h('div', { class: 'card' },
+      h('p', { class: 'note' }, '중국판 앱과 灵珠(Lingzhu) 개발자 계정을 쓴다면, 안경의 기본 어시스턴트가 이 서버를 바로 부르게 할 수 있습니다. Hi Rokid(해외판)를 쓴다면 위의 방법을 쓰세요.'),
+      h('label', { class: 'f' }, '주소 (URL)', h('div', { class: 'code' }, h('span', {}, origin + '/agent/sse'), h('button', { onclick: () => copy(origin + '/agent/sse', '주소를 복사했습니다') }, '복사'))),
+      h('div', { class: 'row' }, makeAgent), agentOut,
+      h('ol', { class: 'how' },
+        h('li', {}, h('b', {}, '创建智能体 › 三方智能体 › 自定义智能体'), ' 를 고릅니다.'),
+        h('li', {}, 'URL 에 위 주소를, 鉴权方式은 ', h('b', {}, 'Bearer Token'), ', AK 에 위 열쇠를 넣습니다. 入参类型은 文字.'),
+        h('li', {}, '저장만 하고 ', h('b', {}, '提审(심사 제출)은 누르지 않습니다'), '.'))),
+    h('p', { class: 'eyebrow' }, '안경에서 쓰는 말'),
+    h('div', { class: 'card' }, h('ol', { class: 'how', style: 'list-style:none;padding:0' },
+      h('li', {}, h('b', {}, '"새 방" · "새 방 제주 여행"'), ' — 새 주제를 엽니다.'),
+      h('li', {}, h('b', {}, '"여행 방으로" · "이전 방"'), ' — 방을 바꿉니다.'),
+      h('li', {}, h('b', {}, '"방 목록" · "지금 무슨 방이야"'), ' — 어디 있는지 듣습니다.'),
+      h('li', {}, h('b', {}, '"이거 여행 방으로 옮겨 줘"'), ' — 방금 한 말을 다른 방으로 보냅니다.'),
+      h('li', {}, h('b', {}, '"기억해 둬 …"'), ' — 모든 방이 아는 메모에 적습니다.'),
+      h('li', {}, h('b', {}, '"이게 뭐야"'), ' — 한 장 찍어 보고 답합니다.'))),
+    h('p', { class: 'eyebrow' }, '쓰던 대화 서비스에서 이 방 읽기'),
+    h('div', { class: 'card' },
+      h('p', { class: 'note' }, 'Claude 나 ChatGPT 처럼 사용자 지정 커넥터(MCP)를 받는 서비스에 아래 주소를 넣으면, 그쪽에서 이 방들을 읽고 찾고, 글을 남겨 안경에서 이어 볼 수 있습니다. 그쪽 계정의 대화 목록이 안경으로 오는 것은 아닙니다.'),
+      h('div', { class: 'row' }, makeMcp), mcpOut, list('mcp', '아직 만든 연결이 없습니다.')),
+    h('div', { style: 'height:40px' }));
+}
+
+boot();
+</script>
+</body>
+</html>

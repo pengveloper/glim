@@ -47,6 +47,7 @@ a{color:inherit}
     <nav aria-label="페이지 안내">
       <a href="#get">받기</a>
       <a href="#flag">대표작 셋</a>
+      <a href="#rooms">대화방</a>
       <a href="#apps">처음 여덟 개</a>
       <a href="#more">더 있는 앱</a>
       <a href="#device">안경 사양</a>
@@ -294,6 +295,35 @@ a{color:inherit}
       </div>
       <div class="fl-side">
         <div class="fl-lens" tabindex="0" role="img" aria-label="하늘 앱의 렌즈 화면. 끌거나 화살표 키로 둘러봅니다"><canvas id="sky-c"></canvas></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="flag" id="rooms" aria-labelledby="rooms-t">
+  <div class="wrap">
+    <p class="eyebrow">대화방</p>
+    <h2 id="rooms-t">안경의 대화에 방과 맥락을</h2>
+    <p class="lede2">안경의 기본 대화는 기록만 남습니다. 어제 하던 이야기를 이어 갈 수 없고, 여행 이야기와 일 이야기가 한 줄로 섞입니다. 대화방은 대화를 로키드가 아니라 <b>내 서버</b>에 두어 그 둘을 메웁니다.</p>
+    <div class="fl">
+      <div class="fl-t">
+        <h3><small>대화방 · rooms + aiui</small>“렌터카 보험은 꼭 들어야 해?”<br>“제주 방에서 이어 갑니다. 완전 자차로…”</h3>
+        <p>방마다 지금까지의 요약과 최근 대화를 물을 때마다 함께 보냅니다. 오랜만에 말을 걸면 어느 방 이야기인지 먼저 가려내고, 다른 방이면 그렇다고 알린 뒤 옮겨 갑니다.</p>
+        <ul>
+          <li><b>말로 다루는 방</b> — “새 방 제주 여행”, “코딩 방으로”, “이전 방”, “이거 여행 방으로 옮겨 줘”.</li>
+          <li><b>모든 방이 아는 메모</b> — “기억해 둬, 나는 땅콩을 못 먹어.”</li>
+          <li><b>휴대폰에서 이어 쓰기</b> — 방 목록, 찾기, 긴 글 읽기, 타자로 이어 쓰기. 안경에서 그대로 이어집니다.</li>
+          <li><b>쓰던 대화 서비스에서 읽기</b> — 커넥터(MCP)로 붙이면 그쪽에서 이 방들을 읽고, 글을 남겨 안경에서 이어 봅니다.</li>
+        </ul>
+        <div class="fl-row">
+          <a class="get" href="https://github.com/pengveloper/glim/tree/main/rooms#readme">띄우는 법</a>
+          <a class="get" style="background:none;border:1px solid #2f4a3a;color:#dff3e6" href="https://github.com/pengveloper/glim/tree/main/aiui#readme">안경에 넣는 법</a>
+        </div>
+        <p class="fl-note">APK 가 아닙니다. 내 Cloudflare 에 띄우는 서버와, Hi Rokid 를 거쳐 안경에 넣는 에이전트입니다. 구독 계정의 대화 목록이 안경으로 오는 것은 아니고, 같은 모델을 내 열쇠로 부릅니다. 실제 안경에서는 아직 돌려 보지 못했습니다.</p>
+      </div>
+      <div class="fl-side">
+        <div class="fl-lens" role="img" aria-label="대화방의 렌즈 화면: 위에 방 이름, 가운데에 들은 말과 답"><div class="fl-scr"><div class="h">제주 3월 여행</div><hr><div class="f">렌터카 보험은 꼭 들어야 해?</div><div class="b">제주 3월 여행 방에서 이어 갑니다. 완전 자차를 권합니다. 지난번에 고른 공항 밖 업체는 하루 만 원쯤 더 내면 됩니다.</div><hr><div class="f">탭: 말하기 · 쓸기: 넘기기</div></div></div>
+        <div class="fl-prop"><b>휴대폰에서는</b>같은 방을 열어 이어 씁니다. “지금까지 정한 것만 정리해 줘.”</div>
       </div>
     </div>
   </div>

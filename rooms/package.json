@@ -1,0 +1,13 @@
+{
+  "name": "glim-rooms",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test/core.test.js && node test/model.test.js && node test/e2e.test.js",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}
