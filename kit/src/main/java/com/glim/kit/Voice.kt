@@ -11,6 +11,9 @@ class Voice(private val ctx: Context) {
     private var ready = false
     private var waiting: Pair<String, Locale>? = null
 
+    /** 말소리의 크기(0..1). 귓속말처럼 작게 말할 때 낮춥니다. */
+    var volume: Float = 1f
+
     fun say(text: String, lang: Locale = Locale.KOREAN, cut: Boolean = true) {
         if (text.isBlank()) return
         val t = tts
@@ -31,7 +34,8 @@ class Voice(private val ctx: Context) {
         val t = tts ?: return
         try {
             t.language = lang
-            t.speak(text, if (cut) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, "glim")
+            val p = if (volume >= 0.99f) null else android.os.Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume.coerceIn(0.05f, 1f)) }
+            t.speak(text, if (cut) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, p, "glim")
         } catch (e: Exception) {}
     }
 

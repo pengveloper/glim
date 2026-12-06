@@ -9,7 +9,7 @@ object Check : Checks() {
 
     fun run(): Int {
         start()
-        lens(); pose(); nod(); flick(); aim(); fix(); json(); model(); serve(); sky(); world(); deed()
+        lens(); pose(); nod(); flick(); aim(); fix(); json(); model(); serve(); sky(); world(); deed(); spots()
         return done()
     }
 
@@ -481,6 +481,52 @@ object Check : Checks() {
         ok("시키는 말에 오늘과 꼴이 있다", Deed.system("2026-12-06 (일) 15:40").let { it.contains("2026-12-06 (일)") && it.contains("\"do\":\"wifi\"") && it.contains("none") })
         ok("말이 없을 때", Deed.ask("  ").contains("어울리는") && Deed.ask("일정에 넣어줘").contains("\"일정에 넣어줘\""))
         ok("고칠 때는 앞의 것을 같이", Deed.fix(ev, "여덟 시로").let { it.contains("겨울 재즈의 밤") && it.contains("여덟 시로") })
+    }
+
+    private fun spots() {
+        part("Spots · 자리에 붙는 점")
+        val lamp = Spots.One("lamp", 30.0, -5.0, "스탠드")
+        val tv = Spots.One("tv", 90.0, 0.0, "TV")
+        val door = Spots.One("door", 350.0, 2.0, "현관")
+        val all = listOf(lamp, tv, door)
+        near("같은 쪽은 0도", Spots.apart(30.0, -5.0, 30.0, -5.0), 0.0, 1e-6)
+        near("방위만 10도", Spots.apart(0.0, 0.0, 10.0, 0.0), 10.0, 1e-6)
+        near("360도를 넘는 사이", Spots.apart(355.0, 0.0, 5.0, 0.0), 10.0, 1e-6)
+        near("높은 데서는 방위 차가 줄어든다", Spots.apart(0.0, 60.0, 20.0, 60.0), 9.98, 0.05)
+        same("보는 쪽의 점", Spots.pick(all, 32.0, -4.0)?.one?.id, "lamp")
+        same("아무 것도 없는 쪽", Spots.pick(all, 200.0, 0.0), null)
+        same("넘어가는 방위", Spots.pick(all, 2.0, 0.0, within = 14.0)?.one?.id, "door")
+        same("조금 벗어나면 놓는다", Spots.pick(all, 38.0, -5.0), null)
+        same("잡고 있던 것은 조금 벗어나도 붙든다", Spots.pick(all, 38.0, -5.0, held = "lamp")?.one?.id, "lamp")
+        same("많이 벗어나면 붙들던 것도 놓는다", Spots.pick(all, 41.0, -5.0, held = "lamp"), null)
+        val near2 = listOf(Spots.One("a", 0.0, 0.0, "a"), Spots.One("b", 8.0, 0.0, "b"))
+        same("둘 사이에서는 가까운 쪽", Spots.pick(near2, 3.0, 0.0)?.one?.id, "a")
+        same("붙든 쪽이 조금 멀어도 이긴다", Spots.pick(near2, 5.0, 0.0, held = "a")?.one?.id, "a")
+        same("확실히 넘어가면 바뀐다", Spots.pick(near2, 7.5, 0.0, held = "a")?.one?.id, "b")
+
+        // 기준 맞추기: 켤 때마다 방위의 0 이 달라져도, 아는 점 하나를 보면 모두 제자리로
+        val skew = Spots.skew(lamp, 200.0)
+        near("틀어짐", skew, 190.0, 1e-9)
+        near("맞춘 뒤 그 점", Spots.room(200.0, skew), 30.0, 1e-9)
+        same("맞춘 뒤 다른 점도 잡힌다", Spots.pick(all, Spots.room(260.0, skew), 0.0)?.one?.id, "tv")
+
+        val d = Spots.Dwell(450)
+        same("막 봤을 때", d.feed(0, "lamp"), null)
+        same("머물면", d.feed(500, "lamp"), "lamp")
+        same("다른 것으로 넘어가면 다시 센다", d.feed(600, "tv"), null)
+        same("아무 것도 안 보면", d.feed(2000, null), null)
+
+        val back = Spots.read(Spots.write(listOf(lamp, Spots.One("n1", 359.999, 89.0, "탭\t과 줄\n바꿈", "1700000000000"))))
+        same("적었다 읽으면 같다", back.map { it.id to it.text }, listOf("lamp" to "스탠드", "n1" to "탭 과 줄 바꿈"))
+        near("방위가 남는다", back[0].az, 30.0, 0.01)
+        same("딸린 글", back[1].extra, "1700000000000")
+        same("깨진 줄은 버린다", Spots.read("x\ty\n\nok\t10\t200\t높이가 이상\nfine\t10\t20\t괜찮음").map { it.id }, listOf("fine"))
+        same("갈아 끼우기", Spots.put(all, lamp.copy(az = 31.0)).let { it.size to it.last().az }, 3 to 31.0)
+        same("떼기", Spots.drop(all, "tv").map { it.id }, listOf("lamp", "door"))
+        ok("이름표는 여섯 글자", Spots.id().length == 6 && Spots.id { 0 } == "aaaaaa")
+        same("찾아가는 말", Spots.toward(0.0, 0.0, tv), "오른쪽 90°")
+        same("왼쪽 위", Spots.toward(40.0, -10.0, door), "왼쪽 50° · 위 12°")
+        same("다 왔을 때", Spots.toward(30.0, -4.0, lamp), "바로 여기")
     }
 }
 
