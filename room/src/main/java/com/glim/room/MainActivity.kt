@@ -87,6 +87,8 @@ class MainActivity : LensActivity() {
 
     // 편하게 쓰기
     private var autoOpen = true      // 열면 바로 듣기
+    private var waitBg = false       // 앱을 닫아도 부탁 기다리기
+    private var update = ""          // 새 판 번호(있으면)
     private var follow = true        // 답 뒤에 이어 듣기
     private var following = false    // 지금 조용히 이어 듣는 중
     private var lt = 0               // 듣기 차례(지난 듣기의 답을 버리려고)
@@ -154,6 +156,7 @@ class MainActivity : LensActivity() {
         aloud = keep.getBoolean("aloud", true)
         autoOpen = keep.getBoolean("auto", true)
         follow = keep.getBoolean("follow", true)
+        waitBg = keep.getBoolean("waitBg", false)
         when {
             !keep.getBoolean("intro", false) -> { stage = Stage.INTRO; draw() }
             key.isEmpty() -> pair()
@@ -164,7 +167,10 @@ class MainActivity : LensActivity() {
     override fun onResume() {
         super.onResume()
         resumedNow = true
+        Wait.appOpen = true
         if (pausedAt > 0 && System.currentTimeMillis() - pausedAt > 20_000) fresh = true
+        // 부탁 알림을 눌러 열었으면 듣기 대신 부탁부터 보여 줍니다.
+        if (intent?.action == Wait.ACTION_BOX) { fresh = false; setIntent(Intent(intent).setAction(Intent.ACTION_MAIN)) }
         // 카메라와 마이크를 한 번에 묻습니다(따로 물으면 창이 겹칩니다).
         need(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO) { _ ->
             if (has(Manifest.permission.CAMERA)) eye.start(ready = { camOk = true }, fail = { camOk = false })
@@ -221,6 +227,8 @@ class MainActivity : LensActivity() {
 
     override fun onPause() {
         resumedNow = false; pausedAt = System.currentTimeMillis()
+        Wait.appOpen = false
+        if (waitBg && key.isNotEmpty()) Wait.start(this)
         ui.removeCallbacks(boxPoll)
         lt++; following = false; look = null
         if (stage == Stage.REC) { stopRec(send = false); stage = Stage.BOX; why = "중간에 멈췄습니다 · 톡: 다시 찍기" }
@@ -383,6 +391,8 @@ class MainActivity : LensActivity() {
             try {
                 val (st, body) = http("GET", "$base/agent/inbox", headers = auth() + mapOf("x-app" to appVer))
                 val items = if (st == 200) Talk.inbox(body) else null
+                val lat = if (st == 200) Talk.latestOf(body) else ""
+                if (lat.isNotEmpty()) ui.post { val mine = appVer.substringBefore(' '); update = if (Talk.newer(lat, mine)) lat else "" }
                 if (items != null) ui.post { items.filter { boxSeen.add(it.id) }.forEach { boxQ.addLast(it) }; showBox() }
             } finally { boxBusy = false }
         }, "room-box").start()
@@ -698,6 +708,11 @@ class MainActivity : LensActivity() {
             "보고 묻기 (사진 찍고 묻기)" to { lookAsk() },
             "소리로 읽기: ${if (aloud) "켜짐" else "꺼짐"}" to { aloud = !aloud; keep.edit().putBoolean("aloud", aloud).apply(); if (!aloud) voice.hush(); draw() },
             "열면 바로 듣기: ${if (autoOpen) "켜짐" else "꺼짐"}" to { autoOpen = !autoOpen; keep.edit().putBoolean("auto", autoOpen).apply(); draw() },
+            "앱을 닫아도 부탁 기다리기: ${if (waitBg) "켜짐" else "꺼짐"}" to {
+                waitBg = !waitBg; keep.edit().putBoolean("waitBg", waitBg).apply()
+                if (!waitBg) Wait.stop(this)
+                why = if (waitBg) "앱을 닫아도 20초마다 부탁을 봅니다(배터리를 조금 더 씁니다)" else "앱을 닫으면 부탁을 기다리지 않습니다"; draw()
+            },
             "답 뒤에 이어 듣기: ${if (follow) "켜짐" else "꺼짐"}" to { follow = !follow; keep.edit().putBoolean("follow", follow).apply(); if (!follow) hushEars(); draw() },
             "쓰는 법 다시 보기" to { intro = 0; stage = Stage.INTRO; draw() },
             "다시 짝짓기" to { forget() },
@@ -725,7 +740,8 @@ class MainActivity : LensActivity() {
                     lastLine.isNotEmpty() -> Lens.wrap("지난번: $lastLine").take(3).joinToString("\n")
                     else -> "예: \"제주 3월 날씨 어때?\"\n\"새 방 제주 여행\" · \"기억해 둬 …\""
                 }
-                paint(head(if (online == false) " · 연결 안 됨" else ""), why.ifEmpty { "톡: 말하기 · 앞으로 쓸기: 보고 묻기" }, body, "길게 누르기: 메뉴", hot = online == false)
+                paint(head(if (online == false) " · 연결 안 됨" else ""), why.ifEmpty { "톡: 말하기 · 앞으로 쓸기: 보고 묻기" }, body,
+                    if (update.isNotEmpty()) "새 판 $update · 휴대폰 대화방 › 설정 › 안경 상태에서 받기" else "길게 누르기: 메뉴", hot = online == false)
             }
             Stage.HEAR -> if (look != null) paint(head(" · 보고 묻기"), heard.ifEmpty { "찍었습니다. 무엇이 궁금한가요?" }, why.ifEmpty { "예: \"이거 뭐야?\" \"영어로 읽어 줘\" \"얼마쯤 해?\"" }, "말이 없으면 '이게 뭐야'로 묻습니다 · 톡: 그만", hot = true)
                 else paint(head(" · 듣는 중"), heard.ifEmpty { "말씀하세요" }, why, "말이 멈추면 저절로 보냅니다 · 톡: 그만", hot = true)

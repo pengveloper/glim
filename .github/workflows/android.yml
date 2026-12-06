@@ -128,8 +128,13 @@ jobs:
             [ -n "$src" ] || continue
             cp "$src" "out/glim-$app.apk"
             if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-              cp "$src" "out/glim-$app-${GITHUB_REF_NAME#ask-v}.apk"
+              ver="${GITHUB_REF_NAME#ask-v}"
+            else
+              # 앱마다 build.gradle.kts 의 versionName 을 이름에 붙입니다. 예: glim-room-0.5.0.apk
+              ver=$(sed -n 's/^ *versionName *= *"\([^"]*\)".*/\1/p' "$app/build.gradle.kts" | head -1)
             fi
+            [ -n "$ver" ] && cp "$src" "out/glim-$app-$ver.apk"
+            echo "$app $ver" >> out/versions.txt
             built="$built $app"
           done
           ls -l out
@@ -144,6 +149,20 @@ jobs:
             echo "TAG=ask-latest" >> "$GITHUB_ENV"
             echo "TITLE=Glim · 최신 빌드" >> "$GITHUB_ENV"
           fi
+
+      # 최신 빌드 자리에는 앱마다 판 번호가 붙은 파일을 하나만 둡니다(지난 판은 지웁니다).
+      - name: 지난 판 파일 치우기
+        if: github.ref_type != 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rel=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/ask-latest" -q .id 2>/dev/null || true)
+          [ -n "$rel" ] || exit 0
+          gh api "repos/${GITHUB_REPOSITORY}/releases/$rel/assets" --paginate -q '.[] | "\(.id) \(.name)"' | while read -r id name; do
+            case "$name" in
+              glim-*-[0-9]*.apk) [ -f "out/$name" ] || gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/assets/$id" ;;
+            esac
+          done
 
       - name: 안내 글 만들기
         run: python3 tools/release-notes.py $BUILT > "$RUNNER_TEMP/notes.md" && cat "$RUNNER_TEMP/notes.md"

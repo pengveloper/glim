@@ -619,7 +619,13 @@ async function settingsView() {
   }).catch((e) => { safeBox.textContent = e.message; });
   const glassBox = h('div', { class: 'note' }, '안경 상태를 받는 중…');
   const loadGlass = () => api('GET', '/logs').then((r) => {
-    const rows = r.glasses.map((g) => h('div', {}, (g.label || '안경') + ' — ' + (g.at ? (Date.now() - g.at < 90000 ? '지금 대화방 앱이 열려 있습니다' : '마지막으로 열려 있던 때 ' + ago(g.at)) : '아직 열린 적이 없습니다') + (g.app ? ' · 앱 ' + g.app : '')));
+    const verOf = (app) => (String(app || '').match(/\d+\.\d+\.\d+/) || [''])[0];
+    const older = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); return false; };
+    const rows = r.glasses.map((g) => {
+      const v = verOf(g.app), old = v && r.latest && older(v, r.latest);
+      return h('div', {}, (g.label || '안경') + ' — ' + (g.at ? (Date.now() - g.at < 90000 ? '지금 대화방 앱이 열려 있습니다' : '마지막으로 열려 있던 때 ' + ago(g.at)) : '아직 열린 적이 없습니다') + (v ? ' · 앱 ' + v : ''),
+        old ? h('div', { class: 'okay' }, `새 판 ${r.latest} 이 나왔습니다. `, h('a', { href: r.apk, style: 'color:var(--accent);font-weight:600' }, '받기')) : null);
+    });
     const logs = r.logs.slice(0, 12).map((l) => h('div', { style: 'margin-top:6px' }, h('b', {}, (l.kind === 'crash' ? '멈춤' : l.kind === 'info' ? '알림' : '문제') + ' · ' + ago(l.at) + (l.app ? ' · ' + l.app : '')), h('div', { class: 'mono', style: 'font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;opacity:.8' }, l.text.slice(0, 400))));
     const copyAll = h('button', { class: 'btn line', onclick: () => copy(r.logs.map((l) => `[${new Date(l.at).toISOString()}] ${l.kind} ${l.app}\n${l.text}`).join('\n\n'), '기록을 복사했습니다') }, '기록 복사');
     const clear = h('button', { class: 'btn line', onclick: async () => { try { await api('DELETE', '/logs'); loadGlass(); } catch (e) { toast(e.message); } } }, '기록 지우기');

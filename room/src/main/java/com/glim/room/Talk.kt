@@ -212,4 +212,24 @@ object Talk {
         if (list.lastOrNull()?.let { it.text == n.text && it.kind == n.kind } == true) return list
         return (list + n).takeLast(10)
     }
+
+    /** 편지함 답에 실려 오는 최신 판 번호. */
+    fun latestOf(body: String?): String = Json.str(Json.obj(body), "latest")
+
+    /** a 가 b 보다 새 판인가. "0.10.0" > "0.9.1" */
+    fun newer(a: String, b: String): Boolean {
+        val x = a.split('.').map { it.toIntOrNull() ?: 0 }; val y = b.split('.').map { it.toIntOrNull() ?: 0 }
+        if (a.isBlank()) return false
+        for (k in 0 until 3) { val p = x.getOrElse(k) { 0 }; val q = y.getOrElse(k) { 0 }; if (p != q) return p > q }
+        return false
+    }
+
+    /** 앱을 닫아 둔 채 기다릴 때, 새로 온 부탁만 골라 알릴 글. 없으면 null. */
+    fun waitNotice(items: List<Box>, seen: Set<String>): kotlin.Pair<String, String>? {
+        val fresh = items.filter { it.id !in seen }
+        val b = fresh.firstOrNull() ?: return null
+        val title = when (b.kind) { "photo" -> "📷 ${fromName(b)}의 사진 부탁"; "video" -> "🎬 ${fromName(b)}의 영상 부탁"; else -> "✉ ${fromName(b)}에서 온 글" }
+        val text = (if (b.kind == "note") b.text else b.why).take(120) + if (fresh.size > 1) " (외 ${fresh.size - 1}건)" else ""
+        return title to text
+    }
 }

@@ -98,6 +98,12 @@ object Check : Checks() {
         repeat(15) { notes = Talk.notesAdd(notes, Talk.Note("error", "e$it", it.toLong())) }
         same("최근 10개만", notes.size, 10)
         same("기록 왕복", Talk.notesRead(Talk.notesJson(notes, "1.0")).map { it.text }, notes.map { it.text })
+        part("Talk · 새 판 · 기다리기 알림")
+        same("최신 판 읽기", Talk.latestOf("{\"items\":[],\"latest\":\"0.6.0\"}"), "0.6.0")
+        same("새 판 비교", listOf(Talk.newer("0.10.0", "0.9.9"), Talk.newer("0.5.0", "0.5.0"), Talk.newer("", "0.1.0")), listOf(true, false, false))
+        val wb = listOf(Talk.Box("a", "photo", "보드 찍어 주세요", "", "Claude"), Talk.Box("b", "note", "", "끝났습니다", ""))
+        same("새 부탁 알림", Talk.waitNotice(wb, emptySet()), kotlin.Pair("📷 Claude의 사진 부탁", "보드 찍어 주세요 (외 1건)"))
+        same("본 것은 알리지 않음", Talk.waitNotice(wb, setOf("a", "b")), null)
         return done()
     }
 }

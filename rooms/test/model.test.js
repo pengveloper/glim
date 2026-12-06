@@ -131,5 +131,13 @@ async function failure(res, conf = { url: 'https://api.openai.com/v1', model: 'm
   eq('닿지 못하면', await (async () => { try { await M.hear(oa, new Uint8Array(3), 'ko', async () => { throw new Error('x'); }); } catch (e) { return e.message; } })(), '받아 적기 서버에 닿지 못했습니다');
 }
 
+// ── 새 판 번호 읽기
+{
+  const W = await import('../src/core.js');
+  eq('판 번호 읽기', W.verOf(['glim-room.apk', 'glim-room-0.5.0.apk', 'glim-ask-0.9.0.apk', 'glim-room-0.10.1.apk']), '0.10.1');
+  eq('없으면 빈 글', W.verOf(['glim-room.apk']), '');
+  eq('새 판 비교', [W.newer('0.10.0', '0.9.9'), W.newer('0.5.0', '0.5.0'), W.newer('1.0.0', ''), W.newer('', '1.0.0')], [true, false, true, false]);
+}
+
 console.log(`model: 통과 ${pass}, 실패 ${fail}`);
 process.exit(fail ? 1 : 0);

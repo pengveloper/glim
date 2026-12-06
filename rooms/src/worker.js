@@ -359,6 +359,26 @@ async function lensView(req, store, url) {
   return json({ room: { id: room.id, title: room.title, summary: C.clip(room.summary || '', 300) }, turns });
 }
 
+// ───────────────────────── 새 판 알림
+//
+// 안경 앱의 최신 판 번호를 내려받기 자리(GitHub 릴리스)의 파일 이름(glim-room-0.5.0.apk)에서 읽습니다.
+// 한 시간에 한 번만 묻고, 닿지 못하면 조용히 넘어갑니다.
+
+const RELEASE_API = 'https://api.github.com/repos/pengveloper/glim/releases/tags/ask-latest';
+const ROOM_APK = 'https://github.com/pengveloper/glim/releases/download/ask-latest/glim-room.apk';
+
+async function latest(store, env, now = Date.now()) {
+  const c = await store.getJson('latest', { at: 0, room: '' });
+  if (now - c.at < 3600000) return c.room;
+  let room = c.room;
+  try {
+    const res = await fetch(env.RELEASE_API || RELEASE_API, { headers: { 'user-agent': 'glim-rooms', accept: 'application/vnd.github+json' } });
+    if (res.ok) room = C.verOf(((await res.json()).assets || []).map((a) => a.name)) || room;
+  } catch { /* 다음에 다시 묻습니다 */ }
+  await store.setJson('latest', { at: now, room });
+  return room;
+}
+
 // ───────────────────────── 안경이 겪은 문제
 //
 // 실제 안경에서만 생기는 문제를 알 수 있게, 안경 앱이 멈춤·실패를 짧게 적어 보냅니다.
@@ -392,7 +412,7 @@ async function glassLog(req, store) {
 }
 
 /** 안경 받은 편지함: 부탁 목록 보기, 사진 올리기, 넘기기·확인. */
-async function inbox(req, store, url) {
+async function inbox(req, env, store, url) {
   const token = bearer(req);
   const key = token ? await store.keyFind(await sha(token)) : null;
   if (!key || key.kind !== 'agent') return bad(401, '열쇠가 맞지 않습니다');
@@ -401,7 +421,7 @@ async function inbox(req, store, url) {
     // 안경 앱이 열려 있는지 휴대폰에서 볼 수 있게, 1분에 한 번만 적어 둡니다.
     const seen = await store.getJson('seen:' + key.id, { at: 0 });
     if (Date.now() - seen.at > 60000) await store.setJson('seen:' + key.id, { at: Date.now(), app: C.clip(String(req.headers.get('x-app') || ''), 40) });
-    return json({ items: await B.waiting(store) });
+    return json({ items: await B.waiting(store), latest: await latest(store, env), apk: ROOM_APK });
   }
   if (req.method !== 'POST') return bad(405, 'POST 로만 받습니다');
   const id = url.pathname.slice('/agent/inbox/'.length);
@@ -799,7 +819,7 @@ async function api(req, env, ctx, store, url) {
   if (path === '/logs' && method === 'GET') {
     const glasses = [];
     for (const k of (await store.keyList()).filter((x) => x.kind === 'agent')) glasses.push({ id: k.id, label: k.label, ...(await store.getJson('seen:' + k.id, { at: 0, app: '' })) });
-    return json({ logs: (await store.getJson('glasslog', [])).slice().reverse(), glasses });
+    return json({ logs: (await store.getJson('glasslog', [])).slice().reverse(), glasses, latest: await latest(store, env), apk: ROOM_APK });
   }
   if (path === '/logs' && method === 'DELETE') { await store.del('glasslog'); return json({ ok: true }); }
   if (path === '/keys' && method === 'POST') {
@@ -882,7 +902,7 @@ export default {
       if (p === '/agent/rooms' || p === '/agent/recent') return await lensView(req, store, url);
       if (p === '/agent/hear') return await hearIt(req, env, store);
       if (p === '/agent/log') return await glassLog(req, store);
-      if (p === '/agent/inbox' || p.startsWith('/agent/inbox/')) return await inbox(req, store, url);
+      if (p === '/agent/inbox' || p.startsWith('/agent/inbox/')) return await inbox(req, env, store, url);
       if (p === '/pair/start' && req.method === 'POST') return await pairStart(store);
       if (p === '/pair/poll' && req.method === 'GET') return await pairPoll(req, store, url);
       if (p.startsWith('/mcp/')) return await mcp(req, env, store, p.slice(5));

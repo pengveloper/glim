@@ -20,6 +20,7 @@ const model = http.createServer((req, res) => {
   let raw = '';
   req.on('data', (d) => { raw += d; });
   req.on('end', () => {
+    if (req.url === '/release') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end('{"assets":[{"name":"glim-room.apk"},{"name":"glim-room-0.9.0.apk"},{"name":"glim-ask-1.0.0.apk"}]}'); }
     if (req.url.endsWith('/audio/transcriptions')) {
       const ct = req.headers['content-type'] || '';
       const fine = ct.startsWith('multipart/form-data') && raw.includes('gpt-4o-mini-transcribe') && raw.includes('name="language"') && raw.includes('filename="say.wav"') && raw.includes('RIFF');
@@ -61,7 +62,7 @@ const model = http.createServer((req, res) => {
 await new Promise((r) => model.listen(MODEL_PORT, '127.0.0.1', r));
 
 rmSync('.tmp/e2e', { recursive: true, force: true });
-const dev = spawn('npx', ['wrangler', 'dev', '--local', '--port', String(PORT), '--ip', '127.0.0.1', '--persist-to', '.tmp/e2e', '--var', 'SETUP_CODE:첫-코드-123', '--test-scheduled', '--show-interactive-dev-session=false'],
+const dev = spawn('npx', ['wrangler', 'dev', '--local', '--port', String(PORT), '--ip', '127.0.0.1', '--persist-to', '.tmp/e2e', '--var', 'SETUP_CODE:첫-코드-123', '--var', 'RELEASE_API:http://127.0.0.1:' + MODEL_PORT + '/release', '--test-scheduled', '--show-interactive-dev-session=false'],
   { detached: true, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false', NO_PROXY: '127.0.0.1,localhost', no_proxy: '127.0.0.1,localhost' } });
 let log = '';
 dev.stdout.on('data', (d) => { log += d; });
@@ -290,7 +291,8 @@ try {
   {
     const box = async (path, opt = {}, k = ak.secret) => { const r = await fetch(BASE + path, { ...opt, headers: { authorization: 'Bearer ' + k, ...(opt.headers || {}) } }); return { status: r.status, data: await r.json() }; };
     eq('편지함은 안경 열쇠로만', (await box('/agent/inbox', {}, 'gla_wrong')).status, 401);
-    eq('처음엔 비었다', (await box('/agent/inbox')).data, { items: [] });
+    eq('처음엔 비었다', (await box('/agent/inbox')).data.items, []);
+    ok('편지함에 새 판 알림', 'latest' in (await box('/agent/inbox')).data);
     const jpeg = new Uint8Array(3000).map((_, i) => (i * 7) % 256); jpeg.set([0xff, 0xd8, 0xff], 0);
     // 부탁한 쪽은 기다리고, 그 사이 안경이 목록을 보고 찍어 올린다
     const asking = callTool('glasses_photo', { why: '책상 위 보드 배선 찍어 주세요', wait_seconds: 12 });
@@ -335,6 +337,7 @@ try {
     const lg = (await call('GET', '/api/logs')).data;
     eq('휴대폰에서 기록 보기', lg.logs.map((l) => [l.kind, l.text]), [['error', '받아 적기 실패 502'], ['crash', 'java.lang.IllegalStateException: x']]);
     ok('안경이 열려 있던 때', lg.glasses.some((g) => g.at > Date.now() - 120000), JSON.stringify(lg.glasses));
+    ok('새 판 알림', lg.latest === '0.9.0' && lg.apk.endsWith('glim-room.apk'), lg.latest);
     eq('기록 지우기', [(await call('DELETE', '/api/logs')).status, (await call('GET', '/api/logs')).data.logs.length], [200, 0]);
     // 렌즈에 글 띄우기
     eq('글 띄우기', (await callTool('glasses_message', { text: '배선 확인 끝났습니다. 빨간 선만 바꾸세요.' })).content[0].text.startsWith('안경에 띄웠습니다'), true);

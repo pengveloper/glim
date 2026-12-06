@@ -469,3 +469,24 @@ const TOOL_LIST = [
 const READ_ONLY = new Set(['rooms_list', 'room_read', 'rooms_search', 'memo_read', 'glasses_get']);
 export const TOOLS = TOOL_LIST.map((t) => ({ ...t, annotations: { title: t.name, ...(READ_ONLY.has(t.name) ? RO : RW) } }));
 
+
+// ───────────────────────── 새 판 번호
+
+export function verOf(names, app = 'room') {
+  let best = '';
+  for (const n of names) {
+    const m = new RegExp(`^glim-${app}-(\\d+\\.\\d+\\.\\d+)\\.apk$`).exec(n);
+    if (m && newer(m[1], best)) best = m[1];
+  }
+  return best;
+}
+
+/** a 가 b 보다 새 판인가. "0.10.0" > "0.9.1" */
+export function newer(a, b) {
+  const pa = String(a || '').split('.').map(Number), pb = String(b || '').split('.').map(Number);
+  if (!a) return false;
+  if (!b) return true;
+  for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0); }
+  return false;
+}
+
