@@ -248,11 +248,11 @@ object Talk {
                 val okm = m?.get("ok")
                 out.add(when {
                     !set -> "✗ 모델 없음 · 휴대폰 설정 › 모델에서 넣기"
-                    okm == false -> "✗ 모델 실패 · " + (m["error"] as? String ?: "").take(40)
-                    okm == true -> "✓ 모델 " + (m["name"] as? String ?: "") + " · " + ((m["ms"] as? Number)?.toLong() ?: 0) / 100 / 10.0 + "초"
-                    else -> "· 모델 " + (m["name"] as? String ?: "")
+                    okm == false -> "✗ 모델 실패 · " + (m?.get("error") as? String ?: "").take(40)
+                    okm == true -> "✓ 모델 " + (m?.get("name") as? String ?: "") + " · " + ((m?.get("ms") as? Number)?.toLong() ?: 0) / 100 / 10.0 + "초"
+                    else -> "· 모델 " + (m?.get("name") as? String ?: "")
                 })
-                val hear = o["hear"] == true
+                val hear = Json.at(o, "hear") == true
                 out.add(if (native) "✓ 받아 적기 (안경)" else if (hear) "✓ 받아 적기 (서버)" else "✗ 받아 적기 없음 · OpenAI 모델이 필요")
                 val lat = Json.str(o, "latest")
                 val mine = ver.substringBefore(' ')
