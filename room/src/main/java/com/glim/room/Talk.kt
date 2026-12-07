@@ -185,6 +185,23 @@ object Talk {
      * 흘러오는 답을 문장마다 읽어 주려고, [from] 뒤에서 끝난 문장들의 끝 자리를 찾습니다.
      * 끝난 문장이 없으면 [from] 을 그대로 돌려줍니다. 너무 짧은 토막(12자 미만)은 다음 문장과 붙여 읽습니다.
      */
+    /** 글을 읽을 토막(문장)으로 나눕니다. 너무 짧은 문장은 다음 것과 붙입니다. */
+    fun sentences(text: String, min: Int = 12): List<String> {
+        val out = ArrayList<String>()
+        val cur = StringBuilder()
+        var i = 0
+        while (i < text.length) {
+            val c = text[i]
+            cur.append(c)
+            val stop = c == '\n' || ((c == '.' || c == '!' || c == '?' || c == '。' || c == '…') && (i + 1 >= text.length || text[i + 1] == ' ' || text[i + 1] == '\n'))
+            if (stop && cur.trim().length >= min) { out.add(cur.toString().trim()); cur.setLength(0) }
+            i++
+        }
+        val rest = cur.toString().trim()
+        if (rest.isNotEmpty()) { if (rest.length < min && out.isNotEmpty()) out[out.size - 1] = out.last() + " " + rest else out.add(rest) }
+        return out.filter { it.isNotEmpty() }
+    }
+
     fun sentenceEnd(text: String, from: Int, min: Int = 12): Int {
         var end = from
         var i = from

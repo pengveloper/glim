@@ -139,6 +139,13 @@ ol.how b{color:var(--ink);font-weight:600}
 .logo{width:26px;height:26px;border-radius:7px;background:url(/icon.svg) center/contain no-repeat;flex:none}
 .pick{display:flex;align-items:center;gap:12px}
 .pick input{width:22px;height:22px;accent-color:var(--accent);flex:none}
+.gstrip{display:flex;align-items:center;gap:10px;width:calc(100% - 32px);margin:12px 16px 0;padding:12px 14px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.gstrip .dot{width:9px;height:9px;border-radius:50%;background:var(--line);flex:none}
+.gstrip .dot.on{background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
+.gstrip .gt{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gstrip .tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+.gstrip .tag.warn{background:var(--bad-soft);color:var(--bad)}
+.gstrip .chev{opacity:.5;font-size:18px}
 .pairbar{margin:12px 16px 0;padding:14px 16px;border-radius:var(--r);background:color-mix(in srgb,var(--accent) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 40%,transparent)}
 .pairbar b.code{font:700 24px/1.2 var(--mono);letter-spacing:.12em;color:var(--accent)}
 .toolbar{position:sticky;bottom:0;display:flex;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
@@ -320,7 +327,38 @@ function route() {
   if (hsh === '#/settings') return settingsView();
   if (hsh === '#/link') return linkView();
   if (hsh === '#/pair') return pairView();
+  if (hsh === '#/glasses') return glassesView();
   return homeView();
+}
+
+// ───────────── 안경
+
+/** 안경 화면: 지금 상태, 렌즈로 글 보내기, 점검 안내, 안경에서 생긴 기록. */
+function glassesView() {
+  const { glassBox, noteText, sendNote } = glassParts();
+  show(bar('안경', { back: true }), h('div', { class: 'pad' },
+    h('p', { class: 'eyebrow' }, '지금 상태'),
+    h('div', { class: 'card' }, glassBox),
+    h('p', { class: 'eyebrow' }, '렌즈로 글 보내기'),
+    h('div', { class: 'card' }, h('p', { class: 'note' }, '여기 적은 글이 안경 렌즈에 뜹니다. 긴 글은 쓸어 넘기며 읽고, 톡 하면 닫힙니다. 소리로 읽기가 켜져 있으면 읽어 줍니다.'), noteText, h('div', { class: 'row' }, sendNote)),
+    h('p', { class: 'eyebrow' }, '안경이 이상할 때'),
+    h('div', { class: 'card' }, h('p', { class: 'note' }, '안경에서 길게 눌러 메뉴 › 전체 점검을 고르세요. 스피커로 한 문장 읽고, "안녕하세요"를 3초 말하게 해서 마이크와 받아 적기를 보고, 카메라로 한 장 찍어 봅니다. 결과는 위 기록에 남습니다.')),
+  ));
+}
+
+/** 처음 화면 위의 안경 한 줄: 열려 있는지, 앱 판. 누르면 안경 화면으로. */
+function glassStrip(r) {
+  const g = (r.glasses || []).slice().sort((a, b) => (b.at || 0) - (a.at || 0))[0];
+  if (!g) return null;
+  const live = g.at && Date.now() - g.at < 90000;
+  const v = (String(g.app || '').match(/\d+\.\d+\.\d+/) || [''])[0];
+  const old = v && r.latest && v.split('.').map(Number).reduce((acc, x, i) => acc !== 0 ? acc : x - (r.latest.split('.').map(Number)[i] || 0), 0) < 0;
+  const problems = (r.logs || []).filter((l) => l.kind !== 'info' && Date.now() - l.at < 86400000).length;
+  return h('button', { class: 'gstrip', onclick: () => { location.hash = '#/glasses'; } },
+    h('span', { class: 'dot' + (live ? ' on' : '') }),
+    h('span', { class: 'gt' }, h('b', {}, g.label || '내 안경'), ' · ', live ? '이음이 열려 있음' : (g.at ? '마지막 ' + ago(g.at) : '아직 열린 적 없음'), v ? ' · ' + v : ''),
+    old ? h('span', { class: 'tag' }, '새 판') : problems ? h('span', { class: 'tag warn' }, '문제 ' + problems) : null,
+    h('span', { class: 'chev', 'aria-hidden': 'true' }, '›'));
 }
 
 // ───────────── 방 목록
@@ -331,6 +369,7 @@ async function homeView() {
   const right = [ib('search', '찾기', () => { location.hash = '#/search'; }), ib('more', '더 보기', () => menu('이음', [
     { label: '방 정리하기 (합치기·지우기)', run: () => { picking = true; draw(); } },
     { label: '나에 대한 메모', run: () => { location.hash = '#/memo'; } },
+    { label: '안경 (상태·렌즈로 보내기)', run: () => { location.hash = '#/glasses'; } },
     { label: '안경과 다른 서비스 연결', run: () => { location.hash = '#/link'; } },
     { label: '설정', run: () => { location.hash = '#/settings'; } },
   ]))];
@@ -339,8 +378,8 @@ async function homeView() {
   show(bar('이음', { right }), body, fab);
   let pairs = [];
   try {
-    const [st, r, pr] = await Promise.all([api('GET', '/state'), api('GET', '/rooms'), api('GET', '/pairs').catch(() => ({ pairs: [] }))]);
-    S.state = st; S.rooms = r.rooms; pairs = pr.pairs || [];
+    const [st, r, pr, lg] = await Promise.all([api('GET', '/state'), api('GET', '/rooms'), api('GET', '/pairs').catch(() => ({ pairs: [] })), api('GET', '/logs').catch(() => null)]);
+    S.state = st; S.rooms = r.rooms; pairs = pr.pairs || []; S.glass = lg;
   } catch (e) { return body.replaceChildren(h('p', { class: 'empty' }, e.message)); }
   const st = S.state;
 
@@ -360,6 +399,7 @@ async function homeView() {
   function draw() {
     const kids = [];
     for (const p of pairs) kids.push(pairBar(p));
+    if (!picking && S.glass) { const gs = glassStrip(S.glass); if (gs) kids.push(gs); }
     const steps = [
       { done: st.model.set, title: '모델 넣기', text: '답은 내가 고른 모델이 합니다. 기록과 방은 이 서버에 남습니다.', go: '#/settings' },
       { done: st.agents > 0, title: '안경과 잇기', text: '안경에서 이음 앱을 열면 숫자가 뜹니다. 그때 이 화면 위에 "이 안경과 잇기"가 나타납니다.', go: '#/link' },
@@ -646,6 +686,32 @@ function seg(options, value, onpick) {
   return el;
 }
 
+function glassParts() {
+  const glassBox = h('div', { class: 'note' }, '안경 상태를 받는 중…');
+  const loadGlass = () => api('GET', '/logs').then((r) => {
+    const verOf = (app) => (String(app || '').match(/\d+\.\d+\.\d+/) || [''])[0];
+    const older = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); return false; };
+    const rows = r.glasses.map((g) => {
+      const v = verOf(g.app), old = v && r.latest && older(v, r.latest);
+      return h('div', {}, (g.label || '안경') + ' — ' + (g.at ? (Date.now() - g.at < 90000 ? '지금 이음 앱이 열려 있습니다' : '마지막으로 열려 있던 때 ' + ago(g.at)) : '아직 열린 적이 없습니다') + (v ? ' · 앱 ' + v : ''),
+        old ? h('div', { class: 'okay' }, `새 판 ${r.latest} 이 나왔습니다. `, h('a', { href: r.apk, style: 'color:var(--accent);font-weight:600' }, '받기')) : null);
+    });
+    const logs = r.logs.slice(0, 12).map((l) => h('div', { style: 'margin-top:6px' }, h('b', {}, (l.kind === 'crash' ? '멈춤' : l.kind === 'info' ? '알림' : '문제') + ' · ' + ago(l.at) + (l.app ? ' · ' + l.app : '')), h('div', { class: 'mono', style: 'font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;opacity:.8' }, l.text.slice(0, 400))));
+    const copyAll = h('button', { class: 'btn line', onclick: () => copy(r.logs.map((l) => `[${new Date(l.at).toISOString()}] ${l.kind} ${l.app}\n${l.text}`).join('\n\n'), '기록을 복사했습니다') }, '기록 복사');
+    const clear = h('button', { class: 'btn line', onclick: async () => { try { await api('DELETE', '/logs'); loadGlass(); } catch (e) { toast(e.message); } } }, '기록 지우기');
+    glassBox.replaceChildren(...(rows.length ? rows : [h('div', {}, '이어진 안경이 없습니다.')]),
+      r.logs.length ? h('div', { style: 'margin-top:10px' }, h('div', {}, `안경에서 생긴 문제 ${r.logs.length}건 (최근 것부터)`), ...logs, h('div', { class: 'row' }, copyAll, clear)) : h('div', { style: 'margin-top:8px' }, '안경에서 생긴 문제: 없음'));
+  }).catch((e) => { glassBox.textContent = e.message; });
+  loadGlass();
+  const noteText = h('textarea', { class: 'in', rows: 3, placeholder: '예: 우유, 달걀, 두부 / 읽어야 할 문단 / 할 일 목록', style: 'min-height:96px' });
+  const sendNote = h('button', { class: 'btn', onclick: async () => {
+    const text = noteText.value.trim();
+    if (!text) { toast('보낼 글을 넣어 주세요'); return; }
+    try { await api('POST', '/glasses/note', { text }); noteText.value = ''; toast('보냈습니다. 안경에서 이음이 열려 있으면 곧 뜹니다'); } catch (e) { toast(e.message); }
+  } }, '렌즈로 보내기');
+  return { glassBox, noteText, sendNote };
+}
+
 async function settingsView() {
   const body = h('div', { class: 'pad' });
   show(bar('설정', { back: true }), body);
@@ -684,28 +750,6 @@ async function settingsView() {
     lines.push(sf.exported ? '마지막으로 내려받은 때: ' + ago(sf.exported) : '아직 내려받은 적이 없습니다');
     safeBox.replaceChildren(...lines.map((l) => h('div', {}, l)));
   }).catch((e) => { safeBox.textContent = e.message; });
-  const glassBox = h('div', { class: 'note' }, '안경 상태를 받는 중…');
-  const loadGlass = () => api('GET', '/logs').then((r) => {
-    const verOf = (app) => (String(app || '').match(/\d+\.\d+\.\d+/) || [''])[0];
-    const older = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); return false; };
-    const rows = r.glasses.map((g) => {
-      const v = verOf(g.app), old = v && r.latest && older(v, r.latest);
-      return h('div', {}, (g.label || '안경') + ' — ' + (g.at ? (Date.now() - g.at < 90000 ? '지금 이음 앱이 열려 있습니다' : '마지막으로 열려 있던 때 ' + ago(g.at)) : '아직 열린 적이 없습니다') + (v ? ' · 앱 ' + v : ''),
-        old ? h('div', { class: 'okay' }, `새 판 ${r.latest} 이 나왔습니다. `, h('a', { href: r.apk, style: 'color:var(--accent);font-weight:600' }, '받기')) : null);
-    });
-    const logs = r.logs.slice(0, 12).map((l) => h('div', { style: 'margin-top:6px' }, h('b', {}, (l.kind === 'crash' ? '멈춤' : l.kind === 'info' ? '알림' : '문제') + ' · ' + ago(l.at) + (l.app ? ' · ' + l.app : '')), h('div', { class: 'mono', style: 'font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;opacity:.8' }, l.text.slice(0, 400))));
-    const copyAll = h('button', { class: 'btn line', onclick: () => copy(r.logs.map((l) => `[${new Date(l.at).toISOString()}] ${l.kind} ${l.app}\n${l.text}`).join('\n\n'), '기록을 복사했습니다') }, '기록 복사');
-    const clear = h('button', { class: 'btn line', onclick: async () => { try { await api('DELETE', '/logs'); loadGlass(); } catch (e) { toast(e.message); } } }, '기록 지우기');
-    glassBox.replaceChildren(...(rows.length ? rows : [h('div', {}, '이어진 안경이 없습니다.')]),
-      r.logs.length ? h('div', { style: 'margin-top:10px' }, h('div', {}, `안경에서 생긴 문제 ${r.logs.length}건 (최근 것부터)`), ...logs, h('div', { class: 'row' }, copyAll, clear)) : h('div', { style: 'margin-top:8px' }, '안경에서 생긴 문제: 없음'));
-  }).catch((e) => { glassBox.textContent = e.message; });
-  loadGlass();
-  const noteText = h('textarea', { rows: 3, placeholder: '예: 우유, 달걀, 두부 / 읽어야 할 문단 / 할 일 목록', style: 'width:100%' });
-  const sendNote = h('button', { class: 'btn', onclick: async () => {
-    const text = noteText.value.trim();
-    if (!text) { toast('보낼 글을 넣어 주세요'); return; }
-    try { await api('POST', '/glasses/note', { text }); noteText.value = ''; toast('보냈습니다. 안경에서 이음이 열려 있으면 곧 뜹니다'); } catch (e) { toast(e.message); }
-  } }, '렌즈로 보내기');
   const importFile = h('input', { type: 'file', accept: 'application/json,.json', hidden: true, onchange: async () => {
     const f = importFile.files[0]; importFile.value = '';
     if (!f) return;
@@ -742,10 +786,8 @@ async function settingsView() {
       h('p', { class: 'note' }, '"오랜만일 때"는 세 시간 넘게 조용했다가 말을 걸 때만 고릅니다. "말할 때마다"는 방을 잘 찾아가지만 답이 조금 늦어집니다. 어느 쪽이든 "여행 방으로", "새 방"처럼 말로 바꿀 수 있습니다.'),
       h('label', { class: 'f' }, '안경 목소리', seg([['nova', '맑게'], ['coral', '따뜻하게'], ['sage', '차분하게'], ['onyx', '낮게']], p.voice || 'nova', (v) => savePrefs({ voice: v }))),
       h('p', { class: 'note' }, '안경에 한국어 목소리가 없으면 이 서버가 답을 소리로 만들어 보냅니다(OpenAI 꼴 모델일 때). 안경에 한국어 목소리가 있으면 그 목소리를 씁니다.')),
-    h('p', { class: 'eyebrow' }, '안경 상태'),
-    h('div', { class: 'card' }, h('p', { class: 'note' }, '안경 앱이 멈추거나 무언가 실패하면 여기에 짧게 남습니다. 이상하면 "기록 복사"로 붙여 넣어 알려 주세요.'), glassBox),
-    h('p', { class: 'eyebrow' }, '렌즈로 글 보내기'),
-    h('div', { class: 'card' }, h('p', { class: 'note' }, '여기 적은 글이 안경 렌즈에 뜹니다. 긴 글은 쓸어 넘기며 읽고, 톡 하면 닫힙니다. 소리로 읽기가 켜져 있으면 읽어 줍니다.'), noteText, h('div', { class: 'row' }, sendNote)),
+    h('p', { class: 'eyebrow' }, '안경'),
+    h('div', { class: 'card' }, h('p', { class: 'note' }, '안경 상태와 기록, 렌즈로 글 보내기는 안경 화면에 있습니다.'), h('div', { class: 'row' }, h('button', { class: 'btn line', onclick: () => { location.hash = '#/glasses'; } }, '안경 화면 열기'))),
     h('p', { class: 'eyebrow' }, '보관'),
     h('div', { class: 'card' }, h('label', { class: 'f' }, '오래된 말', keep),
       safeBox,

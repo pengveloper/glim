@@ -112,16 +112,16 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
     private val u get() = min(width / 480f, height / 480f).coerceAtLeast(0.6f)
     private val pad get() = 26f * u
     private val barH get() = 46f * u
-    private val pillH get() = 30f * u * min(scale, 1.15f)
-    private fun bodySize() = 21f * u * scale
+    private val pillH get() = 32f * u * min(scale, 1.15f)
+    private fun bodySize() = 23.5f * u * scale
     private fun bodyStep() = 1.34f
-    private fun leadH() = 22f * u * min(scale, 1.2f)
+    private fun leadH() = 24f * u * min(scale, 1.2f)
 
     /** 본문이 들어갈 세로 자리 [위, 아래]. 쪽 나누기와 그리기가 같은 셈을 씁니다. */
     private fun bodyBox(s: Scene, titleH: Float, pillRows: Int): Pair<Float, Float> {
         var y = barH + 20f * u
         if (s.lead.isNotEmpty()) y += leadH() + 4f * u
-        if (titleH > 0) y += titleH + 8f * u
+        if (titleH > 0) y += titleH + 8f * u else if (s.mode == Mode.THINK) y += 26f * u
         if (s.mode == Mode.LISTEN) y += 42f * u
         if (s.big.isNotEmpty()) y += bigSize(s.big) * 0.9f + 18f * u
         val bottom = height - pad * 0.8f - pillRows * (pillH + 8f * u) + 8f * u - (if (s.of > 1) 16f * u else 4f * u)
@@ -141,9 +141,9 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
         val sig = "${width}x$height|$scale|${like.lead.isNotEmpty()}|${like.title}|${like.foot}"
         cache?.let { if (it.first == text && it.second == sig) return it.third }
         val textW = (width - 2 * pad).toInt().coerceAtLeast(10)
-        titleP.textSize = 23f * u * scale
+        titleP.textSize = 26f * u * scale
         val titleH = if (like.title.isEmpty()) 0f else layout(like.title, titleP, textW, 2, 1.12f).height.toFloat()
-        pillP.textSize = 14f * u * min(scale, 1.15f)
+        pillP.textSize = 15.5f * u * min(scale, 1.15f)
         val rows = pillRows(splitPills(like.foot), width - 2 * pad, u).size
         val (top, bottom) = bodyBox(like.copy(of = 2), titleH, rows)
         bodyP.textSize = bodySize()
@@ -180,7 +180,7 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
 
         // ── 머리줄: 로고 · 방 이름 · 시각
         mark(c, pad, barH / 2f, 24f * u)
-        headP.textSize = 15f * u * min(scale, 1.15f)
+        headP.textSize = 16f * u * min(scale, 1.15f)
         val time = clock.format(Date(now))
         val timeW = headP.measureText(time)
         headP.color = dim
@@ -199,7 +199,7 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
 
         // ── 물음 줄(작게)
         if (s.lead.isNotEmpty()) {
-            leadP.textSize = 16f * u * min(scale, 1.2f); leadP.color = dim
+            leadP.textSize = 17.5f * u * min(scale, 1.2f); leadP.color = dim
             val t = TextUtils.ellipsize("› " + s.lead, leadP, textW.toFloat(), TextUtils.TruncateAt.END).toString()
             c.drawText(t, pad, y + leadP.textSize, leadP)
             y += leadH() + 4f * u
@@ -208,7 +208,7 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
         // ── 제목
         var titleH = 0f
         if (s.title.isNotEmpty()) {
-            titleP.textSize = 23f * u * scale; titleP.color = accent
+            titleP.textSize = 26f * u * scale; titleP.color = accent
             val lay = layout(s.title, titleP, textW, 2, 1.12f)
             val top = y
             c.save(); c.translate(pad, top); lay.draw(c); c.restore()
@@ -218,7 +218,7 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
                 val last = lay.lineCount - 1
                 dots(c, pad + min(lay.getLineWidth(last) + 14f * u, right - 36f * u), top + lay.getLineBaseline(last) - titleP.textSize * 0.3f, u, now, accent)
             }
-        } else if (s.mode == Mode.THINK) { dots(c, pad + 4f * u, y + 10f * u, u, now, accent) }
+        } else if (s.mode == Mode.THINK) { dots(c, pad + 4f * u, y + 10f * u, u, now, accent); y += 26f * u }
 
         // ── 듣는 중: 소리 막대
         if (s.mode == Mode.LISTEN) { wave(c, pad, y + 4f * u, textW.toFloat(), 26f * u, u, now, accent); y += 42f * u }
@@ -232,7 +232,7 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
         }
 
         // ── 아래 단추 자리를 먼저 재어 본문이 덮지 않게
-        pillP.textSize = 14f * u * min(scale, 1.15f)
+        pillP.textSize = 15.5f * u * min(scale, 1.15f)
         val rows = pillRows(splitPills(s.foot), w - 2 * pad, u)
         val (_, bodyBottom) = bodyBox(s, titleH, rows.size)
         val footTop = h - pad * 0.8f - rows.size * (pillH + 8f * u) + 8f * u
@@ -271,7 +271,7 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
     /** 줄을 그대로 그립니다. 가장 긴 줄이 들어가고 모든 줄이 자리에 들게 크기를 맞춥니다. */
     private fun lines(c: Canvas, s: Scene, x: Float, top: Float, textW: Int, bottom: Float, u: Float, accent: Int) {
         val ls = s.body.split('\n')
-        var size = 20f * u * scale
+        var size = 22f * u * scale
         bodyP.textSize = size
         val widest = ls.maxOf { bodyP.measureText(it) }
         if (widest > textW) { size *= textW / widest; bodyP.textSize = size }
@@ -290,7 +290,7 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
 
     /** 고르는 목록: 고른 줄은 옅은 띠와 왼쪽 막대로, 나머지는 흐리게. 고른 줄이 늘 보이게 창을 옮깁니다. */
     private fun list(c: Canvas, items: List<Item>, x: Float, top: Float, width: Float, bottom: Float, u: Float, accent: Int) {
-        itemP.textSize = 19f * u * scale
+        itemP.textSize = 21f * u * scale
         val rowH = itemP.textSize * 1.75f
         val fit = ((bottom - top) / rowH).toInt().coerceAtLeast(1)
         val sel = items.indexOfFirst { it.on }.coerceAtLeast(0)

@@ -56,6 +56,8 @@ import java.util.UUID
  */
 class MainActivity : LensActivity() {
 
+    companion object { @Volatile private var crashHooked = false }
+
     private enum class Stage { INTRO, PAIR, HOME, HEAR, THINK, SHOT, ANSWER, ROOMS, RECENT, FAIL, BOX, REC, CHECK, MENU }
 
     private lateinit var ears: Ears
@@ -131,6 +133,8 @@ class MainActivity : LensActivity() {
     private var menuAt = 0
     private var menuUp: (() -> Unit)? = null
     @Volatile private var sayFailNoted = false
+    /** 답을 손으로 넘겼으면, 읽는 곳을 따라 쪽을 넘기지 않습니다. */
+    private var paged = false
     private val boxPoll = object : Runnable {
         override fun run() { if (!resumedNow || key.isEmpty()) return; fetchBox(); ui.postDelayed(this, 6000) }
     }
@@ -139,7 +143,7 @@ class MainActivity : LensActivity() {
         super.onCreate(saved)
         // 앱이 멈추면 까닭을 적어 두었다가, 다음에 열 때 서버로 보냅니다(휴대폰 설정 › 안경 상태에서 봅니다).
         val prev = Thread.getDefaultUncaughtExceptionHandler()
-        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+        if (!crashHooked) Thread.setDefaultUncaughtExceptionHandler { t, e ->
             try {
                 val sw = java.io.StringWriter(); e.printStackTrace(java.io.PrintWriter(sw))
                 val list = Talk.notesAdd(Talk.notesRead(keep.getString("notes", null)), Talk.Note("crash", "[${t.name}] " + sw.toString().take(1400), System.currentTimeMillis()))
@@ -147,6 +151,7 @@ class MainActivity : LensActivity() {
             } catch (x: Throwable) {}
             prev?.uncaughtException(t, e)
         }
+        crashHooked = true
         ears = Ears(this); eye = Eye(this); voice = Voice(this)
         // 안경에 받아 적기가 없으면, 녹음해서 대화방 서버에 맡깁니다(서버가 넣어 둔 OpenAI 모델로 받아 적습니다).
         ears.cloud = object : Ears.Cloud {
@@ -170,6 +175,8 @@ class MainActivity : LensActivity() {
                 }, "room-say").start()
             }
         }
+        // 긴 답은 읽어 주는 곳을 따라 쪽을 넘깁니다(손으로 넘기면 멈춤).
+        voice.onPiece = { t -> follow(t) }
         // 렌즈 화면은 직접 그립니다(Face). 고르기 같은 잠깐 화면이 뜰 때만 글자 화면이 돌아옵니다.
         face = Face(this) { busy }
         canvas.addView(face, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
@@ -529,7 +536,8 @@ class MainActivity : LensActivity() {
      *              아무 말이 없으면 답 화면 그대로 조용히 멈춥니다.
      */
     private fun listen(quiet: Boolean = false) {
-        if (!quiet) voice.hush()
+        // 답이 아직 흘러오는 중에 다시 말하면, 그 답은 버립니다(듣는 동안 읽어 주거나 화면을 덮지 않게).
+        if (!quiet) { voice.hush(); if (stage == Stage.THINK || stage == Stage.ANSWER) turn++ }
         need(Manifest.permission.RECORD_AUDIO) { ok ->
             if (!ok) { if (!quiet) fail("마이크 권한이 있어야 말할 수 있습니다"); return@need }
             if (!ears.available) { if (!quiet) fail("이 안경에서는 받아 적기를 쓸 수 없습니다"); return@need }
@@ -545,7 +553,7 @@ class MainActivity : LensActivity() {
     private fun hear(mine: Int) {
             ears.once("ko-KR", object : Ears.To {
                 override fun level(v: Float) { if (mine == lt) face.level = v }
-                override fun note(s: String) { if (mine == lt) note("info", "듣기: $s") }
+                override fun note(s: String) { if (mine == lt && !following) note("info", "듣기: $s") }
                 override fun hearing(said: String) {
                     if (mine != lt) return
                     if (following) { following = false; voice.hush(); stage = Stage.HEAR; heard = ""; why = "" }
@@ -621,7 +629,7 @@ class MainActivity : LensActivity() {
         }, "room-box").start()
     }
 
-    private fun idle() = stage == Stage.HOME || stage == Stage.FAIL || (stage == Stage.ANSWER && why.isEmpty())
+    private fun idle() = (stage == Stage.HOME || stage == Stage.FAIL || (stage == Stage.ANSWER && why.isEmpty())) && !voice.speaking
 
     private fun showBox() {
         if (box != null || boxQ.isEmpty() || !idle()) return
@@ -735,7 +743,7 @@ class MainActivity : LensActivity() {
 
     /** @param id 같은 물음을 다시 보낼 때는 같은 번호를 씁니다. */
     private fun ask(text: String, image: String? = null, id: String = System.currentTimeMillis().toString(), attempt: Int = 0) {
-        heard = text; if (attempt == 0) { answer = ""; page = 0 }
+        heard = text; if (attempt == 0) { answer = ""; page = 0; paged = false }
         spoken = 0
         stage = Stage.THINK; why = if (attempt > 0) "다시 보내는 중… (${attempt + 1}번째)" else ""; draw()
         val mine = ++turn
@@ -783,11 +791,33 @@ class MainActivity : LensActivity() {
         }, "room-ask").start()
     }
 
+    /** 지금 읽기 시작한 글이 있는 쪽으로 넘깁니다. */
+    private fun follow(piece: String) {
+        if (stage != Stage.ANSWER || paged || busy) return
+        val probe = piece.trim().take(14)
+        if (probe.length < 4) return
+        val ps = pages()
+        val at = ps.indexOfFirst { it.contains(probe) }.takeIf { it >= 0 }
+            ?: ps.indexOfFirst { p -> probe.take(8).let { p.contains(it) } }
+        if (at >= 0 && at != page) { page = at; draw() }
+    }
+
+    /** 글을 문장으로 나눠 차례로 읽게 맡깁니다(쪽을 따라 넘기고, 서버 목소리는 미리 받아 둡니다). */
+    private fun sayAll(text: String, cut: Boolean, done: (() -> Unit)?) {
+        val parts = Talk.sentences(text)
+        if (parts.isEmpty()) { done?.invoke(); return }
+        parts.forEachIndexed { i, p -> voice.say(p, cut = cut && i == 0, done = if (i == parts.size - 1) done else null) }
+    }
+
     /** 답이 흘러오는 동안 끝난 문장부터 읽어 줍니다. 다 기다리지 않아도 됩니다. */
     private fun speakSome(t: String) {
         if (!aloud || spoken > t.length) return
         val end = Talk.sentenceEnd(t, spoken)
-        if (end > spoken) { voice.say(t.substring(spoken, end).trim(), cut = spoken == 0); spoken = end }
+        if (end > spoken) {
+            val first = spoken == 0
+            Talk.sentences(t.substring(spoken, end), min = 1).forEachIndexed { i, p -> voice.say(p, cut = first && i == 0) }
+            spoken = end
+        }
     }
 
     private fun done(reply: Talk.Reply) {
@@ -797,11 +827,16 @@ class MainActivity : LensActivity() {
         if (reply.room.isNotEmpty()) { room = reply.room; keep.edit().putString("room", room).apply() }
         rooms = null; recent = null
         val mine = turn
-        val next = { if (mine == turn && stage == Stage.ANSWER && follow && resumedNow && pending == null && boxQ.isEmpty()) listen(quiet = true) }
+        // 다 읽고 나면: 그사이 온 부탁이 있으면 그것부터, 없으면 조용히 이어 듣기.
+        val next = {
+            if (mine == turn && stage == Stage.ANSWER && resumedNow) {
+                if (boxQ.isNotEmpty()) showBox() else if (follow && pending == null) listen(quiet = true)
+            }
+        }
         if (aloud) {
             val rest = if (spoken in 1..answer.length) answer.substring(spoken).trim() else answer
             spoken = answer.length + 1  // 다 읽었음
-            if (rest.isNotEmpty()) voice.say(rest, cut = rest == answer, done = { ui.post { next() } })
+            if (rest.isNotEmpty()) sayAll(rest, cut = rest == answer, done = { ui.post { next() } })
             else voice.then { ui.post { next() } }
         } else later(700) { next() }
         draw()
@@ -910,7 +945,7 @@ class MainActivity : LensActivity() {
         when (stage) {
             Stage.INTRO -> nextIntro()
             Stage.HOME -> lookAsk()
-            Stage.ANSWER -> { val last = pages().size - 1; if (page >= last) lookAsk() else { page++; draw() } }
+            Stage.ANSWER -> { val last = pages().size - 1; if (page >= last) lookAsk() else { page++; paged = true; draw() } }
             Stage.BOX -> { val n = boxPages().size; page = (page + 1).coerceAtMost(n - 1); draw() }
             Stage.MENU -> if (menu.isNotEmpty()) { menuAt = (menuAt + 1) % menu.size; draw() }
             Stage.ROOMS -> rooms?.let { if (it.list.isNotEmpty()) { pick = (pick + 1) % it.list.size; draw() } }
@@ -922,7 +957,7 @@ class MainActivity : LensActivity() {
     override fun prev() {
         when (stage) {
             Stage.INTRO -> { intro = (intro - 1).coerceAtLeast(0); draw() }
-            Stage.ANSWER, Stage.BOX -> { page = (page - 1).coerceAtLeast(0); draw() }
+            Stage.ANSWER, Stage.BOX -> { page = (page - 1).coerceAtLeast(0); if (stage == Stage.ANSWER) paged = true; draw() }
             Stage.MENU -> if (menu.isNotEmpty()) { menuAt = (menuAt - 1 + menu.size) % menu.size; draw() }
             Stage.ROOMS -> rooms?.let { if (it.list.isNotEmpty()) { pick = (pick - 1 + it.list.size) % it.list.size; draw() } }
             Stage.RECENT -> { recentAt = (recentAt - 1).coerceAtLeast(0); draw() }
@@ -978,8 +1013,8 @@ class MainActivity : LensActivity() {
     /** 지난 답을 렌즈에 다시 띄우고 처음부터 읽어 줍니다. */
     private fun replay() {
         if (answer.isEmpty()) answer = lastLine
-        stage = Stage.ANSWER; page = 0; why = ""; draw()
-        voice.say(answer)
+        stage = Stage.ANSWER; page = 0; paged = false; why = ""; draw()
+        sayAll(answer, cut = true, done = null)
     }
 
     /** 설정: 고르면 바로 바뀌고 메뉴는 그대로 둡니다. */
@@ -1029,7 +1064,8 @@ class MainActivity : LensActivity() {
         // 아래 단추는 짧게: "앞으로 쓸기: 보고 묻기" → "› 보고 묻기"
         val pills = foot.replace("앞으로 쓸기: ", "› ").replace("뒤로 쓸기: ", "‹ ").replace("길게 누르기: ", "길게 ")
             .replace("길게: ", "길게 ").replace("톡: ", "톡 ").replace("뒤로: ", "뒤로 ").replace("쓸기: ", "쓸기 ")
-        face.scene = Face.Scene(head, title, body, pills, big, hot, mode, narrow = qr.visibility == View.VISIBLE,
+        val clean = title.substringBefore(" · 톡:").substringBefore(" · 길게:")
+        face.scene = Face.Scene(head, clean, body, pills, big, hot, mode, narrow = qr.visibility == View.VISIBLE,
             lead = lead, flow = flow, list = list, at = at, of = of, key = key)
     }
 
@@ -1091,7 +1127,7 @@ class MainActivity : LensActivity() {
                 val l = r.lines[i]
                 show("${r.title} · ${i + 1}/${r.lines.size}", if (l.me) "나" else "답", l.text, "쓸기: 앞뒤로 · 뒤로: 닫기", flow = true, key = "RECENT$i")
             }
-            Stage.FAIL -> show("▲ " + room.ifEmpty { "이음" }, why, if (pending != null) "물음: ${pending!!.second}" else "", "톡: ${if (pending != null) "다시 보내기" else "다시"}", hot = true, flow = true)
+            Stage.FAIL -> show("▲ " + room.ifEmpty { "이음" }, why, if (pending != null) "물음: ${pending!!.second}" else "", "톡: ${if (pending != null) "다시 보내기" else "다시"} · 길게: 메뉴", hot = true, flow = true)
         }
     }
 }

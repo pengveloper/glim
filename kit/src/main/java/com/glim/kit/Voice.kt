@@ -22,6 +22,9 @@ class Voice(private val ctx: Context) {
     interface Cloud { fun speak(text: String, done: (ByteArray?) -> Unit) }
 
     var cloud: Cloud? = null
+    /** 한 토막을 말하기 시작할 때(그 글과 함께). 화면을 읽는 곳에 맞춰 넘길 때 씁니다. 늘 화면 스레드에서 부릅니다. */
+    var onPiece: ((String) -> Unit)? = null
+    private val texts = HashMap<String, String>()
     /** 안경에 목소리가 있어도 [cloud] 의 목소리를 씁니다. */
     var preferCloud = false
 
@@ -90,7 +93,7 @@ class Voice(private val ctx: Context) {
 
     private fun listen() {
         tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(id: String?) {}
+            override fun onStart(id: String?) { val t = synchronized(texts) { texts[id] } ?: return; ui.post { onPiece?.invoke(t) } }
             override fun onDone(id: String?) { finish(id) }
             @Deprecated("old") override fun onError(id: String?) { finish(id) }
             override fun onError(id: String?, code: Int) { finish(id) }
@@ -110,13 +113,14 @@ class Voice(private val ctx: Context) {
             val p = if (volume >= 0.99f) null else android.os.Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume.coerceIn(0.05f, 1f)) }
             val id = "glim" + (++seq)
             lastId = id
+            synchronized(texts) { if (texts.size > 40) texts.clear(); texts[id] = text }
             if (t.speak(text, if (cut) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, p, id) != TextToSpeech.SUCCESS) finish(id)
         } catch (e: Exception) { val a = after; after = null; a?.invoke() }
     }
 
     // ---- 서버 목소리 ----
 
-    private class Piece(val gen: Int) { var mp3: ByteArray? = null; var back = false }
+    private class Piece(val gen: Int, val text: String) { var mp3: ByteArray? = null; var back = false }
     private val queue = ArrayDeque<Piece>()
     private var player: MediaPlayer? = null
     private var gen = 0
@@ -125,7 +129,7 @@ class Voice(private val ctx: Context) {
     private fun cloudSay(text: String, cut: Boolean) {
         val c = cloud ?: run { val a = after; after = null; a?.invoke(); return }
         if (cut) cloudStop()
-        val p = Piece(gen)
+        val p = Piece(gen, text)
         queue.addLast(p)
         c.speak(text) { mp3 -> ui.post { if (p.gen == gen) { p.mp3 = mp3; p.back = true; pump() } } }
     }
@@ -138,6 +142,7 @@ class Voice(private val ctx: Context) {
         val p = queue.first()
         if (!p.back) return
         queue.removeFirst()
+        onPiece?.invoke(p.text)
         play(p.mp3!!)
     }
 
@@ -169,6 +174,9 @@ class Voice(private val ctx: Context) {
         player?.let { try { it.stop() } catch (e: Exception) {}; try { it.release() } catch (e: Exception) {} }
         player = null
     }
+
+    /** 지금 말하고 있거나 할 말이 줄 서 있는지. */
+    val speaking: Boolean get() = player != null || queue.isNotEmpty() || waiting != null || try { tts?.isSpeaking == true } catch (e: Exception) { false }
 
     /** 지금 하는 말(줄 서 있는 말까지)이 다 끝나면 [done]. 말하고 있지 않으면 바로. */
     fun then(done: () -> Unit) {
