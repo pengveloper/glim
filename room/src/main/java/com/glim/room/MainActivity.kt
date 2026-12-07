@@ -227,7 +227,14 @@ class MainActivity : LensActivity() {
         // 연결이 돌아오면, 보내지 못한 물음을 저절로 다시 보냅니다.
         if (net == null) try {
             val cb = object : ConnectivityManager.NetworkCallback() {
-                override fun onAvailable(n: Network) { ui.postDelayed({ if (resumedNow && stage == Stage.FAIL && pending != null) pending?.let { (id, t, img) -> why = "연결이 돌아와 다시 보냅니다"; ask(t, img, id) } }, 1500) }
+                override fun onAvailable(n: Network) { ui.postDelayed({
+                    if (!resumedNow) return@postDelayed
+                    when {
+                        stage == Stage.FAIL && pending != null -> pending?.let { (id, t, img) -> why = "연결이 돌아와 다시 보냅니다"; ask(t, img, id) }
+                        stage == Stage.PAIR && code.isEmpty() && pairFails > 0 -> { why = "연결이 돌아와 다시 해 봅니다"; pair() }
+                        stage == Stage.HOME && key.isNotEmpty() -> refresh()
+                    }
+                }, 1500) }
             }
             getSystemService(ConnectivityManager::class.java)?.registerDefaultNetworkCallback(cb); net = cb
         } catch (e: Exception) {}
@@ -1022,7 +1029,7 @@ class MainActivity : LensActivity() {
             Stage.HOME -> lookAsk()
             Stage.ANSWER -> { val last = pages().size - 1; if (page >= last) lookAsk() else { page++; paged = true; draw() } }
             Stage.BOX -> { val n = boxPages().size; page = (page + 1).coerceAtMost(n - 1); draw() }
-            Stage.MENU -> if (menu.isNotEmpty()) { menuAt = (menuAt + 1) % menu.size; draw() }
+            Stage.MENU -> if (menu.isNotEmpty()) { menuAt = (menuAt + 1) % menu.size; why = ""; draw() }
             Stage.ROOMS -> rooms?.let { if (it.list.isNotEmpty()) { pick = (pick + 1) % it.list.size; draw() } }
             Stage.RECENT -> recent?.let { recentAt = (recentAt + 1).coerceAtMost((it.lines.size - 1).coerceAtLeast(0)); draw() }
             else -> {}
@@ -1033,7 +1040,7 @@ class MainActivity : LensActivity() {
         when (stage) {
             Stage.INTRO -> { intro = (intro - 1).coerceAtLeast(0); draw() }
             Stage.ANSWER, Stage.BOX -> { page = (page - 1).coerceAtLeast(0); if (stage == Stage.ANSWER) paged = true; draw() }
-            Stage.MENU -> if (menu.isNotEmpty()) { menuAt = (menuAt - 1 + menu.size) % menu.size; draw() }
+            Stage.MENU -> if (menu.isNotEmpty()) { menuAt = (menuAt - 1 + menu.size) % menu.size; why = ""; draw() }
             Stage.ROOMS -> rooms?.let { if (it.list.isNotEmpty()) { pick = (pick - 1 + it.list.size) % it.list.size; draw() } }
             Stage.RECENT -> { recentAt = (recentAt - 1).coerceAtLeast(0); draw() }
             else -> {}
@@ -1108,7 +1115,12 @@ class MainActivity : LensActivity() {
             Pick("열면 바로 듣기", { onOff(autoOpen) }) { toggle("auto", autoOpen, { autoOpen = it }) },
             Pick("답 뒤에 이어 듣기", { onOff(follow) }) { toggle("follow", follow, { follow = it }) { if (!it) hushEars() } },
             Pick("닫아도 부탁 기다리기", { onOff(waitBg) }) {
-                toggle("waitBg", waitBg, { waitBg = it }) { if (!it) Wait.stop(this) }
+                if (!waitBg && android.os.Build.VERSION.SDK_INT >= 33 && !has(Manifest.permission.POST_NOTIFICATIONS)) {
+                    need(Manifest.permission.POST_NOTIFICATIONS) { ok ->
+                        if (ok) toggle("waitBg", waitBg, { waitBg = it })
+                        else { why = "알림을 허용해야 닫혀 있을 때 부탁을 알릴 수 있습니다"; draw() }
+                    }
+                } else toggle("waitBg", waitBg, { waitBg = it }) { if (!it) Wait.stop(this) }
             },
             Pick("쓰는 법 다시 보기") { intro = 0; stage = Stage.INTRO; draw() },
             Pick("다시 짝짓기", tone = 2) {
@@ -1169,7 +1181,7 @@ class MainActivity : LensActivity() {
             Stage.SHOT -> show(head(), if (box != null) "부탁받은 사진" else "보고 묻기", why.ifEmpty { "눈앞을 한 장 찍는 중…" }, if (box != null) "찍은 사진은 부탁한 곳에만 갑니다" else "사진은 안경에 남기지 않습니다", lead = if (box == null) heard else "", flow = true)
             Stage.CHECK -> show("연결 점검", "", checkRows.take(Lens.LINES + 2).joinToString("\n"), "톡: 다시 점검 · 뒤로: 닫기", hot = checkRows.any { it.startsWith("✗") })
             Stage.MENU -> show(menuTitle, "", list = menu.mapIndexed { i, m -> Face.Item(m.label, m.right(), i == menuAt, m.tone) },
-                foot = "쓸기: 옮기기 · 톡: 고르기 · 뒤로", key = "MENU$menuTitle")
+                foot = why.ifEmpty { "쓸기: 옮기기 · 톡: 고르기 · 뒤로" }, hot = why.isNotEmpty(), key = "MENU$menuTitle")
             Stage.REC -> { val b = box; val total = (b?.seconds ?: 8).coerceIn(3, 15)
                 show("● 찍는 중 ${total - recLeft}/${total}초", Lens.clip(b?.why.orEmpty()), "천천히 보여 주며 설명해도 됩니다.\n말도 함께 보냅니다.", "톡: 여기서 끝내고 보내기 · 뒤로: 그만", hot = true, at = total - recLeft - 1, of = 0) }
             Stage.BOX -> {
