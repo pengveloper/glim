@@ -304,6 +304,15 @@ try {
     eq('편지함은 안경 열쇠로만', (await box('/agent/inbox', {}, 'gla_wrong')).status, 401);
     eq('처음엔 비었다', (await box('/agent/inbox')).data.items, []);
     ok('편지함에 새 판 알림', 'latest' in (await box('/agent/inbox')).data);
+    {
+      const sent = await call('POST', '/api/glasses/note', { text: '우유, 달걀, 두부' });
+      ok('휴대폰에서 렌즈로 글을 보낸다', sent.status === 200 && sent.data.ok && sent.data.id, JSON.stringify(sent));
+      const n = (await box('/agent/inbox')).data.items[0];
+      ok('안경 편지함에 뜬다', n && n.kind === 'note' && n.text === '우유, 달걀, 두부' && n.from === '휴대폰', JSON.stringify(n));
+      eq('확인하면 빠진다', (await box(`/agent/inbox/${n.id}?do=seen`, { method: 'POST' })).status, 200);
+      eq('빈 글은 거절', (await call('POST', '/api/glasses/note', { text: '  ' })).status, 400);
+      eq('편지함이 다시 빈다', (await box('/agent/inbox')).data.items, []);
+    }
     const jpeg = new Uint8Array(3000).map((_, i) => (i * 7) % 256); jpeg.set([0xff, 0xd8, 0xff], 0);
     // 부탁한 쪽은 기다리고, 그 사이 안경이 목록을 보고 찍어 올린다
     const asking = callTool('glasses_photo', { why: '책상 위 보드 배선 찍어 주세요', wait_seconds: 12 });

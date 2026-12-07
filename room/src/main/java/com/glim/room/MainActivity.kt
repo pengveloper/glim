@@ -223,21 +223,117 @@ class MainActivity : LensActivity() {
         } catch (e: Exception) {}
     }
 
-    /** 연결 점검: 서버·열쇠·모델·받아 적기·마이크·카메라를 차례로 보고 렌즈에 띄웁니다. 결과는 기록에도 남깁니다. */
-    private fun check() {
+    /**
+     * 연결 점검: 서버·열쇠·모델·받아 적기를 봅니다. [full] 이면 이어서 스피커, 마이크(3초 말해 보기와 받아 적기),
+     * 카메라(한 장)까지 실제로 해 봅니다. 결과는 렌즈에 띄우고 기록에도 남깁니다(휴대폰 설정 › 안경 상태).
+     */
+    private var checkFull = false
+    private fun check(full: Boolean = checkFull) {
         hushEars(); voice.hush(); turn++
-        stage = Stage.CHECK; checkRows = listOf("· 점검하는 중…"); why = ""; draw()
+        val mine = turn
+        checkFull = full
+        stage = Stage.CHECK; checkRows = listOf("· 서버를 보는 중…"); why = ""; draw()
         val mic = has(Manifest.permission.RECORD_AUDIO); val cam = has(Manifest.permission.CAMERA)
         val native = try { android.speech.SpeechRecognizer.isRecognitionAvailable(this) } catch (e: Exception) { false }
         Thread({
             val (st, body) = if (key.isEmpty()) (401 to null) else http("GET", "$base/agent/check?deep=1", headers = auth())
             val rows = Talk.checkLines(st, body, mic, cam, native, appVer, voice.where)
             ui.post {
-                if (stage != Stage.CHECK) return@post
-                checkRows = rows; draw()
-                note("info", "연결 점검 ${android.os.Build.MODEL} SDK${android.os.Build.VERSION.SDK_INT}\n" + rows.joinToString("\n"))
+                if (mine != turn || stage != Stage.CHECK) return@post
+                checkRows = if (full) rows.filter { !it.endsWith("마이크") && !it.endsWith("카메라") && !it.contains("권한 없음") && !it.contains("준비 안 됨") } else rows
+                draw()
+                if (full) speakTest(mine) else checkDone()
             }
         }, "room-check").start()
+    }
+
+    private fun row(r: String) { checkRows = checkRows + r; draw() }
+    private fun rowSet(r: String) { checkRows = checkRows.dropLast(1) + r; draw() }
+    private fun checkDone() {
+        if (checkRows.any { it.startsWith("✗") }) cue.oops() else cue.ok()
+        note("info", (if (checkFull) "전체 점검 " else "연결 점검 ") + "${android.os.Build.MODEL} SDK${android.os.Build.VERSION.SDK_INT}\n" + checkRows.joinToString("\n"))
+    }
+
+    /** 스피커: 한 문장을 읽어 보고, 끝까지 읽는 데 걸린 시간을 봅니다(너무 빨리 끝나면 소리가 안 난 것). */
+    private fun speakTest(mine: Int) {
+        row("· 스피커로 한 문장 읽는 중…")
+        val t0 = System.currentTimeMillis()
+        var settled = false
+        val next = { ok: Boolean ->
+            if (!settled && mine == turn && stage == Stage.CHECK) {
+                settled = true
+                val ms = System.currentTimeMillis() - t0
+                rowSet(if (ok && ms > 900) "✓ 말소리 (${voice.where} 목소리) ${ms / 100 / 10.0}초" else if (ok) "✗ 말소리가 나지 않음 (${voice.where})" else "✗ 말소리 응답 없음 (${voice.where})")
+                micTest(mine)
+            }
+        }
+        voice.say("소리 점검입니다. 이 말이 들리면 스피커는 괜찮습니다.", done = { ui.post { next(true) } })
+        later(20_000) { next(false) }
+    }
+
+    /** 마이크: 3초 동안 말해 보게 하고, 소리 크기를 잰 뒤 서버에 받아 적게 해 봅니다. */
+    private fun micTest(mine: Int) {
+        if (!has(Manifest.permission.RECORD_AUDIO)) { row("✗ 마이크 권한 없음 · 안경 설정에서 이음 마이크 허용"); camTest(mine); return }
+        row("▸ 지금 \"안녕하세요\"라고 말해 보세요 (3초)")
+        cue.listen()
+        later(cue.listenMs) {
+            if (mine != turn || stage != Stage.CHECK) return@later
+            val pcm = ShortArray(16000 * 5); val levels = ArrayList<Double>()
+            val lock = Any(); var n = 0; var rate = 16000
+            val m = Mic()
+            val ok = m.startFrom(m.speechSources) { buf, r -> synchronized(lock) { rate = r; levels.add(Clip.rms(buf)); val k = minOf(buf.size, pcm.size - n); if (k > 0) { System.arraycopy(buf, 0, pcm, n, k); n += k } } }
+            if (!ok) { rowSet("✗ 마이크를 열지 못함 · 다른 앱이 쓰는 중일 수 있음"); camTest(mine); return@later }
+            later(3500) {
+                m.stop()
+                if (mine != turn || stage != Stage.CHECK) return@later
+                cue.got()
+                val (lv, len, rt) = synchronized(lock) { Triple(ArrayList(levels), n, rate) }
+                val sorted = lv.sorted()
+                val floor = sorted.getOrElse(sorted.size / 10) { 0.0 }
+                val peak = sorted.lastOrNull() ?: 0.0
+                val zeros = lv.count { it == 0.0 }
+                val stats = "최고 ${peak.toInt()} · 바탕 ${floor.toInt()}"
+                rowSet(when {
+                    lv.isEmpty() || zeros == lv.size -> "✗ 마이크에서 소리가 0만 들어옴"
+                    peak < maxOf(floor * 2.5, floor + 80) -> "✗ 말소리가 거의 안 잡힘 ($stats)"
+                    else -> "✓ 마이크 ($stats)"
+                })
+                if (len < 4000 || zeros == lv.size) { camTest(mine); return@later }
+                row("· 받아 적는 중…")
+                val wav = Clip.wav(pcm, len, rt)
+                Thread({
+                    val (st, body) = http("POST", "$base/agent/hear", null, auth() + mapOf("Content-Type" to "audio/wav", "x-lang" to "ko-KR"), wav)
+                    val text = Talk.heard(body)
+                    ui.post {
+                        if (mine != turn || stage != Stage.CHECK) return@post
+                        rowSet(when {
+                            text == null -> "✗ 받아 적기 실패 · " + Talk.hearFail(st, body).take(30)
+                            text.isBlank() -> "✗ 받아 적은 말이 없음"
+                            else -> "✓ 받아 적음: \"" + text.take(24) + "\""
+                        })
+                        camTest(mine)
+                    }
+                }, "room-check-hear").start()
+            }
+        }
+    }
+
+    /** 카메라: 켜서 한 장 찍어 보고 끕니다. 사진은 어디에도 보내지 않습니다. */
+    private fun camTest(mine: Int) {
+        if (!has(Manifest.permission.CAMERA)) { row("✗ 카메라 권한 없음"); checkDone(); return }
+        row("· 카메라 켜는 중…")
+        val t0 = System.currentTimeMillis()
+        withCam(fail = { err -> if (mine == turn && stage == Stage.CHECK) { rowSet("✗ 카메라: $err"); checkDone() } }) {
+            if (mine != turn || stage != Stage.CHECK) return@withCam
+            eye.shot(ok = { jpeg ->
+                if (mine == turn && stage == Stage.CHECK) {
+                    val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, o)
+                    rowSet("✓ 카메라 ${o.outWidth}×${o.outHeight} · ${(System.currentTimeMillis() - t0) / 100 / 10.0}초")
+                    camClose(); checkDone()
+                }
+            }, fail = { err -> if (mine == turn && stage == Stage.CHECK) { rowSet("✗ 카메라: $err"); camClose(); checkDone() } })
+        }
     }
 
     /** 새 판을 처음 열 때 한 번, 이 안경의 사정을 기록에 남깁니다(문제를 찾을 때 씁니다). */
@@ -292,6 +388,7 @@ class MainActivity : LensActivity() {
         if (stage == Stage.REC) { stopRec(send = false); stage = Stage.BOX; why = "중간에 멈췄습니다 · 톡: 다시 찍기" }
         ears.stop(); camClose(); voice.hush()
         if (stage == Stage.HEAR) stage = Stage.HOME
+        if (stage == Stage.CHECK) { turn++; stage = Stage.HOME }
         super.onPause()
     }
 
@@ -838,7 +935,7 @@ class MainActivity : LensActivity() {
         Stage.HEAR, Stage.SHOT -> { hushEars(); turn++; look = null; stage = if (box != null) Stage.BOX else Stage.HOME; draw(); true }
         Stage.BOX -> { box?.let { if (it.kind == "note") closeBox("seen") else closeBox("skip", "부탁을 넘겼습니다") }; true }
         Stage.REC -> { stopRec(send = false); stage = Stage.BOX; why = "그만 찍었습니다"; draw(); true }
-        Stage.CHECK -> { stage = Stage.HOME; why = ""; draw(); true }
+        Stage.CHECK -> { turn++; voice.hush(); stage = Stage.HOME; why = ""; draw(); true }
         Stage.MENU -> { val up = menuUp; if (up != null) up() else { stage = Stage.HOME; why = ""; draw(); showBox() }; true }
         else -> false
     }
@@ -852,7 +949,7 @@ class MainActivity : LensActivity() {
                 Pick("손짓 확인") { learn() },
             ), up = { pair() })
             Stage.INTRO -> {}
-            else -> mainMenu(if (stage == Stage.FAIL) 5 else 0)
+            else -> mainMenu(if (stage == Stage.FAIL) (if (lastLine.isNotEmpty()) 6 else 5) else 0)
         }
     }
 
@@ -866,15 +963,24 @@ class MainActivity : LensActivity() {
 
     private fun onOff(v: Boolean) = if (v) "켜짐" else "꺼짐"
 
-    private fun mainMenu(at: Int = 0) = openMenu("메뉴", listOf(
+    private fun mainMenu(at: Int = 0) = openMenu("메뉴", listOfNotNull(
+        if (lastLine.isNotEmpty()) Pick("지난 답 다시 듣기") { replay() } else null,
         Pick("방 목록", { room.take(8) }) { openRooms() },
         Pick("이 방의 지난 대화") { openRecent() },
         Pick("새 방 열기") { ask("새 방") },
         Pick("보고 묻기", { "사진 찍고 묻기" }) { lookAsk() },
         Pick("설정") { settings() },
-        Pick("연결 점검") { check() },
+        Pick("연결 점검", { "서버·모델" }) { check(false) },
+        Pick("전체 점검", { "마이크·스피커·카메라" }) { check(true) },
         Pick("손짓 확인") { learn() },
     ), at)
+
+    /** 지난 답을 렌즈에 다시 띄우고 처음부터 읽어 줍니다. */
+    private fun replay() {
+        if (answer.isEmpty()) answer = lastLine
+        stage = Stage.ANSWER; page = 0; why = ""; draw()
+        voice.say(answer)
+    }
 
     /** 설정: 고르면 바로 바뀌고 메뉴는 그대로 둡니다. */
     private fun settings(at: Int = 0) {
@@ -901,7 +1007,7 @@ class MainActivity : LensActivity() {
                 ), up = { settings(8) })
             },
             Pick("앱 판", { appVer.substringBefore(' ') + if (update.isNotEmpty()) " → $update" else "" }, tone = 3) {},
-        ), at, up = { mainMenu(4) })
+        ), at, up = { mainMenu(if (lastLine.isNotEmpty()) 5 else 4) })
     }
 
     // ---- 렌즈 ----

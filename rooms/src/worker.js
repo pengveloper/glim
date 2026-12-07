@@ -954,6 +954,13 @@ async function api(req, env, ctx, store, url) {
     return json({ logs: (await store.getJson('glasslog', [])).slice().reverse(), glasses, latest: await latest(store, env), apk: ROOM_APK });
   }
   if (path === '/logs' && method === 'DELETE') { await store.del('glasslog'); return json({ ok: true }); }
+  // 휴대폰에서 렌즈로 글 보내기(장보기 목록, 읽을 글 같은 것). 안경 앱이 열려 있으면 곧 뜹니다.
+  if (path === '/glasses/note' && method === 'POST') {
+    const text = String(body.text || '').trim();
+    if (!text) return bad(400, '보낼 글을 넣어 주세요');
+    const item = await B.add(store, { kind: 'note', text: C.clip(text, 2000), from: '휴대폰' });
+    return json({ ok: true, id: item.id });
+  }
   if (path === '/keys' && method === 'POST') {
     const kind = body.kind === 'mcp' ? 'mcp' : body.kind === 'agent' ? 'agent' : '';
     if (!kind) return bad(400, '어떤 연결인지 알 수 없습니다');
