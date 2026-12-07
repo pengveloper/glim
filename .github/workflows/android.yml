@@ -72,21 +72,43 @@ jobs:
       - uses: actions/checkout@v4
 
       # 처음 설치부터 같은 키로 서명해야 다음 버전이 설정을 지우지 않고 덮입니다.
-      # 릴리스 키는 저장소에 없고, 비밀값에서 임시 파일로 풀어 씁니다.
+      # 디버그 키로 서명한 앱은 휴대폰의 Play 프로텍트가 '유해할 수 있는 앱'으로 막기 쉬워서, 늘 릴리스 키로 서명합니다.
+      #  - 비밀값 GLIM_KEYSTORE_BASE64(+ GLIM_KEYSTORE_PASSWORD)가 있으면 그것을 씁니다.
+      #  - 없으면 이 저장소의 빌드 저장소(actions cache)에 둔 키를 이어 쓰고, 그것도 없으면 처음 한 번 만듭니다.
+      #    키와 비밀번호는 저장소 파일에도, 로그에도 남기지 않습니다.
+      - name: 릴리스 키 이어 쓰기
+        if: github.event_name == 'push'
+        uses: actions/cache@v4
+        with:
+          path: ~/.glim-release
+          key: glim-release-keystore-v1
+
       - name: 서명 키 풀기
         env:
           KEY_B64: ${{ secrets.GLIM_KEYSTORE_BASE64 }}
+          KEY_PASS: ${{ secrets.GLIM_KEYSTORE_PASSWORD }}
         run: |
           if [ -n "$KEY_B64" ]; then
             printf '%s' "$KEY_B64" | base64 -d > "$RUNNER_TEMP/glim.p12"
+            echo "::add-mask::$KEY_PASS"
             echo "GLIM_KEYSTORE=$RUNNER_TEMP/glim.p12" >> "$GITHUB_ENV"
-            echo "KIND=release" >> "$GITHUB_ENV"
-            echo "SIGNED_WITH=릴리스 키" >> "$GITHUB_ENV"
+            echo "GLIM_KEYSTORE_PASSWORD=$KEY_PASS" >> "$GITHUB_ENV"
+            echo "SIGNED_WITH=릴리스 키(비밀값)" >> "$GITHUB_ENV"
           else
-            echo "::warning::GLIM_KEYSTORE_BASE64 비밀값이 없어 디버그 키로 서명한 빌드를 올립니다."
-            echo "KIND=debug" >> "$GITHUB_ENV"
-            echo "SIGNED_WITH=디버그 키 (빌드 사이에 이어 씁니다. 릴리스 키를 넣으면 한 번 지우고 다시 깔아야 합니다)" >> "$GITHUB_ENV"
+            d="$HOME/.glim-release"
+            if [ ! -f "$d/glim.p12" ]; then
+              mkdir -p "$d"
+              head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' > "$d/pass"
+              keytool -genkeypair -storetype PKCS12 -keystore "$d/glim.p12" -alias glim -keyalg RSA -keysize 3072 -validity 12000 \
+                -dname "CN=Glim, O=ODD UNIT, C=KR" -storepass "$(cat "$d/pass")" -keypass "$(cat "$d/pass")" >/dev/null
+              echo "::notice::새 릴리스 키를 만들었습니다. 이전 판(디버그 키)과 서명이 달라 한 번은 지우고 다시 깔아야 합니다."
+            fi
+            echo "::add-mask::$(cat "$d/pass")"
+            echo "GLIM_KEYSTORE=$d/glim.p12" >> "$GITHUB_ENV"
+            echo "GLIM_KEYSTORE_PASSWORD=$(cat "$d/pass")" >> "$GITHUB_ENV"
+            echo "SIGNED_WITH=릴리스 키" >> "$GITHUB_ENV"
           fi
+          echo "KIND=release" >> "$GITHUB_ENV"
 
       # 릴리스 키가 있을 때만 다시 빌드합니다.
       - uses: actions/setup-java@v4
@@ -102,8 +124,6 @@ jobs:
 
       - name: 릴리스 APK
         if: env.GLIM_KEYSTORE != ''
-        env:
-          GLIM_KEYSTORE_PASSWORD: ${{ secrets.GLIM_KEYSTORE_PASSWORD }}
         run: gradle assembleRelease --no-daemon
 
       # 릴리스 키가 없으면 앞 작업이 만든 디버그 빌드를 그대로 올립니다. 두 번 빌드하지 않습니다.

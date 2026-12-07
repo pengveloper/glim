@@ -18,8 +18,8 @@ import java.net.URL
 /**
  * 앱을 닫아 둔 동안에도 밖(Claude·ChatGPT)의 부탁을 기다립니다. 메뉴에서 켰을 때만 돕니다.
  *
- * 20초마다 내 대화방 서버의 편지함을 보고, 새 부탁이 오면 알림을 띄웁니다. 알림은 대화방 앱을 앞으로 불러오고,
- * 앱이 열리면 부탁이 렌즈에 뜹니다. 앱이 열려 있는 동안에는 앱이 직접 보므로 여기서는 쉽니다.
+ * 20초마다 내 대화방 서버의 편지함을 보고, 새 부탁이 오면 알림을 띄웁니다. 알림을 누르면 대화방 앱이 열리고
+ * 부탁이 렌즈에 뜹니다. 앱이 열려 있는 동안에는 앱이 직접 보므로 여기서는 쉽니다.
  */
 class Wait : Service() {
 
@@ -92,7 +92,7 @@ class Wait : Service() {
     private fun tell(title: String, text: String) {
         val pi = open()
         val n = Notification.Builder(this, CH_ASK).setSmallIcon(applicationInfo.icon).setContentTitle(title).setContentText(text)
-            .setCategory(Notification.CATEGORY_MESSAGE).setAutoCancel(true).setContentIntent(pi).setFullScreenIntent(pi, true).build()
+            .setCategory(Notification.CATEGORY_MESSAGE).setAutoCancel(true).setContentIntent(pi).build()
         try { getSystemService(NotificationManager::class.java)?.notify(2, n) } catch (e: Exception) {}
     }
 }

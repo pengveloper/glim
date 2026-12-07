@@ -46,6 +46,7 @@ import java.util.UUID
  *
  * 편하게: 앱을 열면 바로 듣고, 답을 읽어 준 뒤 잠깐 더 들어 이어 묻게 합니다(둘 다 끌 수 있음).
  * 밖의 부탁: Claude 같은 곳이 커넥터로 사진을 부탁하거나 글을 보내면 렌즈에 띄웁니다(앱이 열려 있을 때).
+ * 권한은 쓰는 만큼만: 마이크·카메라(묻고 볼 때), 인터넷, 알림과 앞쪽 서비스(메뉴에서 '부탁 기다리기'를 켰을 때만).
  *
  * "새 방 제주 여행", "여행 방으로", "방 목록", "기억해 둬 …", "이게 뭐야" 같은 말은 서버가 알아듣습니다.
  *
@@ -243,12 +244,12 @@ class MainActivity : LensActivity() {
         }, "room-notes").start()
     }
 
-    /** 비서 부르기(ASSIST)나 런처로 다시 불렸을 때: 쉬고 있으면 바로 듣습니다. */
+    /** 앱 목록에서 다시 열었을 때: 쉬고 있으면 바로 듣습니다. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        val call = intent.action == Intent.ACTION_ASSIST || intent.action == Intent.ACTION_VOICE_COMMAND
-        if (key.isNotEmpty() && (call || autoOpen) && (stage == Stage.HOME || stage == Stage.ANSWER || stage == Stage.FAIL)) { fresh = true; if (stage != Stage.HOME) { stage = Stage.HOME; why = "" } }
+        if (intent.action == Wait.ACTION_BOX) return
+        if (key.isNotEmpty() && autoOpen && (stage == Stage.HOME || stage == Stage.ANSWER || stage == Stage.FAIL)) { fresh = true; if (stage != Stage.HOME) { stage = Stage.HOME; why = "" } }
     }
 
     override fun onPause() {
