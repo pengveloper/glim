@@ -18,13 +18,20 @@ class Mic(private val rate: Int = 16000, private val frame: Int = 2048) {
      * @param got 한 토막씩. 마이크 스레드에서 불립니다. 배열은 다음 토막에 다시 쓰이니 들고 있지 마세요.
      * @return 마이크를 열었으면 true. 권한이 없으면 false.
      */
+    fun start(raw: Boolean = false, got: (ShortArray, Int) -> Unit): Boolean =
+        startFrom(if (raw) listOf(MediaRecorder.AudioSource.UNPROCESSED, MediaRecorder.AudioSource.VOICE_RECOGNITION, MediaRecorder.AudioSource.MIC)
+            else listOf(MediaRecorder.AudioSource.MIC), got)
+
+    /** 말 받아 적기용으로 고른 마이크 자리들. 앞에서부터 열어 봅니다. 기기에 따라 어느 자리는 소리가 0 만 옵니다. */
+    val speechSources = listOf(MediaRecorder.AudioSource.MIC, MediaRecorder.AudioSource.VOICE_RECOGNITION,
+        MediaRecorder.AudioSource.VOICE_COMMUNICATION, MediaRecorder.AudioSource.CAMCORDER)
+
+    /** 정해 준 자리들에서 처음 열리는 것으로. */
     @Suppress("MissingPermission")
-    fun start(raw: Boolean = false, got: (ShortArray, Int) -> Unit): Boolean {
+    fun startFrom(sources: List<Int>, got: (ShortArray, Int) -> Unit): Boolean {
         stop()
         val min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         if (min <= 0) return false
-        val sources = if (raw) listOf(MediaRecorder.AudioSource.UNPROCESSED, MediaRecorder.AudioSource.VOICE_RECOGNITION, MediaRecorder.AudioSource.MIC)
-            else listOf(MediaRecorder.AudioSource.MIC)
         var rec: AudioRecord? = null
         for (src in sources) {
             val r = try {

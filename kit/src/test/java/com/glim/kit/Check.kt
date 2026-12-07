@@ -554,6 +554,28 @@ object Check : Checks() {
         repeat(3) { ms = m.feed(200.0, 100) }
         repeat(250) { ms = m.feed(3000.0, 100) }
         same("너무 길면 20초에서 끊는다", ms, Clip.Vad.State.DONE)
+        // 마이크가 작은 기기: 잡음 20, 말소리 150 쯤
+        val q = Clip.Vad()
+        var qs = Clip.Vad.State.WAIT
+        repeat(10) { qs = q.feed(20.0 + (it % 3), 128) }
+        repeat(4) { qs = q.feed(150.0, 128) }
+        same("작은 마이크도 말을 잡는다", qs, Clip.Vad.State.SPEECH)
+        repeat(20) { qs = q.feed(140.0 + (it % 5) * 10, 128) }
+        same("말하는 동안 바닥이 따라 올라가지 않는다", qs, Clip.Vad.State.SPEECH)
+        repeat(10) { qs = q.feed(22.0, 128) }
+        same("작은 마이크도 말 끝을 잡는다", qs, Clip.Vad.State.DONE)
+        // 처음 토막이 시끄러워도(딸깍) 바닥이 곧 내려온다
+        val k = Clip.Vad()
+        var ks = k.feed(900.0, 128)
+        repeat(8) { ks = k.feed(25.0, 128) }
+        repeat(4) { ks = k.feed(200.0, 128) }
+        same("시끄러운 첫 토막 뒤에도 말을 잡는다", ks, Clip.Vad.State.SPEECH)
+        // 말로 치지 못한 작은 소리라도 '소리 있음'
+        val sv = Clip.Vad()
+        repeat(70) { sv.feed(if (it in 30..31) 60.0 else 20.0, 128) }
+        ok("짧은 소리라도 있었다", sv.state == Clip.Vad.State.EMPTY && sv.hadSound())
+        val z = Clip.Vad(); repeat(70) { z.feed(0.0, 128) }
+        ok("0 만 오면 소리 없음", z.state == Clip.Vad.State.EMPTY && !z.hadSound() && z.zeros == z.frames && z.frames > 0)
         near("크기", Clip.rms(shortArrayOf(3, -4, 3, -4)), 3.5355, 0.001)
         val w = Clip.wav(shortArrayOf(1, -1, 256), 3, 16000)
         same("WAV 머리", String(w, 0, 4) + String(w, 8, 4), "RIFFWAVE")

@@ -342,7 +342,12 @@ class MainActivity : LensActivity() {
                 when {
                     got == null || System.currentTimeMillis() > until -> pair()
                     got.isEmpty() -> later(2500) { if (mine == turn) poll(p, until, mine) }
-                    else -> { key = got; keep.edit().putString("key", got).apply(); stage = Stage.HOME; why = "이어졌습니다! 톡 두드리고 말해 보세요"; online = true; draw(); refresh() }
+                    else -> {
+                        key = got; keep.edit().putString("key", got).apply(); stage = Stage.HOME; why = "이어졌습니다! 톡 하고 말해 보세요"; online = true; draw(); refresh()
+                        // 이은 뒤부터 부탁 받기와 문제 기록을 곧바로 시작합니다(앱을 다시 열지 않아도).
+                        ui.removeCallbacks(boxPoll); ui.postDelayed(boxPoll, 1500)
+                        later(2000) { firstRunNote(); sendNotes() }
+                    }
                 }
             }
         }, "room-poll").start()
@@ -365,6 +370,7 @@ class MainActivity : LensActivity() {
             draw()
             ears.once("ko-KR", object : Ears.To {
                 override fun level(v: Float) { if (mine == lt) face.level = v }
+                override fun note(s: String) { if (mine == lt) note("info", "듣기: $s") }
                 override fun hearing(said: String) {
                     if (mine != lt) return
                     if (following) { following = false; voice.hush(); stage = Stage.HEAR; heard = ""; why = "" }
@@ -672,7 +678,8 @@ class MainActivity : LensActivity() {
         when (stage) {
             Stage.INTRO -> nextIntro()
             Stage.PAIR -> {}
-            Stage.HEAR -> { hushEars(); look = null; stage = Stage.HOME; why = "그만 들었습니다"; draw() }
+            // 듣는 중에 톡 = "다 말했어요": 지금까지 들은 것을 바로 보냅니다(그만두기는 뒤로).
+            Stage.HEAR -> { ears.finish(); why = "받아 적는 중…"; draw() }
             Stage.THINK, Stage.SHOT -> { turn++; look = null; if (box != null) { stage = Stage.BOX; why = "" } else { stage = Stage.HOME; why = "그만두었습니다" }; draw() }
             Stage.BOX -> box?.let { when (it.kind) { "photo" -> shootBox(); "video" -> startRec(); else -> closeBox("seen") } }
             Stage.REC -> stopRec(send = true)
@@ -799,8 +806,8 @@ class MainActivity : LensActivity() {
                 show(head(if (online == false) " · 연결 안 됨" else ""), why.ifEmpty { "톡 하고 말하세요" }, body,
                     if (update.isNotEmpty()) "새 판 $update 있음 · 휴대폰 이음 › 설정에서 받기" else "톡: 말하기 · 앞으로 쓸기: 보고 묻기 · 길게 누르기: 메뉴", hot = online == false)
             }
-            Stage.HEAR -> if (look != null) show(head(" · 보고 묻기"), heard.ifEmpty { "찍었습니다. 무엇이 궁금한가요?" }, why.ifEmpty { "예: \"이거 뭐야?\" \"영어로 읽어 줘\" \"얼마쯤 해?\"" }, "말이 없으면 '이게 뭐야'로 묻습니다 · 톡: 그만", hot = true)
-                else show(head(" · 듣는 중"), heard.ifEmpty { "말씀하세요" }, why, "말이 멈추면 저절로 보냅니다 · 톡: 그만", hot = true)
+            Stage.HEAR -> if (look != null) show(head(" · 보고 묻기"), heard.ifEmpty { "찍었습니다. 무엇이 궁금한가요?" }, why.ifEmpty { "예: \"이거 뭐야?\" \"영어로 읽어 줘\" \"얼마쯤 해?\"" }, "말이 없으면 '이게 뭐야'로 묻습니다 · 다 말했으면 톡", hot = true)
+                else show(head(" · 듣는 중"), heard.ifEmpty { "말씀하세요" }, why, "다 말했으면 톡 · 뒤로: 그만", hot = true)
             Stage.THINK -> show(head(), Lens.clip(heard), why.ifEmpty { "생각하는 중…" }, "톡: 그만두기")
             Stage.SHOT -> show(head(), if (box != null) "부탁받은 사진" else Lens.clip(heard.ifEmpty { "보고 묻기" }), why.ifEmpty { "눈앞을 한 장 찍는 중…" }, if (box != null) "찍은 사진은 부탁한 곳에만 갑니다" else "사진은 안경에 남기지 않습니다")
             Stage.CHECK -> show("◆ 연결 점검", "", checkRows.take(Lens.LINES).joinToString("\n"), "톡: 다시 점검 · 뒤로: 닫기", hot = checkRows.any { it.startsWith("✗") })

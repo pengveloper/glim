@@ -23,6 +23,8 @@ class Ears(private val ctx: Context) {
         fun failed(reason: String)
         /** 소리 크기(0..1쯤). */
         fun level(v: Float) {}
+        /** 안 들릴 때 까닭을 찾는 데 쓸 짧은 기록(마이크 크기 등). */
+        fun note(s: String) {}
     }
 
     /**
@@ -62,32 +64,54 @@ class Ears(private val ctx: Context) {
     private var mic: Mic? = null
     @Volatile private var take = 0
 
-    private fun record(c: Cloud) {
+    @Volatile private var finishNow = false
+    private var srcAt = 0
+
+    /** "다 말했어요": 지금까지 들은 것을 바로 보냅니다. */
+    fun finish() {
+        finishNow = true
+        try { sr?.stopListening() } catch (e: Exception) {}
+    }
+
+    private fun record(c: Cloud, src: Int = srcAt) {
         val to = this.to ?: return
         val mine = ++take
+        finishNow = false
         val vad = Clip.Vad()
         val pcm = ShortArray(16000 * 21)
         var n = 0
+        var over = false
         val m = Mic()
         mic = m
-        val ok = m.start { buf, rate ->
-            if (mine != take) return@start
+        val sources = m.speechSources
+        val ok = m.startFrom(sources.drop(src.coerceIn(0, sources.size - 1))) { buf, rate ->
+            if (mine != take || over) return@startFrom
             val lv = Clip.rms(buf)
-            val st = vad.feed(lv, buf.size * 1000L / rate)
+            var st = vad.feed(lv, buf.size * 1000L / rate)
             if (n + buf.size <= pcm.size) { System.arraycopy(buf, 0, pcm, n, buf.size); n += buf.size }
+            // 1.5초가 지나도록 0 만 오면 이 마이크 자리는 막힌 것입니다. 다음 자리로 다시 엽니다.
+            if (vad.frames * buf.size >= rate * 3 / 2 && vad.zeros == vad.frames && src + 1 < sources.size) {
+                over = true; m.stop()
+                ui.post { if (mine == take) { to.note("마이크 자리 ${src} 소리 없음 → ${src + 1}"); srcAt = src + 1; record(c, src + 1) } }
+                return@startFrom
+            }
+            if (finishNow) st = if (n > rate / 4) Clip.Vad.State.DONE else Clip.Vad.State.EMPTY
             val l01 = vad.level01(lv)
             ui.post { if (mine == take) { to.level(l01); if (st == Clip.Vad.State.SPEECH) to.hearing("…") } }
             if (st == Clip.Vad.State.DONE || st == Clip.Vad.State.EMPTY) {
-                m.stop()
-                val wav = if (st == Clip.Vad.State.DONE) Clip.wav(pcm, n, rate) else null
+                over = true; m.stop()
+                // 말로 치지 못했어도 무언가 소리가 있었으면 받아 적기에 한 번 맡겨 봅니다(마이크가 작은 기기).
+                val send = st == Clip.Vad.State.DONE || vad.hadSound()
+                val wav = if (send && n > 0) Clip.wav(pcm, n, rate) else null
+                val why = vad.stats() + " src=$src" + if (finishNow) " 톡으로 끝냄" else ""
                 ui.post {
                     if (mine != take) return@post
-                    if (wav == null) { to.heard(""); again(c); return@post }
+                    if (wav == null) { to.note("들린 말 없음 · $why"); to.heard(""); again(c); return@post }
                     to.hearing("받아 적는 중…")
                     c.hear(wav, lang) { text, err ->
                         ui.post {
                             if (mine != take) return@post
-                            if (text != null) { to.heard(text.trim()); again(c) }
+                            if (text != null) { if (text.isBlank()) to.note("받아 적은 글이 빔 · $why"); to.heard(text.trim()); again(c) }
                             else { going = false; to.failed(err ?: "받아 적지 못했습니다") }
                         }
                     }
