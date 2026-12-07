@@ -232,4 +232,35 @@ object Talk {
         val text = (if (b.kind == "note") b.text else b.why).take(120) + if (fresh.size > 1) " (외 ${fresh.size - 1}건)" else ""
         return title to text
     }
+
+    /** 연결 점검 결과를 렌즈에 띄울 줄들로. 앞의 ✓ / ✗ / · 로 한눈에 봅니다. */
+    fun checkLines(status: Int, body: String?, mic: Boolean, cam: Boolean, native: Boolean, ver: String): List<String> {
+        val o = Json.obj(body)
+        val out = ArrayList<String>()
+        when {
+            status <= 0 -> { out.add("✗ 서버에 닿지 못함 · 와이파이·휴대폰 연결 확인"); }
+            status == 401 -> { out.add("✓ 서버"); out.add("✗ 안경 열쇠가 끊김 · 메뉴 › 다시 짝짓기") }
+            status != 200 || o == null -> out.add("✗ 서버가 이상한 답 ($status)")
+            else -> {
+                out.add("✓ 서버 · 열쇠" + Json.str(o, "label").let { if (it.isNotEmpty()) " ($it)" else "" })
+                val m = Json.at(o, "model") as? Map<*, *>
+                val set = m?.get("set") == true
+                val okm = m?.get("ok")
+                out.add(when {
+                    !set -> "✗ 모델 없음 · 휴대폰 설정 › 모델에서 넣기"
+                    okm == false -> "✗ 모델 실패 · " + (m["error"] as? String ?: "").take(40)
+                    okm == true -> "✓ 모델 " + (m["name"] as? String ?: "") + " · " + ((m["ms"] as? Number)?.toLong() ?: 0) / 100 / 10.0 + "초"
+                    else -> "· 모델 " + (m["name"] as? String ?: "")
+                })
+                val hear = o["hear"] == true
+                out.add(if (native) "✓ 받아 적기 (안경)" else if (hear) "✓ 받아 적기 (서버)" else "✗ 받아 적기 없음 · OpenAI 모델이 필요")
+                val lat = Json.str(o, "latest")
+                val mine = ver.substringBefore(' ')
+                out.add(if (lat.isNotEmpty() && newer(lat, mine)) "· 앱 $mine · 새 판 $lat 있음" else "✓ 앱 $mine (최신)")
+            }
+        }
+        out.add(if (mic) "✓ 마이크" else "✗ 마이크 권한 없음")
+        out.add(if (cam) "✓ 카메라" else "✗ 카메라 준비 안 됨")
+        return out
+    }
 }

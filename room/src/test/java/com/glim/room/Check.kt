@@ -104,6 +104,12 @@ object Check : Checks() {
         val wb = listOf(Talk.Box("a", "photo", "보드 찍어 주세요", "", "Claude"), Talk.Box("b", "note", "", "끝났습니다", ""))
         same("새 부탁 알림", Talk.waitNotice(wb, emptySet()), kotlin.Pair("📷 Claude의 사진 부탁", "보드 찍어 주세요 (외 1건)"))
         same("본 것은 알리지 않음", Talk.waitNotice(wb, setOf("a", "b")), null)
+        part("Talk · 연결 점검")
+        val good = Talk.checkLines(200, "{\"ok\":true,\"label\":\"내 안경\",\"model\":{\"set\":true,\"name\":\"chat-latest\",\"ok\":true,\"ms\":1840},\"hear\":true,\"latest\":\"0.6.0\"}", true, true, false, "0.5.0 (5)")
+        same("점검 줄", good, listOf("✓ 서버 · 열쇠 (내 안경)", "✓ 모델 chat-latest · 1.8초", "✓ 받아 적기 (서버)", "· 앱 0.5.0 · 새 판 0.6.0 있음", "✓ 마이크", "✓ 카메라"))
+        ok("열쇠 끊김", Talk.checkLines(401, null, true, false, false, "0.5.0").any { it.startsWith("✗ 안경 열쇠") })
+        ok("서버에 못 닿음", Talk.checkLines(-1, null, false, false, false, "0.5.0").first().startsWith("✗ 서버에 닿지"))
+        ok("모델 없음", Talk.checkLines(200, "{\"ok\":true,\"model\":{\"set\":false},\"hear\":false}", true, true, false, "0.5.0").any { it.startsWith("✗ 모델 없음") })
         return done()
     }
 }

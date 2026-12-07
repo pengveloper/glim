@@ -411,6 +411,29 @@ async function glassLog(req, store) {
   return json({ ok: true });
 }
 
+/** 안경의 '연결 점검': 열쇠, 모델, 받아 적기를 한 번에 봅니다. deep=1 이면 모델에 짧게 물어 봅니다. */
+async function glassCheck(req, env, store, url) {
+  const token = bearer(req);
+  const key = token ? await store.keyFind(await sha(token)) : null;
+  if (!key || key.kind !== 'agent') return bad(401, '열쇠가 맞지 않습니다');
+  const conf = await modelOf(store, env);
+  const out = {
+    ok: true, label: key.label || '',
+    model: conf ? { set: true, name: conf.model, kind: M.kindOf(conf) } : { set: false },
+    hear: !!conf && M.kindOf(conf) === 'openai',
+    rooms: (await store.rooms()).length,
+    latest: await latest(store, env),
+  };
+  if (conf && url.searchParams.get('deep') === '1') {
+    const t0 = Date.now();
+    try {
+      await M.ask(fastOf(conf), { system: '한 단어로만 답한다.', messages: [{ role: 'user', content: '"네"라고만 답해 줘.' }], maxTokens: 16, timeoutMs: 20000 });
+      out.model.ok = true; out.model.ms = Date.now() - t0;
+    } catch (e) { out.model.ok = false; out.model.error = sorry(e); }
+  }
+  return json(out);
+}
+
 /** 안경 받은 편지함: 부탁 목록 보기, 사진 올리기, 넘기기·확인. */
 async function inbox(req, env, store, url) {
   const token = bearer(req);
@@ -902,6 +925,7 @@ export default {
       if (p === '/agent/rooms' || p === '/agent/recent') return await lensView(req, store, url);
       if (p === '/agent/hear') return await hearIt(req, env, store);
       if (p === '/agent/log') return await glassLog(req, store);
+      if (p === '/agent/check') return await glassCheck(req, env, store, url);
       if (p === '/agent/inbox' || p.startsWith('/agent/inbox/')) return await inbox(req, env, store, url);
       if (p === '/pair/start' && req.method === 'POST') return await pairStart(store);
       if (p === '/pair/poll' && req.method === 'GET') return await pairPoll(req, store, url);
