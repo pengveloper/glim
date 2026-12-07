@@ -130,7 +130,30 @@ object Talk {
     fun pairLink(base: String, code: String) = "$base/#pair=$code"
 
     /** 짝짓기 화면 설명. QR 옆 좁은 자리에 들어갑니다. */
-    const val PAIR_HOW = "휴대폰에서 이음(glim-rooms…workers.dev)을 열면 이 숫자가 보입니다. 같은 숫자인지 보고 누르면 끝. 오른쪽 QR을 휴대폰 카메라로 찍어도 됩니다."
+    /**
+     * 연결이 안 될 때 그 까닭을 사람 말로. 예외의 이름(원인까지)과 글로만 판단합니다.
+     * @param chain 예외와 그 원인들의 (클래스 이름, 글) 목록.
+     */
+    fun netWhy(chain: List<kotlin.Pair<String, String>>): String {
+        val names = chain.joinToString(" ") { it.first }
+        val msgs = chain.joinToString(" ") { it.second }.lowercase()
+        return when {
+            "UnknownHost" in names -> "주소를 찾지 못함 · 인터넷이 끊겼거나 DNS가 막힘"
+            "CertPathValidator" in names || "Certificate" in names || "not yet valid" in msgs || "expired" in msgs -> "보안 인증서 확인 실패 · 안경 날짜·시간이 틀렸을 수 있음"
+            "SSL" in names || "ssl" in msgs || "handshake" in msgs -> "보안 연결 실패 · 안경 날짜·시간이나 네트워크를 확인"
+            "SocketTimeout" in names || "timed out" in msgs || "timeout" in msgs -> "응답 시간 초과 · 연결이 막혔거나 아주 느림"
+            "Cleartext" in names || "cleartext" in msgs -> "암호화되지 않은 연결이 막힘"
+            "ConnectException" in names || "NoRouteToHost" in names || "ENETUNREACH" in msgs || "network is unreachable" in msgs -> "연결할 수 없음 · 인터넷에 이어져 있지 않음"
+            "SecurityException" in names || "permission" in msgs -> "앱의 인터넷 사용이 막혀 있음"
+            chain.isEmpty() -> "알 수 없는 오류"
+            else -> chain.first().first.take(30) + (chain.first().second.takeIf { it.isNotBlank() }?.let { " · " + it.take(30) } ?: "")
+        }
+    }
+
+    /** 안경 시각이 그럴듯한지(인증서 확인에 필요). 연도가 너무 이르면 틀린 것입니다. */
+    fun clockOk(year: Int) = year >= 2026
+
+    const val PAIR_HOW = "휴대폰 이음 첫 화면 맨 위에 이 숫자와 단추가 저절로 뜹니다. 숫자가 같으면 누르기만 하면 끝. 타자는 필요 없습니다. 오른쪽 QR을 휴대폰 카메라로 찍어도 됩니다."
 
     /** 처음 여는 사람에게 보여 줄 세 쪽. */
     val INTRO = listOf(

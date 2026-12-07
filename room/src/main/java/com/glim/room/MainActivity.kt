@@ -5,6 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
+import android.net.NetworkCapabilities
+import android.provider.Settings
+import java.net.InetAddress
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
@@ -244,7 +247,7 @@ class MainActivity : LensActivity() {
         val native = try { android.speech.SpeechRecognizer.isRecognitionAvailable(this) } catch (e: Exception) { false }
         Thread({
             val (st, body) = if (key.isEmpty()) (401 to null) else http("GET", "$base/agent/check?deep=1", headers = auth())
-            val rows = Talk.checkLines(st, body, mic, cam, native, appVer, voice.where)
+            val rows = Talk.checkLines(st, body, mic, cam, native, appVer, voice.where) + (if (st <= 0) netRows() else emptyList())
             ui.post {
                 if (mine != turn || stage != Stage.CHECK) return@post
                 checkRows = if (full) rows.filter { !it.endsWith("마이크") && !it.endsWith("카메라") && !it.contains("권한 없음") && !it.contains("준비 안 됨") } else rows
@@ -416,7 +419,63 @@ class MainActivity : LensActivity() {
         val st = c.responseCode
         val s = if (st in 200..299) c.inputStream.bufferedReader().readText() else null
         c.disconnect(); st to s
-    } catch (e: Exception) { -1 to null }
+    } catch (e: Exception) { netErr = why(e); -1 to null }
+
+    /** 마지막 연결 실패의 까닭(사람 말). */
+    @Volatile private var netErr = ""
+    private fun why(e: Throwable): String {
+        val chain = ArrayList<Pair<String, String>>()
+        var t: Throwable? = e
+        while (t != null && chain.size < 5) { chain.add(t.javaClass.simpleName to (t.message ?: "")); t = t.cause }
+        return Talk.netWhy(chain)
+    }
+
+    /**
+     * 연결 진단: 네트워크가 있는지, 안경 시각, 서버 주소 찾기, 일반 인터넷, 이음 서버를 차례로 봅니다.
+     * 화면 스레드가 아닌 곳에서 부릅니다.
+     */
+    private fun netRows(): List<String> {
+        val rows = ArrayList<String>()
+        val cm = getSystemService(ConnectivityManager::class.java)
+        val caps = try { cm?.activeNetwork?.let { cm.getNetworkCapabilities(it) } } catch (e: Exception) { null }
+        if (caps == null) rows.add("✗ 인터넷 연결 없음 · 와이파이나 휴대폰 핫스팟에 이어 주세요")
+        else {
+            val via = when {
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "와이파이"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH) -> "블루투스(휴대폰)"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "모바일"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "VPN"
+                else -> "기타"
+            }
+            rows.add(if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) "✓ 네트워크 ($via)" else "✗ 네트워크 ($via) · 인터넷 확인이 안 됨")
+        }
+        val now = Date()
+        val year = SimpleDateFormat("yyyy", Locale.US).format(now).toInt()
+        rows.add((if (Talk.clockOk(year)) "✓ " else "✗ ") + "안경 시각 " + SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.KOREA).format(now) + if (Talk.clockOk(year)) "" else " · 날짜가 틀림")
+        val host = try { URL(base).host } catch (e: Exception) { "" }
+        val dns = try { InetAddress.getAllByName(host); true } catch (e: Exception) { false }
+        rows.add(if (dns) "✓ 서버 주소 찾음" else "✗ 서버 주소를 못 찾음 (DNS)")
+        val (g, _) = http("GET", "https://www.gstatic.com/generate_204")
+        val net = g in 200..399
+        rows.add(if (net) "✓ 일반 인터넷" else "✗ 일반 인터넷 · " + netErr.substringBefore(" · "))
+        val (h, _) = http("GET", "$base/health")
+        val srv = h == 200
+        rows.add(if (srv) "✓ 이음 서버" else if (h > 0) "✗ 이음 서버 응답 $h" else "✗ 이음 서버 · " + netErr.substringBefore(" · "))
+        // 무엇을 하면 되는지 한 줄
+        rows.add(when {
+            caps == null -> "→ 안경을 와이파이나 휴대폰 핫스팟에 이어 주세요"
+            !Talk.clockOk(year) -> "→ 안경 날짜·시간을 맞춰 주세요(보안 연결에 필요)"
+            !net -> "→ 이 와이파이에서 인터넷이 안 됩니다. 다른 와이파이나 핫스팟으로"
+            !srv -> "→ 인터넷은 되는데 이음 서버만 막힘. 결과를 알려 주세요"
+            else -> "→ 지금은 이어집니다. 잠시 뒤 다시 해 봅니다"
+        })
+        return rows
+    }
+
+    private fun wifi() {
+        try { startActivity(Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        catch (e: Exception) { try { startActivity(Intent(Settings.ACTION_SETTINGS)) } catch (x: Exception) { why = "설정 화면을 열 수 없습니다"; draw() } }
+    }
 
     /** 소리처럼 글이 아닌 답을 받을 때. */
     private fun httpBytes(method: String, url: String, body: ByteArray?, headers: Map<String, String> = emptyMap()): Pair<Int, ByteArray?> = try {
@@ -495,14 +554,30 @@ class MainActivity : LensActivity() {
         if (id.isEmpty()) "" else java.security.MessageDigest.getInstance("SHA-256").digest(("glim:" + id).toByteArray()).joinToString("") { "%02x".format(it) }
     } catch (e: Exception) { "" }
 
+    private var pairFails = 0
+    private var netLines: List<String> = emptyList()
+
     private fun pair() {
-        stage = Stage.PAIR; code = ""; why = "숫자를 받는 중…"; draw()
+        stage = Stage.PAIR; code = ""; why = if (pairFails == 0) "숫자를 받는 중…" else why; draw()
         val mine = ++turn
         Thread({
-            val p = Talk.pairStart(http("POST", "$base/pair/start", Talk.devBody(devHash()), mapOf("Content-Type" to "application/json")).second)
+            val (st, body) = http("POST", "$base/pair/start", Talk.devBody(devHash()), mapOf("Content-Type" to "application/json"))
+            val p = Talk.pairStart(body)
+            // 숫자를 못 받았으면 왜 그런지 바로 진단해서 보여 줍니다(렌즈에 "휴대폰에서 누르세요"만 남지 않게).
+            val rows = if (p == null) netRows() else emptyList()
+            val err = netErr
             ui.post {
                 if (mine != turn) return@post
-                if (p == null) { why = "서버에 닿지 못했습니다. 6초 뒤 다시 해 봅니다"; draw(); later(6000) { if (mine == turn) pair() }; return@post }
+                if (p == null) {
+                    pairFails++
+                    netLines = rows
+                    why = if (st > 0) "서버가 숫자를 주지 않았습니다 (응답 $st)" else "서버에 닿지 못했습니다 · $err"
+                    if (pairFails == 1 || pairFails % 10 == 0) note("error", "짝짓기 숫자 실패 status=$st · $err\n" + rows.joinToString("\n"))
+                    draw()
+                    later(if (pairFails < 5) 6000L else 15000L) { if (mine == turn) pair() }
+                    return@post
+                }
+                pairFails = 0; netLines = emptyList()
                 code = p.code; why = "휴대폰에서 눌러 주기를 기다리는 중…"
                 qr.setImageBitmap(qrBitmap(Talk.pairLink(base, p.code))); draw()
                 poll(p, System.currentTimeMillis() + p.minutes * 60_000L, mine)
@@ -980,7 +1055,8 @@ class MainActivity : LensActivity() {
         when (stage) {
             Stage.MENU -> { stage = Stage.HOME; why = ""; draw() }
             Stage.PAIR -> openMenu("이음", listOf(
-                Pick("숫자 새로 받기") { pair() },
+                Pick("와이파이 설정 열기") { wifi() },
+                Pick("숫자 새로 받기") { pairFails = 0; pair() },
                 Pick("손짓 확인") { learn() },
             ), up = { pair() })
             Stage.INTRO -> {}
@@ -1074,8 +1150,13 @@ class MainActivity : LensActivity() {
         when (stage) {
             Stage.INTRO -> { val (t, b, f) = Talk.INTRO[intro.coerceIn(0, Talk.INTRO.size - 1)]
                 show("쓰는 법", t, b, f, at = intro, of = Talk.INTRO.size, key = "INTRO$intro") }
-            Stage.PAIR -> show("휴대폰과 잇기", "휴대폰에서 '이 안경과 잇기'를 누르세요",
-                Lens.wrap(Talk.PAIR_HOW, 19).joinToString("\n"), why, big = if (code.isEmpty()) "··· ···" else Talk.spaced(code))
+            Stage.PAIR -> if (code.isEmpty() && pairFails > 0)
+                show("휴대폰과 잇기 · 연결 안 됨", why,
+                    (netLines.ifEmpty { listOf("· 연결을 살펴보는 중…") }).joinToString("\n"),
+                    "저절로 다시 해 봅니다 · 길게 누르기: 와이파이 설정", hot = true, key = "PAIRFAIL")
+            else if (code.isEmpty()) show("휴대폰과 잇기", "숫자를 받는 중…", "서버에서 여섯 자리 숫자를 받고 있습니다.", "잠시만요")
+            else show("휴대폰과 잇기", "휴대폰 이음 첫 화면에서 '이 안경과 잇기'를 누르세요",
+                Lens.wrap(Talk.PAIR_HOW, 19).joinToString("\n"), why, big = Talk.spaced(code))
             Stage.HOME -> {
                 val body = if (lastLine.isNotEmpty()) "지난번: " + lastLine.take(160) else "예: \"제주 3월 날씨 어때?\"\n\"새 방 제주 여행\" · \"기억해 둬 …\""
                 show(head(if (online == false) " · 연결 안 됨" else ""), why.ifEmpty { "톡 하고 말하세요" }, body,

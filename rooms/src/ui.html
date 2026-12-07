@@ -146,6 +146,9 @@ ol.how b{color:var(--ink);font-weight:600}
 .gstrip .tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
 .gstrip .tag.warn{background:var(--bad-soft);color:var(--bad)}
 .gstrip .chev{opacity:.5;font-size:18px}
+.waitbox .waiting{display:grid;gap:8px;padding:14px;border:1px dashed var(--line-2);border-radius:var(--r)}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--line-2);border-top-color:var(--accent);animation:spin 1s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
 .pairbar{margin:12px 16px 0;padding:14px 16px;border-radius:var(--r);background:color-mix(in srgb,var(--accent) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 40%,transparent)}
 .pairbar b.code{font:700 24px/1.2 var(--mono);letter-spacing:.12em;color:var(--accent)}
 .toolbar{position:sticky;bottom:0;display:flex;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
@@ -848,6 +851,36 @@ async function linkView() {
     catch (ex) { pairOut.className = 'note bad-t'; pairOut.textContent = ex.message; }
   } }, h('div', { class: 'grow' }, pairIn), h('button', { class: 'btn' }, '잇기'));
 
+  // 안경을 기다리는 칸: 안경이 숫자를 받으면 몇 초 안에 여기 단추가 뜹니다(타자 없이 누르기만).
+  const waitBox = h('div', { class: 'waitbox' });
+  let waitN = 0;
+  async function waitTick() {
+    if (location.hash !== '#/link' || !waitBox.isConnected && waitN > 0) return;
+    waitN++;
+    let pairs = [];
+    try { pairs = (await api('GET', '/pairs')).pairs || []; } catch { /* 다음에 다시 */ }
+    if (pairs.length) {
+      waitBox.replaceChildren(...pairs.map((p) => {
+        const go = h('button', { class: 'btn', style: 'width:100%;height:52px;font-size:17px', onclick: async () => {
+          go.disabled = true;
+          try { await api('POST', '/pair', { code: p.code }); toast('이어졌습니다. 안경에서 말해 보세요.'); linkView(); }
+          catch (ex) { go.disabled = false; toast(ex.message); }
+        } }, p.known ? '이 안경 다시 잇기' : '이 안경과 잇기');
+        return h('div', { class: 'pairbar', style: 'margin:0 0 10px' },
+          h('div', {}, '안경이 잇기를 기다립니다'),
+          h('p', { class: 'pairbig', style: 'margin:6px 0' }, p.code.slice(0, 3) + ' ' + p.code.slice(3)),
+          h('div', { class: 'note', style: 'margin-bottom:10px' }, '렌즈의 숫자와 같을 때만 누르세요.'), go);
+      }));
+    } else {
+      waitBox.replaceChildren(h('div', { class: 'waiting' },
+        h('div', { class: 'row', style: 'align-items:center;gap:10px' }, h('span', { class: 'spin', 'aria-hidden': 'true' }), h('b', {}, '안경을 기다리는 중…')),
+        h('p', { class: 'note' }, '안경에서 이음을 열면 몇 초 안에 숫자와 "이 안경과 잇기" 단추가 여기 저절로 뜹니다.'),
+        h('p', { class: 'note' }, '렌즈에 숫자 대신 "연결 안 됨"이 보이면 안경이 인터넷에 이어지지 않은 것입니다. 안경을 와이파이나 이 휴대폰의 핫스팟에 잇고(렌즈에서 길게 누르기 › 와이파이 설정 열기), 렌즈에 뜬 까닭을 알려 주세요.')));
+    }
+    setTimeout(waitTick, 3000);
+  }
+  waitTick();
+
   body.replaceChildren(
     h('p', { class: 'eyebrow' }, '안경과 잇기'),
     h('div', { class: 'card' },
@@ -855,9 +888,11 @@ async function linkView() {
         h('li', {}, h('div', {}, '휴대폰에서 이음 안경 앱 파일을 받습니다. ', h('a', { href: 'https://github.com/pengveloper/glim/releases/download/ask-latest/glim-room.apk', style: 'color:var(--accent);font-weight:600' }, 'glim-room.apk 받기'), h('span', {}, '휴대폰에 설치하는 게 아니라, 안경에 넣을 파일입니다.'))),
         h('li', {}, h('div', {}, h('b', {}, 'Hi Rokid 앱 › 도구상자 › 안경 앱 관리'), '에서 받은 파일을 골라 안경에 넣습니다.')),
         h('li', {}, h('div', {}, '안경의 앱 목록에서 ', h('b', {}, '이음'), '을 엽니다.', h('span', {}, '"Hi Rokid"라고 부르는 기본 비서와는 다른 앱입니다. 앱을 열어서 씁니다.'))),
-        h('li', {}, h('div', {}, '렌즈에 여섯 자리 숫자가 뜹니다. 이 휴대폰의 ', h('b', {}, '이음 첫 화면'), '에 같은 숫자와 "이 안경과 잇기"가 나타나면 누르세요.', h('span', {}, '렌즈의 QR을 휴대폰 카메라로 찍거나, 아래 칸에 숫자를 넣어도 됩니다.')))),
+        h('li', {}, h('div', {}, '렌즈에 여섯 자리 숫자가 뜹니다. 바로 아래에 같은 숫자와 ', h('b', {}, '이 안경과 잇기'), ' 단추가 저절로 뜨면 누르세요.', h('span', {}, '타자는 필요 없습니다. 렌즈의 QR을 휴대폰 카메라로 찍어도 됩니다.')))),
       h('div', { style: 'height:14px' }),
-      pairForm, pairOut, list('agent', '아직 이어진 안경이 없습니다.')),
+      waitBox,
+      h('details', { class: 'more', style: 'margin:4px 0 0' }, h('summary', {}, '숫자를 직접 넣기'), h('div', { style: 'padding:0 16px 16px;display:grid;gap:8px' }, pairForm, pairOut)),
+      list('agent', '아직 이어진 안경이 없습니다.')),
     h('p', { class: 'eyebrow' }, '안경에서 쓰는 법'),
     h('div', { class: 'card' }, h('ol', { class: 'how', style: 'list-style:none;padding:0' },
       h('li', {}, h('b', {}, '앱 열기'), ' — 열자마자 듣습니다. 바로 말하세요.'),
