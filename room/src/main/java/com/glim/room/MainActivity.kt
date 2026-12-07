@@ -34,7 +34,7 @@ import java.util.Locale
 import java.util.UUID
 
 /**
- * 대화방 — 주제별 방과 이어지는 맥락으로 묻고 답합니다.
+ * 이음 — 한 방에서 계속 이야기하고, 필요할 때만 방을 나눕니다. 다른 방의 이야기도 기억해 답합니다.
  *
  * 방과 기록은 내 대화방 서버에 있습니다. 처음 열면 여섯 자리 숫자가 뜨고, 휴대폰의 대화방 화면
  * (연결 › 안경 짝짓기)에 그 숫자를 넣으면 이 안경이 이어집니다.
@@ -85,6 +85,7 @@ class MainActivity : LensActivity() {
     @Volatile private var turn = 0
     private var intro = 0
     private lateinit var qr: ImageView
+    private lateinit var face: Face
 
     // 편하게 쓰기
     private var autoOpen = true      // 열면 바로 듣기
@@ -146,6 +147,10 @@ class MainActivity : LensActivity() {
                 }, "room-hear").start()
             }
         }
+        // 렌즈 화면은 직접 그립니다(Face). 고르기 같은 잠깐 화면이 뜰 때만 글자 화면이 돌아옵니다.
+        face = Face(this) { busy }
+        canvas.addView(face, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        bare(true)
         qr = ImageView(this).apply { visibility = View.GONE; setBackgroundColor(Color.BLACK) }
         // 글자는 왼쪽 절반에 두고, QR 은 오른쪽에 둡니다(렌즈 너비의 4할 남짓).
         val side = minOf((resources.displayMetrics.widthPixels * 0.42f).toInt(), (170 * resources.displayMetrics.density).toInt())
@@ -308,15 +313,21 @@ class MainActivity : LensActivity() {
 
     // ---- 짝짓기 ----
 
+    /** 이 안경을 알아보는 값(앱 서명 키마다 다른 ANDROID_ID 의 해시). 앱을 지웠다 다시 깔아도 같아서, 휴대폰에 '예전 안경'으로 뜹니다. */
+    private fun devHash(): String = try {
+        val id = android.provider.Settings.Secure.getString(contentResolver, android.provider.Settings.Secure.ANDROID_ID).orEmpty()
+        if (id.isEmpty()) "" else java.security.MessageDigest.getInstance("SHA-256").digest(("glim:" + id).toByteArray()).joinToString("") { "%02x".format(it) }
+    } catch (e: Exception) { "" }
+
     private fun pair() {
         stage = Stage.PAIR; code = ""; why = "숫자를 받는 중…"; draw()
         val mine = ++turn
         Thread({
-            val p = Talk.pairStart(http("POST", "$base/pair/start").second)
+            val p = Talk.pairStart(http("POST", "$base/pair/start", Talk.devBody(devHash()), mapOf("Content-Type" to "application/json")).second)
             ui.post {
                 if (mine != turn) return@post
                 if (p == null) { why = "서버에 닿지 못했습니다. 6초 뒤 다시 해 봅니다"; draw(); later(6000) { if (mine == turn) pair() }; return@post }
-                code = p.code; why = "휴대폰에서 넣어 주기를 기다리는 중…"
+                code = p.code; why = "휴대폰에서 눌러 주기를 기다리는 중…"
                 qr.setImageBitmap(qrBitmap(Talk.pairLink(base, p.code))); draw()
                 poll(p, System.currentTimeMillis() + p.minutes * 60_000L, mine)
             }
@@ -353,6 +364,7 @@ class MainActivity : LensActivity() {
             if (quiet) following = true else { following = false; stage = Stage.HEAR; heard = ""; why = "" }
             draw()
             ears.once("ko-KR", object : Ears.To {
+                override fun level(v: Float) { if (mine == lt) face.level = v }
                 override fun hearing(said: String) {
                     if (mine != lt) return
                     if (following) { following = false; voice.hush(); stage = Stage.HEAR; heard = ""; why = "" }
@@ -727,10 +739,10 @@ class MainActivity : LensActivity() {
     override fun hold() {
         hushEars()
         if (stage == Stage.PAIR) {
-            tools("대화방", null, listOf("숫자 새로 받기" to { pair() }))
+            tools("이음", null, listOf("숫자 새로 받기" to { pair() }))
             return
         }
-        tools("대화방", null, listOf(
+        tools("이음", null, listOf(
             "방 목록" to { openRooms() },
             "이 방의 지난 대화" to { openRecent() },
             "새 방 열기" to { ask("새 방") },
@@ -753,7 +765,21 @@ class MainActivity : LensActivity() {
 
     private fun head(extra: String = ""): String {
         val dot = when (online) { true -> "●"; false -> "○"; null -> "·" }
-        return "$dot ${room.ifEmpty { "대화방" }}$extra${if (following) " · 🎙 더 들어요" else ""}"
+        return "$dot ${room.ifEmpty { "이음" }}$extra${if (following) " · 🎙 더 들어요" else ""}"
+    }
+
+    /** 렌즈에 한 장면을 올립니다. 단계에 맞춰 움직임(듣는 막대, 생각하는 점)을 고릅니다. */
+    private fun show(head: String, title: String = "", body: String = "", foot: String = "", big: String = "", hot: Boolean = false) {
+        val mode = when {
+            stage == Stage.HEAR || following -> Face.Mode.LISTEN
+            stage == Stage.THINK || stage == Stage.SHOT -> Face.Mode.THINK
+            hot -> Face.Mode.ALERT
+            else -> Face.Mode.IDLE
+        }
+        // 아래 단추는 짧게: "앞으로 쓸기: 보고 묻기" → "› 보고 묻기"
+        val pills = foot.replace("앞으로 쓸기: ", "› ").replace("뒤로 쓸기: ", "‹ ").replace("길게 누르기: ", "길게 ")
+            .replace("길게: ", "길게 ").replace("톡: ", "톡 ").replace("뒤로: ", "뒤로 ").replace("쓸기: ", "쓸기 ")
+        face.scene = Face.Scene(head, title, body, pills, big, hot, mode, narrow = qr.visibility == View.VISIBLE)
     }
 
     private fun boxPages(): List<List<String>> = Lens.pages(Lens.wrap(box?.text.orEmpty()), Lens.LINES - 2).ifEmpty { listOf(emptyList()) }
@@ -762,32 +788,32 @@ class MainActivity : LensActivity() {
         qr.visibility = if (stage == Stage.PAIR && code.isNotEmpty() && !busy) View.VISIBLE else View.GONE
         when (stage) {
             Stage.INTRO -> { val (t, b, f) = Talk.INTRO[intro.coerceIn(0, Talk.INTRO.size - 1)]
-                paint("◆ 대화방 · 쓰는 법 ${intro + 1}/${Talk.INTRO.size}", t, b, f) }
-            Stage.PAIR -> paint("◆ 대화방 · 휴대폰과 잇기", "휴대폰 카메라로 QR을 찍으세요",
+                show("이음 · 쓰는 법 ${intro + 1}/${Talk.INTRO.size}", t, b, f) }
+            Stage.PAIR -> show("이음 · 휴대폰과 잇기", "휴대폰에서 '이 안경과 잇기'를 누르세요",
                 Lens.wrap(Talk.PAIR_HOW, 19).joinToString("\n"), why, big = if (code.isEmpty()) "··· ···" else Talk.spaced(code))
             Stage.HOME -> {
                 val body = when {
                     lastLine.isNotEmpty() -> Lens.wrap("지난번: $lastLine").take(3).joinToString("\n")
                     else -> "예: \"제주 3월 날씨 어때?\"\n\"새 방 제주 여행\" · \"기억해 둬 …\""
                 }
-                paint(head(if (online == false) " · 연결 안 됨" else ""), why.ifEmpty { "톡: 말하기 · 앞으로 쓸기: 보고 묻기" }, body,
-                    if (update.isNotEmpty()) "새 판 $update · 휴대폰 대화방 › 설정 › 안경 상태에서 받기" else "길게 누르기: 메뉴", hot = online == false)
+                show(head(if (online == false) " · 연결 안 됨" else ""), why.ifEmpty { "톡 하고 말하세요" }, body,
+                    if (update.isNotEmpty()) "새 판 $update 있음 · 휴대폰 이음 › 설정에서 받기" else "톡: 말하기 · 앞으로 쓸기: 보고 묻기 · 길게 누르기: 메뉴", hot = online == false)
             }
-            Stage.HEAR -> if (look != null) paint(head(" · 보고 묻기"), heard.ifEmpty { "찍었습니다. 무엇이 궁금한가요?" }, why.ifEmpty { "예: \"이거 뭐야?\" \"영어로 읽어 줘\" \"얼마쯤 해?\"" }, "말이 없으면 '이게 뭐야'로 묻습니다 · 톡: 그만", hot = true)
-                else paint(head(" · 듣는 중"), heard.ifEmpty { "말씀하세요" }, why, "말이 멈추면 저절로 보냅니다 · 톡: 그만", hot = true)
-            Stage.THINK -> paint(head(), Lens.clip(heard), why.ifEmpty { "생각하는 중…" }, "톡: 그만두기")
-            Stage.SHOT -> paint(head(), if (box != null) "부탁받은 사진" else Lens.clip(heard.ifEmpty { "보고 묻기" }), why.ifEmpty { "눈앞을 한 장 찍는 중…" }, if (box != null) "찍은 사진은 부탁한 곳에만 갑니다" else "사진은 안경에 남기지 않습니다")
-            Stage.CHECK -> paint("◆ 연결 점검", "", checkRows.take(Lens.LINES).joinToString("\n"), "톡: 다시 점검 · 뒤로: 닫기", hot = checkRows.any { it.startsWith("✗") })
+            Stage.HEAR -> if (look != null) show(head(" · 보고 묻기"), heard.ifEmpty { "찍었습니다. 무엇이 궁금한가요?" }, why.ifEmpty { "예: \"이거 뭐야?\" \"영어로 읽어 줘\" \"얼마쯤 해?\"" }, "말이 없으면 '이게 뭐야'로 묻습니다 · 톡: 그만", hot = true)
+                else show(head(" · 듣는 중"), heard.ifEmpty { "말씀하세요" }, why, "말이 멈추면 저절로 보냅니다 · 톡: 그만", hot = true)
+            Stage.THINK -> show(head(), Lens.clip(heard), why.ifEmpty { "생각하는 중…" }, "톡: 그만두기")
+            Stage.SHOT -> show(head(), if (box != null) "부탁받은 사진" else Lens.clip(heard.ifEmpty { "보고 묻기" }), why.ifEmpty { "눈앞을 한 장 찍는 중…" }, if (box != null) "찍은 사진은 부탁한 곳에만 갑니다" else "사진은 안경에 남기지 않습니다")
+            Stage.CHECK -> show("◆ 연결 점검", "", checkRows.take(Lens.LINES).joinToString("\n"), "톡: 다시 점검 · 뒤로: 닫기", hot = checkRows.any { it.startsWith("✗") })
             Stage.REC -> { val b = box; val total = (b?.seconds ?: 8).coerceIn(3, 15)
-                paint("● 찍는 중 ${total - recLeft}/${total}초", Lens.clip(b?.why.orEmpty()), "천천히 보여 주며 설명해도 됩니다.\n말도 함께 보냅니다.", "톡: 여기서 끝내고 보내기 · 뒤로: 그만", hot = true) }
+                show("● 찍는 중 ${total - recLeft}/${total}초", Lens.clip(b?.why.orEmpty()), "천천히 보여 주며 설명해도 됩니다.\n말도 함께 보냅니다.", "톡: 여기서 끝내고 보내기 · 뒤로: 그만", hot = true) }
             Stage.BOX -> {
                 val b = box ?: return
-                if (b.kind == "video") paint("🎬 ${Talk.fromName(b)}의 영상 부탁 · ${b.seconds}초", Lens.clip(b.why.ifEmpty { "눈앞을 찍어 주세요" }),
+                if (b.kind == "video") show("🎬 ${Talk.fromName(b)}의 영상 부탁 · ${b.seconds}초", Lens.clip(b.why.ifEmpty { "눈앞을 찍어 주세요" }),
                     "보여 줄 것을 바라본 뒤 톡 하세요.\n1초마다 한 장씩 찍고, 그동안 하는 말도 함께 보냅니다.", why.ifEmpty { "톡: 찍기 시작 · 뒤로: 넘기기" }, hot = true)
-                else if (b.kind == "photo") paint("📷 ${Talk.fromName(b)}의 사진 부탁", Lens.clip(b.why.ifEmpty { "눈앞을 찍어 주세요" }),
+                else if (b.kind == "photo") show("📷 ${Talk.fromName(b)}의 사진 부탁", Lens.clip(b.why.ifEmpty { "눈앞을 찍어 주세요" }),
                     "보여 줄 것을 바라본 뒤 톡 하세요.\n한 장 찍어 ${Talk.fromName(b)}에 보냅니다.", why.ifEmpty { "톡: 찍어 보내기 · 뒤로: 넘기기" }, hot = true)
                 else { val ps = boxPages(); val at = page.coerceIn(0, ps.size - 1)
-                    paint("✉ ${Talk.fromName(b)}에서 온 글${if (ps.size > 1) " · ${at + 1}/${ps.size}" else ""}", "", ps[at].joinToString("\n"), if (at < ps.size - 1) "앞으로 쓸기: 다음 · 톡: 확인" else "톡: 확인", hot = true) }
+                    show("✉ ${Talk.fromName(b)}에서 온 글${if (ps.size > 1) " · ${at + 1}/${ps.size}" else ""}", "", ps[at].joinToString("\n"), if (at < ps.size - 1) "앞으로 쓸기: 다음 · 톡: 확인" else "톡: 확인", hot = true) }
             }
             Stage.ANSWER -> {
                 val ps = pages()
@@ -798,28 +824,28 @@ class MainActivity : LensActivity() {
                     following -> "그냥 말하면 이어서 묻습니다"
                     else -> "톡: 또 묻기 · 앞으로 쓸기: 보고 묻기"
                 }
-                paint(head(if (ps.size > 1) " · ${at + 1}/${ps.size}" else ""), Lens.clip(heard), ps[at].joinToString("\n"), foot, hot = why.isNotEmpty())
+                show(head(if (ps.size > 1) " · ${at + 1}/${ps.size}" else ""), Lens.clip(heard), ps[at].joinToString("\n"), foot, hot = why.isNotEmpty())
             }
             Stage.ROOMS -> {
                 val r = rooms
-                if (r == null) { paint("◆ 방 목록", why, "", "뒤로: 닫기"); return }
-                if (r.list.isEmpty()) { paint("◆ 방 목록", "아직 방이 없습니다", "말을 걸면 첫 방이 생깁니다", "뒤로: 닫기"); return }
+                if (r == null) { show("◆ 방 목록", why, "", "뒤로: 닫기"); return }
+                if (r.list.isEmpty()) { show("◆ 방 목록", "아직 방이 없습니다", "말을 걸면 첫 방이 생깁니다", "뒤로: 닫기"); return }
                 val from = (pick - 2).coerceIn(0, (r.list.size - 5).coerceAtLeast(0))
                 val rows = r.list.drop(from).take(5).mapIndexed { i, x ->
                     val n = from + i
                     Lens.row((if (n == pick) "▸ " else "  ") + (if (x.pinned) "● " else "") + x.title + if (x.id == r.current) " ✓" else "", "${x.n}")
                 }
-                paint("◆ 방 목록 · ${pick + 1}/${r.list.size}", "", rows.joinToString("\n"), "쓸기: 고르기 · 톡: 이 방으로", hot = true)
+                show("◆ 방 목록 · ${pick + 1}/${r.list.size}", "", rows.joinToString("\n"), "쓸기: 고르기 · 톡: 이 방으로", hot = true)
             }
             Stage.RECENT -> {
                 val r = recent
-                if (r == null) { paint("◆ 지난 대화", why, "", "뒤로: 닫기"); return }
-                if (r.lines.isEmpty()) { paint("◆ ${r.title.ifEmpty { "지난 대화" }}", "아직 나눈 말이 없습니다", "", "뒤로: 닫기"); return }
+                if (r == null) { show("◆ 지난 대화", why, "", "뒤로: 닫기"); return }
+                if (r.lines.isEmpty()) { show("◆ ${r.title.ifEmpty { "지난 대화" }}", "아직 나눈 말이 없습니다", "", "뒤로: 닫기"); return }
                 val l = r.lines[recentAt.coerceIn(0, r.lines.size - 1)]
-                paint("◆ ${r.title} · ${recentAt + 1}/${r.lines.size}", if (l.me) "나" else "답",
+                show("◆ ${r.title} · ${recentAt + 1}/${r.lines.size}", if (l.me) "나" else "답",
                     Lens.wrap(l.text).take(Lens.LINES - 2).joinToString("\n"), "쓸기: 앞뒤로 · 뒤로: 닫기")
             }
-            Stage.FAIL -> paint("▲ " + room.ifEmpty { "대화방" }, why, if (pending != null) Lens.clip("물음: ${pending!!.second}") else "", "톡: ${if (pending != null) "다시 보내기" else "다시"}", hot = true)
+            Stage.FAIL -> show("▲ " + room.ifEmpty { "이음" }, why, if (pending != null) Lens.clip("물음: ${pending!!.second}") else "", "톡: ${if (pending != null) "다시 보내기" else "다시"}", hot = true)
         }
     }
 }

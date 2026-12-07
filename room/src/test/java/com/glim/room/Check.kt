@@ -66,6 +66,8 @@ object Check : Checks() {
         same("짝짓기 주소", Talk.pairLink("https://a.dev", "123456"), "https://a.dev/#pair=123456")
         ok("QR 에 들어간다", Qr.make(Talk.pairLink(Talk.DEFAULT_BASE, "123456")).size in 21..61)
         same("쓰는 법 네 쪽", Talk.INTRO.size, 4)
+        same("짝짓기 본문", Talk.devBody("ab12"), "{\"dev\":\"ab12\"}")
+        same("기기 값이 없으면 빈 본문", Talk.devBody(""), "{}")
         ok("Hi Rokid 와 다르다고 알린다", Talk.INTRO[0].second.contains("Hi Rokid"))
         part("Talk · 받은 편지함 · 사진 줄이기")
         val bx = Talk.inbox("{\"items\":[{\"id\":\"ab12cd34\",\"kind\":\"photo\",\"why\":\"배선 찍어 주세요\",\"from\":\"Claude\"},{\"id\":\"x\",\"kind\":\"weird\"},{\"id\":\"n1\",\"kind\":\"note\",\"text\":\"끝났습니다\",\"from\":\"\"}]}")

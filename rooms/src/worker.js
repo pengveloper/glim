@@ -15,7 +15,7 @@ import { Store, TRASH_DAYS } from './store.js';
 
 const enc = new TextEncoder();
 const DAY = 86400000;
-const PREFS = { length: 'normal', route: 'idle', keepDays: 0, tz: 'Asia/Seoul' };
+const PREFS = { length: 'normal', route: 'off', keepDays: 0, tz: 'Asia/Seoul' };
 const INBOX = '받은 글';
 
 const json = (data, status = 200, headers = {}) =>
@@ -41,7 +41,22 @@ function cookie(req, name) {
 const setCookie = (token, age = 400 * 86400) => `glim=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${age}`;
 const bearer = (req) => (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
 
-async function prefsOf(store) { return { ...PREFS, ...(await store.getJson('prefs', {})) }; }
+async function prefsOf(store) {
+  const saved = await store.getJson('prefs', {});
+  // 예전 기본값(쉬었다 말하면 방을 저절로 고르기)은 방이 너무 늘어서, 직접 고른 적이 없으면 '한 방에서 계속'으로 둡니다.
+  if (saved.route && !saved.routeChosen) delete saved.route;
+  return { ...PREFS, ...saved };
+}
+
+/** 기본 대화 방. 없으면 만듭니다(맨 위에 고정). */
+async function mainRoom(store, now = Date.now()) {
+  const rooms = await store.rooms();
+  const m = rooms.find((r) => r.title === C.MAIN);
+  if (m) return m;
+  const r = await store.roomCreate(C.MAIN, 0, now);
+  await store.roomPatch(r.id, { pinned: 1 });
+  return await store.room(r.id);
+}
 
 /** 모델 설정. 배포할 때 넣은 비밀값이 있으면 그것이 먼저입니다. */
 async function modelOf(store, env) {
@@ -115,6 +130,11 @@ async function obey(cmd, store, user, cur, now) {
     const room = await store.roomCreate(cmd.title ? C.clip(cmd.title, 30) : '새 방', cmd.title ? 0 : 1, now);
     await enter(store, user, cur, room, now);
     return cmd.title ? `${room.title} 방을 열었습니다. 말씀하세요.` : '새 방을 열었습니다. 말씀하세요.';
+  }
+  if (cmd.kind === 'main') {
+    const r = await mainRoom(store, now);
+    await enter(store, user, cur, r, now);
+    return `${r.title} 방입니다.${recap(r)}`;
   }
   if (cmd.kind === 'back') {
     const r = await store.room(cur.prev);
@@ -210,12 +230,22 @@ async function talk(o) {
     const before = room ? room.id : '';
     if (pick && pick.room) room = pick.room;
     else if (pick && pick.fresh) room = await store.roomCreate(pick.fresh, 0, now);
-    else if (!room) room = await store.roomCreate(C.titleFrom(text), 1, now);
+    else if (!room) room = prefs.route === 'off' ? await mainRoom(store, now) : await store.roomCreate(C.titleFrom(text), 1, now);
     if (before && room.id !== before) lead = (pick && pick.fresh) ? `새 방 ${room.title}에서 시작합니다. ` : `${room.title} 방에서 이어 갑니다. `;
   }
 
   const turns = await store.turnsAfter(room.id, room.summed || 0, 80);
+  // 방을 넘어 기억합니다: 다른 방들의 이름과, 물음의 낱말로 찾은 말.
+  const all = (await store.rooms()).filter((r) => r.title !== INBOX || r.id === room.id);
+  const kws = C.keywords(text);
+  let recall = '';
+  if (kws.length) {
+    const rows = [];
+    for (const k of kws.slice(0, 4)) rows.push(...(await store.search(k, 30)).turns);
+    recall = C.recallPick(rows, kws, { room: room.id, summed: room.summed || 0 });
+  }
   const c = C.context({
+    others: C.roomIndex(all, room.id), recall,
     memo: await store.get('memo'), room, turns, ask: text, images: await pictures(conf, urls),
     style: o.style, length: prefs.length, now, tz: prefs.tz, meta: ask.meta,
   });
@@ -489,8 +519,10 @@ async function hearIt(req, env, store) {
 
 const PAIR_MS = 10 * 60000;
 
-async function pairStart(store) {
+async function pairStart(req, store) {
   const now = Date.now();
+  let dev = '';
+  try { const b = await req.json(); dev = /^[0-9a-f]{16,64}$/.test(String(b.dev || '')) ? String(b.dev) : ''; } catch { /* 본문 없이 와도 됩니다 */ }
   const live = [];
   for (const row of await store.like('pair:')) {
     let p = null;
@@ -504,7 +536,7 @@ async function pairStart(store) {
     code = String(100000 + (a[0] % 900000));
   }
   const id = mint('glp').slice(4, 20), poll = mint('glq');
-  await store.setJson('pair:' + id, { code, poll: await sha(poll), expires: now + PAIR_MS, key: '' });
+  await store.setJson('pair:' + id, { code, poll: await sha(poll), expires: now + PAIR_MS, key: '', dev });
   return json({ id, code, poll, minutes: PAIR_MS / 60000 });
 }
 
@@ -525,7 +557,13 @@ async function pairAccept(store, code) {
     try { p = JSON.parse(row.v); } catch { continue; }
     if (p.code !== want || p.expires < Date.now() || p.key) continue;
     const secret = mint('gla');
-    await store.keyAdd('agent', await sha(secret), '안경 앱');
+    const kid = await store.keyAdd('agent', await sha(secret), '안경 앱');
+    if (p.dev) {
+      // 같은 안경이 다시 이으면 예전 열쇠는 거둡니다(앱을 지우면서 이미 잃어버린 열쇠입니다).
+      const was = await store.getJson('dev:' + p.dev, null);
+      if (was && was.key && was.key !== kid) await store.keyDelete(was.key);
+      await store.setJson('dev:' + p.dev, { key: kid, label: '안경 앱', at: Date.now() });
+    }
     await store.setJson(row.k, { ...p, key: secret, expires: Date.now() + 2 * 60000 });
     return json({ ok: true });
   }
@@ -752,6 +790,31 @@ async function api(req, env, ctx, store, url) {
 
   if (path === '/rooms' && method === 'GET') return json({ rooms: await store.rooms() });
   if (path === '/rooms' && method === 'POST') return json({ room: await store.roomCreate(C.clip(C.squash(body.title), 30) || '새 방', C.squash(body.title) ? 0 : 1) });
+  // 방 합치기: 앞 방의 말을 모두 뒤 방으로 옮기고 앞 방은 휴지통으로(30일 동안 되살릴 수 있음).
+  if (path === '/rooms/merge' && method === 'POST') {
+    const into = await store.room(String(body.into || ''));
+    const from = (Array.isArray(body.from) ? body.from : []).map(String).filter((x) => x && x !== (into && into.id)).slice(0, 50);
+    if (!into || !from.length) return bad(400, '합칠 방을 골라 주세요.');
+    let moved = 0;
+    const notes = [];
+    for (const id of from) {
+      const r = await store.room(id);
+      if (!r) continue;
+      const ids = (await store.turnsAll(id)).map((t) => t.id);
+      for (let i = 0; i < ids.length; i += 50) await store.turnsMove(ids.slice(i, i + 50), into.id);
+      moved += ids.length;
+      if (r.summary) notes.push(`(${r.title}에서 합침) ${r.summary}`);
+      await store.roomDelete(id);
+    }
+    if (notes.length) await store.roomPatch(into.id, { summary: C.clip([into.summary || '', ...notes].filter(Boolean).join('\n'), C.LIMITS.summaryChars) });
+    await store.mirror().catch(() => {});
+    return json({ ok: true, moved, room: await store.room(into.id) });
+  }
+  if (path === '/rooms/delete' && method === 'POST') {
+    const ids = (Array.isArray(body.ids) ? body.ids : []).map(String).slice(0, 100);
+    for (const id of ids) await store.roomDelete(id);
+    return json({ ok: true, n: ids.length });
+  }
   if ((m = path.match(/^\/rooms\/([a-z0-9]+)$/))) {
     const room = await store.room(m[1]);
     if (!room) return bad(404, '그런 방이 없습니다');
@@ -822,7 +885,7 @@ async function api(req, env, ctx, store, url) {
     if (body.prefs && typeof body.prefs === 'object') {
       const p = await prefsOf(store), b = body.prefs;
       if (['short', 'normal', 'long'].includes(b.length)) p.length = b.length;
-      if (['idle', 'always', 'off'].includes(b.route)) p.route = b.route;
+      if (['idle', 'always', 'off'].includes(b.route)) { p.route = b.route; p.routeChosen = true; }
       if (Number.isFinite(Number(b.keepDays))) p.keepDays = Math.max(0, Math.min(3650, Math.round(Number(b.keepDays))));
       if (typeof b.tz === 'string' && b.tz) { try { new Intl.DateTimeFormat('ko-KR', { timeZone: b.tz }); p.tz = b.tz; } catch { /* 모르는 시간대는 받지 않습니다 */ } }
       await store.setJson('prefs', p);
@@ -836,6 +899,21 @@ async function api(req, env, ctx, store, url) {
       const text = await M.ask(conf, { system: '한 문장으로만 답한다.', messages: [{ role: 'user', content: '잘 들리면 "잘 들립니다"라고만 답해 줘.' }], maxTokens: 40, timeoutMs: 25000 });
       return json({ ok: true, text: C.clip(C.plain(text), 80) });
     } catch (e) { return json({ ok: false, error: sorry(e) }); }
+  }
+
+  // 잇기를 기다리는 안경. 휴대폰은 숫자를 치지 않고, 렌즈의 숫자와 같은지만 보고 누릅니다.
+  // 예전에 이었던 안경(지웠다 다시 깐 것)은 '다시 잇기'로 따로 표시합니다.
+  if (path === '/pairs' && method === 'GET') {
+    const out = [];
+    for (const row of await store.like('pair:')) {
+      let p = null; try { p = JSON.parse(row.v); } catch { continue; }
+      if (p.key || p.expires < Date.now()) continue;
+      const was = p.dev ? await store.getJson('dev:' + p.dev, null) : null;
+      out.push({ code: p.code, known: !!was, label: was ? (was.label || '안경') : '', left: Math.max(0, Math.round((p.expires - Date.now()) / 1000)) });
+    }
+    // 예전에 이었던 안경이 먼저, 그다음 새 안경.
+    out.sort((x, y) => Number(y.known) - Number(x.known));
+    return json({ pairs: out.slice(0, 5) });
   }
 
   if (path === '/keys' && method === 'GET') return json({ keys: await store.keyList(), me: me.id });
@@ -905,7 +983,7 @@ const PAGE_HEADERS = {
   'content-security-policy': "default-src 'self'; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; script-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
   'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff',
 };
-const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#050807"/><circle cx="32" cy="32" r="17" fill="none" stroke="#66ff9e" stroke-width="5"/><circle cx="32" cy="32" r="5" fill="#66ff9e"/></svg>`;
+const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0D2016"/><stop offset="1" stop-color="#030605"/></linearGradient><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C2FFD9"/><stop offset="1" stop-color="#34D97F"/></linearGradient></defs><rect width="512" height="512" rx="116" fill="url(#bg)"/><path d="M232 112h150a56 56 0 0 1 56 56v74a56 56 0 0 1-56 56h-150a56 56 0 0 1-56-56v-74a56 56 0 0 1 56-56z" fill="none" stroke="url(#g)" stroke-width="26" stroke-linejoin="round" opacity=".75"/><path d="M130 196h150a56 56 0 0 1 56 56v74a56 56 0 0 1-56 56h-98l-46 42v-42h-6a56 56 0 0 1-56-56v-74a56 56 0 0 1 56-56z" fill="url(#g)" stroke="#06100A" stroke-width="22" stroke-linejoin="round" paint-order="stroke"/><circle cx="157" cy="289" r="16" fill="#06120B"/><circle cx="205" cy="289" r="16" fill="#06120B"/><circle cx="253" cy="289" r="16" fill="#06120B"/></svg>`;
 
 export default {
   async fetch(req, env, ctx) {
@@ -915,7 +993,7 @@ export default {
       if (p === '/health') return json({ ok: true });
       if (p === '/icon.svg') return new Response(ICON, { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=86400' } });
       if (p === '/manifest.webmanifest') {
-        return json({ name: 'Glim 대화방', short_name: '대화방', start_url: '/', display: 'standalone', background_color: '#050807', theme_color: '#050807', icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' }] }, 200, { 'content-type': 'application/manifest+json' });
+        return json({ name: '이음 — 기억하는 대화', short_name: '이음', start_url: '/', display: 'standalone', background_color: '#050807', theme_color: '#050807', icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' }] }, 200, { 'content-type': 'application/manifest+json' });
       }
       if (p === '/' && req.method === 'GET') return new Response(ui, { headers: PAGE_HEADERS });
       if (!env.DB) return bad(500, '저장소(D1)가 이어져 있지 않습니다. 배포 설정의 DB 를 확인해 주세요.');
@@ -927,7 +1005,7 @@ export default {
       if (p === '/agent/log') return await glassLog(req, store);
       if (p === '/agent/check') return await glassCheck(req, env, store, url);
       if (p === '/agent/inbox' || p.startsWith('/agent/inbox/')) return await inbox(req, env, store, url);
-      if (p === '/pair/start' && req.method === 'POST') return await pairStart(store);
+      if (p === '/pair/start' && req.method === 'POST') return await pairStart(req, store);
       if (p === '/pair/poll' && req.method === 'GET') return await pairPoll(req, store, url);
       if (p.startsWith('/mcp/')) return await mcp(req, env, store, p.slice(5));
       if (p.startsWith('/api/')) return await api(req, env, ctx, store, url);

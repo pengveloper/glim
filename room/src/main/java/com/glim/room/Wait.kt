@@ -46,7 +46,7 @@ class Wait : Service() {
         val nm = getSystemService(NotificationManager::class.java)
         nm?.createNotificationChannel(NotificationChannel(CH_RUN, "부탁 기다리기", NotificationManager.IMPORTANCE_MIN))
         nm?.createNotificationChannel(NotificationChannel(CH_ASK, "밖에서 온 부탁", NotificationManager.IMPORTANCE_HIGH))
-        val n = Notification.Builder(this, CH_RUN).setSmallIcon(applicationInfo.icon).setContentTitle("대화방")
+        val n = Notification.Builder(this, CH_RUN).setSmallIcon(applicationInfo.icon).setContentTitle("이음")
             .setContentText("Claude 의 부탁을 기다리는 중").setOngoing(true).setContentIntent(open()).build()
         try {
             if (Build.VERSION.SDK_INT >= 34) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else startForeground(1, n)

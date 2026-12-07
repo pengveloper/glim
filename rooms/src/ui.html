@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#050807" media="(prefers-color-scheme:dark)">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <meta name="theme-color" content="#f7f7f5" media="(prefers-color-scheme:light)">
-<title>Glim 대화방</title>
+<title>이음</title>
 <link rel="icon" href="/icon.svg">
 <link rel="manifest" href="/manifest.webmanifest">
 <style>
@@ -135,7 +135,14 @@ ol.how b{color:var(--ink);font-weight:600}
 .sheet .form{display:grid;gap:12px;padding:8px}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14.5px;z-index:60;max-width:88vw;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .gate{flex:1;display:grid;place-content:center;gap:18px;padding:28px;text-align:center}
-.gate .big{width:64px;height:64px;border-radius:50%;margin:0 auto;background:radial-gradient(circle at 34% 34%,var(--lens),var(--lens-dim) 60%,#08150e);box-shadow:0 0 30px color-mix(in srgb,var(--lens) 35%,transparent)}
+.gate .big{width:84px;height:84px;margin:0 auto;background:url(/icon.svg) center/contain no-repeat;filter:drop-shadow(0 0 24px color-mix(in srgb,var(--lens) 35%,transparent))}
+.logo{width:26px;height:26px;border-radius:7px;background:url(/icon.svg) center/contain no-repeat;flex:none}
+.pick{display:flex;align-items:center;gap:12px}
+.pick input{width:22px;height:22px;accent-color:var(--accent);flex:none}
+.pairbar{margin:12px 16px 0;padding:14px 16px;border-radius:var(--r);background:color-mix(in srgb,var(--accent) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+.pairbar b.code{font:700 24px/1.2 var(--mono);letter-spacing:.12em;color:var(--accent)}
+.toolbar{position:sticky;bottom:0;display:flex;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+.toolbar .btn{flex:1}
 .gate h1{font-size:22px;letter-spacing:-.02em}
 .gate form{display:grid;gap:10px;width:min(340px,80vw);margin:0 auto}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -255,7 +262,7 @@ const clockOf = (at) => new Date(at).toLocaleTimeString('ko-KR', { hour: 'numeri
 function show(...nodes) { app.replaceChildren(...nodes.flat().filter(Boolean)); window.scrollTo(0, 0); }
 function bar(title, opt = {}) {
   return h('header', { class: 'bar' },
-    opt.back ? ib('back', '뒤로', () => { location.hash = opt.back === true ? '#/' : opt.back; }, 'back') : h('span', { class: 'dot' }),
+    opt.back ? ib('back', '뒤로', () => { location.hash = opt.back === true ? '#/' : opt.back; }, 'back') : h('span', { class: 'logo', 'aria-hidden': 'true' }),
     h('h1', opt.onTitle ? { onclick: opt.onTitle, role: 'button', tabindex: '0' } : {}, title), opt.right || []);
 }
 
@@ -289,7 +296,7 @@ function gate() {
     try { if (/^gll_/.test(v)) await api('POST', '/enter', { link: v }); else await api('POST', '/claim', { code: v }); await boot(); }
     catch (ex) { err.textContent = ex.message; }
   } }, input, h('button', { class: 'btn' }, claimed ? '들어가기' : '주인 되기'), err);
-  show(h('div', { class: 'gate' }, h('div', { class: 'big' }), h('h1', {}, 'Glim 대화방'),
+  show(h('div', { class: 'gate' }, h('div', { class: 'big' }), h('h1', {}, '이음'),
     S.pairWant ? h('p', { class: 'note okay' }, '안경과 이으려면 먼저 이 휴대폰으로 대화방에 들어와야 합니다. 들어오면 바로 이어집니다.') : null,
     h('p', { class: 'muted' }, claimed
       ? '이 기기를 들이려면, 이미 들어와 있는 기기의 설정 › "다른 기기 들이기"에서 받은 주소를 여세요. 아니면 Cloudflare 에 넣어 둔 SETUP_CODE 를 아래에 넣어도 됩니다.'
@@ -319,38 +326,98 @@ function route() {
 // ───────────── 방 목록
 
 async function homeView() {
-  const right = [ib('search', '찾기', () => { location.hash = '#/search'; }), ib('more', '더 보기', () => menu('대화방', [
+  let picking = false;
+  const chosen = new Set();
+  const right = [ib('search', '찾기', () => { location.hash = '#/search'; }), ib('more', '더 보기', () => menu('이음', [
+    { label: '방 정리하기 (합치기·지우기)', run: () => { picking = true; draw(); } },
     { label: '나에 대한 메모', run: () => { location.hash = '#/memo'; } },
     { label: '안경과 다른 서비스 연결', run: () => { location.hash = '#/link'; } },
     { label: '설정', run: () => { location.hash = '#/settings'; } },
   ]))];
-  const list = h('ul', { class: 'rooms' });
   const body = h('div', {});
-  show(bar('대화방', { right }), body, h('button', { class: 'fab', onclick: newRoom }, icon('plus'), '새 방'));
+  const fab = h('button', { class: 'fab', onclick: newRoom }, icon('plus'), '새 방');
+  show(bar('이음', { right }), body, fab);
+  let pairs = [];
   try {
-    const [st, r] = await Promise.all([api('GET', '/state'), api('GET', '/rooms')]);
-    S.state = st; S.rooms = r.rooms;
+    const [st, r, pr] = await Promise.all([api('GET', '/state'), api('GET', '/rooms'), api('GET', '/pairs').catch(() => ({ pairs: [] }))]);
+    S.state = st; S.rooms = r.rooms; pairs = pr.pairs || [];
   } catch (e) { return body.replaceChildren(h('p', { class: 'empty' }, e.message)); }
   const st = S.state;
-  const steps = [
-    { done: st.model.set, title: '모델 넣기', text: '방과 맥락은 이 서버가 쥐고, 답은 내가 고른 모델이 합니다.', go: '#/settings' },
-    { done: st.agents > 0, title: '안경과 잇기', text: '안경에 대화방 앱을 넣고 열면 QR이 뜹니다. 휴대폰 카메라로 찍으면 끝.', go: '#/link' },
-    { done: S.rooms.length > 0, title: '말 걸어 보기', text: '안경에서 대화방 앱을 열고 관자놀이를 톡 두드린 뒤 말하세요. 여기서 "새 방"을 눌러도 됩니다.', go: null },
-  ];
-  const kids = [];
-  if (steps.some((s) => !s.done)) {
-    kids.push(h('div', { class: 'pad' }, h('p', { class: 'eyebrow' }, '처음 할 일'), h('ol', { class: 'steps' }, steps.map((s, i) =>
-      h('li', {}, h('button', { class: 'step' + (s.done ? ' done' : ''), onclick: () => { if (s.go) location.hash = s.go; else newRoom(); } },
-        h('i', {}, s.done ? '✓' : String(i + 1)), h('div', {}, h('b', {}, s.title), h('span', {}, s.text))))))));
+
+  function pairBar(p) {
+    const out = h('span', {});
+    const go = h('button', { class: 'btn', style: 'margin-top:10px;width:100%', onclick: async () => {
+      go.disabled = true;
+      try { await api('POST', '/pair', { code: p.code }); out.textContent = ''; toast('이어졌습니다. 안경에서 말해 보세요.'); homeView(); }
+      catch (ex) { go.disabled = false; toast(ex.message); }
+    } }, p.known ? '다시 잇기' : '이 안경과 잇기');
+    return h('div', { class: 'pairbar' },
+      h('div', {}, p.known ? '예전에 이었던 안경이 다시 잇기를 기다립니다' : '안경이 잇기를 기다립니다'),
+      h('div', { style: 'margin-top:6px' }, h('b', { class: 'code' }, p.code.slice(0, 3) + ' ' + p.code.slice(3)), h('span', { class: 'muted', style: 'margin-left:10px;font-size:13px' }, '렌즈의 숫자와 같을 때만 누르세요')),
+      go, out);
   }
-  for (const r of S.rooms) {
-    list.append(h('li', {}, h('button', { class: 'room', onclick: () => { location.hash = '#/r/' + r.id; } },
-      h('div', { class: 't' }, r.pinned ? h('span', { class: 'pin', title: '고정' }, '●') : null, h('b', {}, r.title), h('time', {}, ago(r.updated))),
-      h('div', { class: 'l' }, r.last ? r.last.replace(/\s+/g, ' ') : '아직 오간 말이 없습니다'))));
+
+  function draw() {
+    const kids = [];
+    for (const p of pairs) kids.push(pairBar(p));
+    const steps = [
+      { done: st.model.set, title: '모델 넣기', text: '답은 내가 고른 모델이 합니다. 기록과 방은 이 서버에 남습니다.', go: '#/settings' },
+      { done: st.agents > 0, title: '안경과 잇기', text: '안경에서 이음 앱을 열면 숫자가 뜹니다. 그때 이 화면 위에 "이 안경과 잇기"가 나타납니다.', go: '#/link' },
+      { done: S.rooms.length > 0, title: '말 걸어 보기', text: '안경에서 이음을 열고 그냥 말하세요. 평소엔 "기본 대화" 한 방에 쌓입니다.', go: null },
+    ];
+    if (!picking && steps.some((s) => !s.done)) {
+      kids.push(h('div', { class: 'pad' }, h('p', { class: 'eyebrow' }, '처음 할 일'), h('ol', { class: 'steps' }, steps.map((s, i) =>
+        h('li', {}, h('button', { class: 'step' + (s.done ? ' done' : ''), onclick: () => { if (s.go) location.hash = s.go; else newRoom(); } },
+          h('i', {}, s.done ? '✓' : String(i + 1)), h('div', {}, h('b', {}, s.title), h('span', {}, s.text))))))));
+    }
+    if (picking) kids.push(h('p', { class: 'note', style: 'padding:12px 16px 0' }, '정리할 방을 고르세요. "합치기"는 고른 방들을 맨 처음 고른 방 하나로 모읍니다. 지운 방은 30일 동안 휴지통에서 되살릴 수 있습니다.'));
+    else if (S.rooms.length > 1) kids.push(h('p', { class: 'note', style: 'padding:12px 16px 0' }, '평소엔 한 방에서 계속 이야기합니다. 어느 방에 있든 다른 방의 이야기도 기억해 답합니다.'));
+    const list = h('ul', { class: 'rooms' });
+    for (const r of S.rooms) {
+      const inner = [
+        h('div', { class: 't' }, r.pinned ? h('span', { class: 'pin', title: '고정' }, '●') : null, h('b', {}, r.title), h('time', {}, ago(r.updated))),
+        h('div', { class: 'l' }, r.last ? r.last.replace(/\s+/g, ' ') : '아직 오간 말이 없습니다'),
+      ];
+      if (picking) {
+        const box = h('input', { type: 'checkbox', checked: chosen.has(r.id), onchange: () => { if (box.checked) chosen.add(r.id); else chosen.delete(r.id); bar2(); }, 'aria-label': r.title + ' 고르기' });
+        list.append(h('li', {}, h('label', { class: 'room pick' }, box, h('div', { style: 'flex:1;min-width:0' }, ...inner))));
+      } else list.append(h('li', {}, h('button', { class: 'room', onclick: () => { location.hash = '#/r/' + r.id; } }, ...inner)));
+    }
+    if (S.rooms.length) kids.push(list, h('div', { style: 'height:96px' }));
+    else if (!steps.some((s) => !s.done)) kids.push(h('p', { class: 'empty' }, '아직 방이 없습니다.'));
+    const tools = h('div', { class: 'toolbar', id: 'tools' });
+    if (picking) kids.push(tools);
+    body.replaceChildren(...kids);
+    fab.style.display = picking ? 'none' : '';
+    bar2();
   }
-  if (S.rooms.length) kids.push(list, h('div', { style: 'height:96px' }));
-  else if (!steps.some((s) => !s.done)) kids.push(h('p', { class: 'empty' }, '아직 방이 없습니다.'));
-  body.replaceChildren(...kids);
+  function bar2() {
+    const t = document.getElementById('tools');
+    if (!t) return;
+    const ids = [...chosen];
+    const merge = h('button', { class: 'btn', disabled: ids.length < 2, onclick: async () => {
+      const into = S.rooms.find((r) => r.id === ids[0]);
+      if (!await confirm2('방 합치기', `${ids.length - 1}개 방의 말을 모두 "${into.title}" 방으로 옮기고, 빈 방은 휴지통으로 보냅니다.`, '합치기')) return;
+      try { const r = await api('POST', '/rooms/merge', { into: ids[0], from: ids.slice(1) }); toast(`${r.moved}개의 말을 옮겼습니다`); homeView(); } catch (e) { toast(e.message); }
+    } }, `합치기${ids.length > 1 ? ` (${ids.length})` : ''}`);
+    const del = h('button', { class: 'btn line', disabled: !ids.length, onclick: async () => {
+      if (!await confirm2('방 지우기', `방 ${ids.length}개를 휴지통으로 옮깁니다. 30일 동안 되살릴 수 있습니다.`, '지우기')) return;
+      try { await api('POST', '/rooms/delete', { ids }); toast('휴지통으로 옮겼습니다'); homeView(); } catch (e) { toast(e.message); }
+    } }, `지우기${ids.length ? ` (${ids.length})` : ''}`);
+    const done = h('button', { class: 'btn line', onclick: () => { picking = false; chosen.clear(); draw(); } }, '끝');
+    t.replaceChildren(merge, del, done);
+  }
+  draw();
+  // 안경이 잇기를 기다리면 몇 초 안에 위에 뜹니다(이 화면을 연 채로 안경 앱을 열어도 됩니다).
+  clearInterval(S.pairTimer);
+  S.pairTimer = setInterval(async () => {
+    if (location.hash && location.hash !== '#/' && location.hash !== '#') { clearInterval(S.pairTimer); return; }
+    if (picking) return;
+    try {
+      const n = (await api('GET', '/pairs')).pairs || [];
+      if (n.map((x) => x.code).join() !== pairs.map((x) => x.code).join()) { pairs = n; draw(); }
+    } catch { /* 다음에 다시 봅니다 */ }
+  }, 4000);
 }
 async function newRoom() {
   try { const r = await api('POST', '/rooms', {}); location.hash = '#/r/' + r.room.id; } catch (e) { toast(e.message); }
@@ -397,7 +464,7 @@ async function roomView(id) {
   }
   async function load(before) {
     const r = await api('GET', `/rooms/${id}/turns` + (before ? '?before=' + before : ''));
-    room = r.room; title.textContent = room.title; document.title = room.title + ' · Glim 대화방';
+    room = r.room; title.textContent = room.title; document.title = room.title + ' · 이음';
     const nodes = [];
     lastDay = '';
     if (r.more) nodes.push(h('button', { class: 'older', onclick: async (e) => { e.target.disabled = true; const hgt = document.body.scrollHeight; await load(oldest).catch((x) => toast(x.message)); window.scrollTo(0, document.body.scrollHeight - hgt); } }, '앞의 말 더 보기'));
@@ -623,7 +690,7 @@ async function settingsView() {
     const older = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); return false; };
     const rows = r.glasses.map((g) => {
       const v = verOf(g.app), old = v && r.latest && older(v, r.latest);
-      return h('div', {}, (g.label || '안경') + ' — ' + (g.at ? (Date.now() - g.at < 90000 ? '지금 대화방 앱이 열려 있습니다' : '마지막으로 열려 있던 때 ' + ago(g.at)) : '아직 열린 적이 없습니다') + (v ? ' · 앱 ' + v : ''),
+      return h('div', {}, (g.label || '안경') + ' — ' + (g.at ? (Date.now() - g.at < 90000 ? '지금 이음 앱이 열려 있습니다' : '마지막으로 열려 있던 때 ' + ago(g.at)) : '아직 열린 적이 없습니다') + (v ? ' · 앱 ' + v : ''),
         old ? h('div', { class: 'okay' }, `새 판 ${r.latest} 이 나왔습니다. `, h('a', { href: r.apk, style: 'color:var(--accent);font-weight:600' }, '받기')) : null);
     });
     const logs = r.logs.slice(0, 12).map((l) => h('div', { style: 'margin-top:6px' }, h('b', {}, (l.kind === 'crash' ? '멈춤' : l.kind === 'info' ? '알림' : '문제') + ' · ' + ago(l.at) + (l.app ? ' · ' + l.app : '')), h('div', { class: 'mono', style: 'font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;opacity:.8' }, l.text.slice(0, 400))));
@@ -664,7 +731,8 @@ async function settingsView() {
     h('p', { class: 'eyebrow' }, '안경에서의 답'),
     h('div', { class: 'card' },
       h('label', { class: 'f' }, '길이', seg([['short', '짧게'], ['normal', '보통'], ['long', '길게']], p.length, (v) => savePrefs({ length: v }))),
-      h('label', { class: 'f' }, '어느 방 이야기인지 고르기', seg([['idle', '오랜만일 때'], ['always', '말할 때마다'], ['off', '고르지 않음']], p.route, (v) => savePrefs({ route: v }))),
+      h('label', { class: 'f' }, '방 나누기', seg([['off', '한 방에서 계속'], ['idle', '오랜만이면 고르기'], ['always', '말할 때마다 고르기']], p.route, (v) => savePrefs({ route: v }))),
+      h('p', { class: 'note' }, p.route === 'off' ? '안경에서 한 말은 지금 방(처음엔 \'기본 대화\')에 쌓입니다. 방은 "새 방 ○○"이라고 말하거나 여기서 만들 때만 생깁니다. 어느 방에 있든 다른 방의 이야기도 찾아 답합니다.' : '말을 들으면 맞는 방을 골라 그리로 갑니다. 맞는 방이 없으면 새 방을 만들어서 방이 늘어날 수 있습니다.'),
       h('p', { class: 'note' }, '"오랜만일 때"는 세 시간 넘게 조용했다가 말을 걸 때만 고릅니다. "말할 때마다"는 방을 잘 찾아가지만 답이 조금 늦어집니다. 어느 쪽이든 "여행 방으로", "새 방"처럼 말로 바꿀 수 있습니다.')),
     h('p', { class: 'eyebrow' }, '안경 상태'),
     h('div', { class: 'card' }, h('p', { class: 'note' }, '안경 앱이 멈추거나 무언가 실패하면 여기에 짧게 남습니다. 이상하면 "기록 복사"로 붙여 넣어 알려 주세요.'), glassBox),
@@ -732,10 +800,10 @@ async function linkView() {
     h('p', { class: 'eyebrow' }, '안경과 잇기'),
     h('div', { class: 'card' },
       h('ol', { class: 'flow' },
-        h('li', {}, h('div', {}, '휴대폰에서 대화방 앱 파일을 받습니다. ', h('a', { href: 'https://github.com/pengveloper/glim/releases/download/ask-latest/glim-room.apk', style: 'color:var(--accent);font-weight:600' }, 'glim-room.apk 받기'), h('span', {}, '휴대폰에 설치하는 게 아니라, 안경에 넣을 파일입니다.'))),
+        h('li', {}, h('div', {}, '휴대폰에서 이음 안경 앱 파일을 받습니다. ', h('a', { href: 'https://github.com/pengveloper/glim/releases/download/ask-latest/glim-room.apk', style: 'color:var(--accent);font-weight:600' }, 'glim-room.apk 받기'), h('span', {}, '휴대폰에 설치하는 게 아니라, 안경에 넣을 파일입니다.'))),
         h('li', {}, h('div', {}, h('b', {}, 'Hi Rokid 앱 › 도구상자 › 안경 앱 관리'), '에서 받은 파일을 골라 안경에 넣습니다.')),
-        h('li', {}, h('div', {}, '안경의 앱 목록에서 ', h('b', {}, '대화방'), '을 엽니다.', h('span', {}, '"Hi Rokid"라고 부르는 기본 비서와는 다른 앱입니다. 앱을 열어서 씁니다.'))),
-        h('li', {}, h('div', {}, '렌즈에 QR과 여섯 자리 숫자가 뜹니다. ', h('b', {}, '휴대폰 카메라로 QR을 찍으면'), ' 잇기 화면이 열립니다.', h('span', {}, 'QR이 잘 안 찍히면 아래 칸에 숫자를 넣어도 됩니다.')))),
+        h('li', {}, h('div', {}, '안경의 앱 목록에서 ', h('b', {}, '이음'), '을 엽니다.', h('span', {}, '"Hi Rokid"라고 부르는 기본 비서와는 다른 앱입니다. 앱을 열어서 씁니다.'))),
+        h('li', {}, h('div', {}, '렌즈에 여섯 자리 숫자가 뜹니다. 이 휴대폰의 ', h('b', {}, '이음 첫 화면'), '에 같은 숫자와 "이 안경과 잇기"가 나타나면 누르세요.', h('span', {}, '렌즈의 QR을 휴대폰 카메라로 찍거나, 아래 칸에 숫자를 넣어도 됩니다.')))),
       h('div', { style: 'height:14px' }),
       pairForm, pairOut, list('agent', '아직 이어진 안경이 없습니다.')),
     h('p', { class: 'eyebrow' }, '안경에서 쓰는 법'),
@@ -756,7 +824,7 @@ async function linkView() {
         h('li', {}, h('b', {}, '영상 부탁'), ' — "프린터가 종이 먹는 걸 영상으로 보여 줘"라고 하면, 톡 한 번에 몇 초 동안 1초마다 한 장씩 찍고 그동안 한 말도 받아 적어 함께 보냅니다.'),
         h('li', {}, h('b', {}, '렌즈에 알림'), ' — 작업이 끝나거나 확인이 필요하면 렌즈에 글을 띄웁니다.'),
         h('li', {}, h('b', {}, '방 읽고 쓰기'), ' — 안경에서 나눈 방을 읽고 찾고, 글을 남겨 안경에서 이어 봅니다.')),
-      h('p', { class: 'note' }, '안경에서 대화방 앱이 열려 있을 때 뜹니다. 닫혀 있으면 다음에 열 때 보입니다(사진·영상 부탁은 15분 동안 기다립니다).'),
+      h('p', { class: 'note' }, '안경에서 이음 앱이 열려 있을 때 뜹니다. 닫혀 있으면 다음에 열 때 보입니다(사진·영상 부탁은 15분 동안 기다립니다).'),
       h('details', { class: 'more', style: 'margin:12px 0' }, h('summary', {}, 'Claude 에 넣는 법'),
         h('div', { class: 'in2' }, h('ol', { class: 'how' },
           h('li', {}, '아래에서 이름을 ', h('b', {}, 'Claude'), '로 연결 주소를 만들고 복사합니다.'),

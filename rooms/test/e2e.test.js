@@ -115,7 +115,7 @@ try {
   const claim = await call('POST', '/api/claim', { code: '첫-코드-123' });
   ok('맞는 코드로 주인이 된다', claim.status === 200 && jar.startsWith('glim=glw_') && /HttpOnly; Secure; SameSite=Strict/.test(claim.res.headers.get('set-cookie')));
   let st = (await call('GET', '/api/state')).data;
-  eq('들어온 뒤', [st.claimed, st.authed, st.model.set, st.prefs.route, st.counts], [true, true, false, 'idle', { rooms: 0, turns: 0 }]);
+  eq('들어온 뒤', [st.claimed, st.authed, st.model.set, st.prefs.route, st.counts], [true, true, false, 'off', { rooms: 0, turns: 0 }]);
 
   // ── 안경 열쇠
   const ak = (await call('POST', '/api/keys', { kind: 'agent', label: '내 안경' })).data;
@@ -129,6 +129,8 @@ try {
   // ── 모델 넣기
   eq('이상한 주소', (await call('PUT', '/api/settings', { model: { url: 'ftp://x', model: 'm' } })).status, 400);
   const setm = (await call('PUT', '/api/settings', { model: { url: `http://127.0.0.1:${MODEL_PORT}/v1`, model: 'fake-big', fast: 'fake-small', key: 'sk-test-1234' } })).data;
+  // 아래 시험들은 '주제마다 저절로 나누기'에서 합니다. 기본값('한 방에서 계속')은 뒤에서 따로 봅니다.
+  await call('PUT', '/api/settings', { prefs: { route: 'idle' } });
   eq('모델 설정이 보이는 꼴', [setm.model.set, setm.model.kind, setm.model.key, setm.model.tail, JSON.stringify(setm).includes('sk-test')], [true, 'openai', true, '1234', false]);
   eq('연결 시험', (await call('POST', '/api/test', {})).data.ok, true);
   eq('모델에 간 열쇠', seen.at(-1).auth, 'Bearer sk-test-1234');
@@ -343,6 +345,40 @@ try {
     ok('안경이 열려 있던 때', lg.glasses.some((g) => g.at > Date.now() - 120000), JSON.stringify(lg.glasses));
     ok('새 판 알림', lg.latest === '0.9.0' && lg.apk.endsWith('glim-room.apk'), lg.latest);
     eq('기록 지우기', [(await call('DELETE', '/api/logs')).status, (await call('GET', '/api/logs')).data.logs.length], [200, 0]);
+    // 기본값 '한 방에서 계속': 방을 저절로 만들지 않고, 다른 방의 말을 찾아 함께 보낸다
+    await call('PUT', '/api/settings', { prefs: { route: 'off' } });
+    const nRooms = (await call('GET', '/api/rooms')).data.rooms.length;
+    eq('기본 방으로', (await say(ak.secret, '기본 방으로')).text, '기본 대화 방입니다.');
+    await say(ak.secret, '파이썬 리스트 정렬은 어떻게 해?');
+    await say(ak.secret, '주식 공부는 뭐부터 해?');
+    const rs = (await call('GET', '/api/rooms')).data.rooms;
+    eq('방이 저절로 늘지 않는다', rs.length, nRooms + 1);
+    ok('기본 대화는 맨 위 고정', rs.find((r) => r.title === '기본 대화').pinned === 1);
+    await say(ak.secret, '제주 렌터카 보험 다시 알려줘');
+    const qa = seen.findLast((x) => x.system.includes('귀로 듣고') && x.lastText.includes('렌터카 보험 다시'));
+    ok('다른 방에서 찾은 말', qa.system.includes('다른 방에서 찾은 말') && qa.system.includes('렌터카') && qa.system.includes('다른 방들:'), qa.system.slice(-600));
+    // 방 합치기와 여러 방 지우기
+    const r2 = (await call('GET', '/api/rooms')).data.rooms;
+    const main = r2.find((r) => r.title === '기본 대화');
+    const others = r2.filter((r) => r.id !== main.id && r.title !== '받은 글').slice(0, 1);
+    const mg = (await call('POST', '/api/rooms/merge', { into: main.id, from: others.map((r) => r.id) })).data;
+    ok('합치기', mg.ok && mg.moved >= 1 && mg.room.id === main.id, JSON.stringify(mg).slice(0, 200));
+    ok('합친 방은 휴지통에', !(await call('GET', '/api/rooms')).data.rooms.some((r) => r.id === others[0].id));
+    eq('합칠 방 없이', (await call('POST', '/api/rooms/merge', { into: main.id, from: [] })).status, 400);
+    const tmp = (await call('POST', '/api/rooms', { title: '지울 방' })).data.room;
+    eq('여러 방 지우기', (await call('POST', '/api/rooms/delete', { ids: [tmp.id] })).data.n, 1);
+    // 같은 안경이 다시 잇기를 기다리면 휴대폰에 숫자 없이 뜬다
+    const devHash = 'ab'.repeat(16);
+    const ps1 = await (await fetch(BASE + '/pair/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ dev: devHash }) })).json();
+    eq('처음 보는 안경은 새 안경으로', (await call('GET', '/api/pairs')).data.pairs.filter((x) => x.code === ps1.code).map((x) => x.known), [false]);
+    await call('POST', '/api/pair', { code: ps1.code });
+    const k1 = (await (await fetch(BASE + '/pair/poll?id=' + ps1.id, { headers: { 'x-pair': ps1.poll } })).json()).key;
+    const ps2 = await (await fetch(BASE + '/pair/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ dev: devHash }) })).json();
+    eq('다시 깐 안경은 예전 안경으로', (await call('GET', '/api/pairs')).data.pairs.filter((x) => x.code === ps2.code).map((x) => x.known), [true]);
+    await call('POST', '/api/pair', { code: ps2.code });
+    const k2 = (await (await fetch(BASE + '/pair/poll?id=' + ps2.id, { headers: { 'x-pair': ps2.poll } })).json()).key;
+    eq('예전 열쇠는 거둔다', [(await box('/agent/inbox', {}, k1)).status, (await box('/agent/inbox', {}, k2)).status], [401, 200]);
+    await call('PUT', '/api/settings', { prefs: { route: 'idle' } });
     // 렌즈에 글 띄우기
     eq('글 띄우기', (await callTool('glasses_message', { text: '배선 확인 끝났습니다. 빨간 선만 바꾸세요.' })).content[0].text.startsWith('안경에 띄웠습니다'), true);
     const note = (await box('/agent/inbox')).data.items[0];

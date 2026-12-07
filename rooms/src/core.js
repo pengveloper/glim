@@ -111,6 +111,10 @@ export function plain(text) {
 // ───────────────────────── 말로 하는 명령
 
 const STOP_NAMES = new Set(['새', '새로운', '이', '그', '저', '다른', '이전', '아까', '전', '무슨', '어느', '어떤', '지금', '여기', '모든', '아무']);
+
+/** 평소에 이야기하는 방. 따로 방을 만들지 않으면 모든 말이 여기에 쌓입니다. */
+export const MAIN = '기본 대화';
+const MAIN_ALIASES = new Set(['기본', '기본대화', '처음', '원래', '평소', '메인', '보통', '일반']);
 const TAIL = '(?:\\s*(?:줘|줄래|주세요|줘요|봐|하자))?[.!~\\s]*$';
 
 /**
@@ -160,6 +164,9 @@ export function command(raw) {
   }
   if ((m = t.match(/^new\s+(?:room|chat|topic)(?:[\s,:]+(.+))?$/i))) return { kind: 'new', title: (m[1] || '').trim() };
 
+  // 기본 방으로: "기본 방으로", "원래 방으로", "평소 대화로"
+  if (new RegExp('^(?:기본|원래|처음|평소|메인)\\s*(?:방|대화|대화방)(?:\\s*(?:으로|로))?(?:\\s*(?:가|가자|돌아가|돌아가자|이동|바꿔|열어))?' + TAIL, 'u').test(t)) return { kind: 'main' };
+
   // 방 바꾸기
   if ((m = t.match(new RegExp('^(.+?)\\s*방\\s*(으로|로)\\s*(?:가|가자|갈래|바꿔|열어|이동|이동해|넘어가|전환|전환해|옮겨)?' + TAIL, 'u')))) {
     const name = m[1].trim();
@@ -180,6 +187,7 @@ export function command(raw) {
 
 /** 이름으로 방 찾기. 똑같은 것 → 앞머리가 같은 것 → 품고 있는 것. 못 찾으면 null. */
 export function matchRoom(name, rooms) {
+  if (MAIN_ALIASES.has(bare(name))) { const m = rooms.find((r) => r.title === MAIN); if (m) return m; }
   const want = bare(name);
   if (!want) return null;
   let best = null, score = 0;
@@ -195,6 +203,63 @@ export function matchRoom(name, rooms) {
   // 한 글자짜리가 긴 제목에 우연히 들어 있는 것은 치지 않습니다.
   if (best && score < 100 && Math.min(want.length, bare(best.title).length) < 2) return null;
   return best;
+}
+
+// ───────────────────────── 다른 방에서 찾아 쓰기
+//
+// "내 안경 모델명이 뭐였지?"처럼 다른 방에서 나눈 이야기가 필요할 때, 물음의 낱말로 모든 방을 찾아
+// 가장 잘 맞는 말 몇 개를 함께 보냅니다. 방은 정리용이고, 기억은 방을 넘어 이어집니다.
+
+const PARTICLES = ['이었지', '였지', '이었나', '였나', '이었어', '였어', '이에요', '예요', '입니다', '에서는', '에서', '으로', '에게', '한테', '까지', '부터', '보다', '처럼', '이랑', '하고', '이야', '이지', '이고', '은', '는', '이', '가', '을', '를', '의', '에', '로', '와', '과', '도', '만', '야', '지', '랑'];
+const STOP_WORDS = new Set(['내', '나', '저', '제', '우리', '너', '뭐', '뭐야', '뭐였지', '뭐였', '뭐더라', '뭐지', '무엇', '무슨', '어떤', '어떻게', '어디', '언제', '누구', '왜', '얼마', '그거', '이거', '저거', '그게', '이게', '그것', '이것', '좀', '다시', '알려', '알려줘', '말해', '말해줘', '줘', '해줘', '있어', '있지', '없어', '했지', '했던', '하던', '그때', '아까', '전에', '지난번', '요즘', '오늘', '어제', '혹시', '그리고', '근데', '정도', '것', '거', '수', '때', '더', '또', '잘', '안', '못', '같아', '생각', '기억', '기억나', '기억해', 'what', 'the', 'my', 'is', 'was', 'a', 'an', 'of', 'do', 'did', 'i']);
+
+/** 물음에서 찾아볼 낱말(두 자 이상, 조사·흔한 말 빼고), 긴 것부터 다섯 개까지. */
+export function keywords(text) {
+  const out = [];
+  for (let w of String(text || '').toLowerCase().split(/[^0-9a-z\uac00-\ud7a3]+/u)) {
+    if (!w || STOP_WORDS.has(w)) continue;
+    for (const p of PARTICLES) { if (w.length > p.length + 1 && w.endsWith(p)) { w = w.slice(0, -p.length); break; } }
+    if (w.length < 2 || STOP_WORDS.has(w) || /^\d{1,2}$/.test(w)) continue;
+    if (!out.includes(w)) out.push(w);
+  }
+  return out.sort((a, b) => b.length - a.length).slice(0, 5);
+}
+
+/**
+ * 찾은 말들 가운데 함께 보낼 것을 고릅니다. 낱말이 많이 맞을수록, 최근일수록 앞에 둡니다.
+ * 지금 방의 아직 접히지 않은 말은 이미 보내므로 뺍니다.
+ * @param rows {id, room, role, text, at, title}
+ */
+export function recallPick(rows, kws, o = {}) {
+  if (!kws.length) return '';
+  const seen = new Set(), scored = [];
+  for (const r of rows) {
+    if (seen.has(r.id)) continue; seen.add(r.id);
+    if (o.room && r.room === o.room && r.id > (o.summed || 0)) continue;
+    const low = String(r.text || '').toLowerCase();
+    const hit = kws.filter((k) => low.includes(k)).length;
+    if (!hit) continue;
+    scored.push({ r, hit });
+  }
+  if (!scored.length) return '';
+  // 낱말이 둘 이상이면, 하나만 맞는 것은 다른 것이 없을 때만 씁니다.
+  const need = kws.length >= 2 && scored.some((x) => x.hit >= 2) ? 2 : 1;
+  const pick = scored.filter((x) => x.hit >= need).sort((a, b) => b.hit - a.hit || b.r.at - a.r.at).slice(0, o.max || 8);
+  const lines = [];
+  let chars = 0;
+  for (const { r } of pick) {
+    const day = new Date(r.at).toISOString().slice(0, 10);
+    const line = `[${clip(squash(r.title || '방'), 20)} · ${day}] ${r.role === 'user' ? '나' : '답'}: ${clip(squash(r.text), 240)}`;
+    if (chars + line.length > (o.chars || 1600)) break;
+    lines.push(line); chars += line.length;
+  }
+  return lines.join('\n');
+}
+
+/** 다른 방들의 이름과 한 줄 요약. 어떤 이야기를 어디서 했는지 알게 합니다. */
+export function roomIndex(rooms, current, max = 10) {
+  return rooms.filter((r) => r.id !== current).slice(0, max)
+    .map((r) => '- ' + clip(squash(r.title), 24) + (r.summary ? ' — ' + clip(squash(r.summary), 80) : '')).join('\n');
 }
 
 // ───────────────────────── 맥락 조립
@@ -223,7 +288,8 @@ export function context(o) {
     '- 목록 기호, 굵은 글씨, 제목, 표, 코드 블록 같은 꾸밈을 쓰지 않는다. 평범한 문장으로 말한다.',
     '- 사용자가 쓴 말로 답한다.',
     '- 모르는 것은 모른다고 말한다. 지어내지 않는다.',
-    "- 아래 '사용자에 대한 메모'와 '이 방의 지금까지'는 이미 아는 것으로 여기고 다시 묻지 않는다. 물음과 상관없으면 꺼내지 않는다.",
+    "- 아래 '사용자에 대한 메모', '이 방의 지금까지', '다른 방에서 찾은 말'은 이미 아는 것으로 여기고 다시 묻지 않는다. 물음과 상관없으면 꺼내지 않는다.",
+    "- 다른 방에서 찾은 말을 쓰면 그 방 이름을 짧게 밝힌다(예: '안경 방에서 말씀하신 대로').",
   ].join('\n'));
   if (o.length === 'short' && lens) sys.push('- 답은 두 문장을 넘기지 않는다.');
   if (o.length === 'long' && lens) sys.push('- 충분히 자세하게 말해도 된다.');
@@ -237,6 +303,8 @@ export function context(o) {
 
   const memo = squash(o.memo ? String(o.memo).replace(/\n+/g, '\n') : '');
   if (o.memo && memo) sys.push('사용자에 대한 메모:\n' + clip(String(o.memo).trim(), L.memoChars));
+  if (o.others) sys.push('다른 방들:\n' + o.others);
+  if (o.recall) sys.push('다른 방에서 찾은 말 (물음과 관련 있을 때만 쓴다):\n' + o.recall);
   const room = o.room || {};
   const head = '이 방: ' + (room.title || '이름 없는 방');
   if (room.summary) sys.push(head + '\n이 방의 지금까지:\n' + clip(String(room.summary).trim(), L.summaryChars));

@@ -182,5 +182,29 @@ for (const s of ['오늘 뭐 먹지', '아까 말한 거 다시 설명해 줘', 
   ok('도구 이름이 겹치지 않는다', new Set(C.TOOLS.map((t) => t.name)).size === C.TOOLS.length && C.TOOLS.every((t) => t.inputSchema.type === 'object'));
 }
 
+// ── 방을 넘어 기억하기
+{
+  eq('낱말 고르기', C.keywords('내 안경 모델명이 뭐였지?'), ['모델명', '안경']);
+  eq('흔한 말 빼기', C.keywords('그거 다시 알려줘'), []);
+  eq('영어 낱말', C.keywords('what was my Rokid model?'), ['rokid', 'model']);
+  const rows = [
+    { id: 1, room: 'a', role: 'user', text: '내 안경은 Rokid Glasses 2 모델이야', at: 1000, title: '안경' },
+    { id: 2, room: 'b', role: 'agent', text: '안경 닦는 법은 극세사 천으로', at: 2000, title: '살림' },
+    { id: 3, room: 'c', role: 'user', text: '오늘 점심 뭐 먹지', at: 3000, title: '기본 대화' },
+    { id: 1, room: 'a', role: 'user', text: '내 안경은 Rokid Glasses 2 모델이야', at: 1000, title: '안경' },
+  ];
+  const got = C.recallPick(rows, ['모델', '안경'], {});
+  ok('두 낱말이 맞는 말만', got.includes('Rokid Glasses 2') && !got.includes('극세사'), got);
+  ok('한 낱말뿐이면 그것이라도', C.recallPick(rows, ['극세사', '천'], {}).includes('극세사'));
+  eq('지금 방의 새 말은 빼기', C.recallPick(rows, ['모델', '안경'], { room: 'a', summed: 0 }), C.recallPick([rows[1]], ['모델', '안경'], {}));
+  eq('낱말이 없으면 빈 글', C.recallPick(rows, [], {}), '');
+  ok('방 목록 한 줄씩', C.roomIndex([{ id: 'a', title: '안경', summary: 'Rokid 이야기' }, { id: 'b', title: '여행' }], 'b') === '- 안경 — Rokid 이야기');
+  eq('기본 방으로', C.command('기본 방으로'), { kind: 'main' });
+  eq('원래 대화로 돌아가', C.command('원래 대화로 돌아가'), { kind: 'main' });
+  eq('기본이라는 이름으로 찾기', C.matchRoom('처음', [{ id: 'x', title: '여행' }, { id: 'm', title: C.MAIN }]).id, 'm');
+  const cx = C.context({ room: { title: C.MAIN }, turns: [], ask: '안경 모델?', recall: '[안경 · 2026-12-01] 나: Rokid', others: '- 안경' });
+  ok('맥락에 다른 방 말', cx.system.includes('다른 방에서 찾은 말') && cx.system.includes('다른 방들:'));
+}
+
 console.log(`core: 통과 ${pass}, 실패 ${fail}`);
 process.exit(fail ? 1 : 0);
