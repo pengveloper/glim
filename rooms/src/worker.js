@@ -15,7 +15,7 @@ import { Store, TRASH_DAYS } from './store.js';
 
 const enc = new TextEncoder();
 const DAY = 86400000;
-const PREFS = { length: 'normal', route: 'off', keepDays: 0, tz: 'Asia/Seoul' };
+const PREFS = { length: 'normal', route: 'off', keepDays: 0, tz: 'Asia/Seoul', voice: 'nova' };
 const INBOX = '받은 글';
 
 const json = (data, status = 200, headers = {}) =>
@@ -451,6 +451,7 @@ async function glassCheck(req, env, store, url) {
     ok: true, label: key.label || '',
     model: conf ? { set: true, name: conf.model, kind: M.kindOf(conf) } : { set: false },
     hear: !!conf && M.kindOf(conf) === 'openai',
+    say: !!conf && M.kindOf(conf) === 'openai',
     rooms: (await store.rooms()).length,
     latest: await latest(store, env),
   };
@@ -507,6 +508,35 @@ async function hearIt(req, env, store) {
   if (!conf) return bad(400, '휴대폰 대화방 설정에서 모델을 먼저 넣어 주세요');
   try {
     return json({ text: await M.hear(conf, audio, req.headers.get('x-lang') || 'ko') });
+  } catch (e) {
+    return bad(e.status || 502, String(e.message || e));
+  }
+}
+
+/**
+ * 안경에 한국어 목소리가 없을 때: 글을 받아 mp3 로 돌려줍니다. 안경 열쇠로만 받습니다.
+ * 같은 글·같은 목소리는 하루 동안 캐시에서 꺼내 줍니다("사진을 부탁했어요" 같은 말이 되풀이됩니다).
+ */
+async function sayIt(req, env, ctx, store) {
+  if (req.method !== 'POST') return bad(405, 'POST 로만 받습니다');
+  const token = bearer(req);
+  const key = token ? await store.keyFind(await sha(token)) : null;
+  if (!key || key.kind !== 'agent') return bad(401, '열쇠가 맞지 않습니다');
+  let b = {};
+  try { b = await req.json(); } catch { return bad(400, '본문은 {"text": "…"} 꼴이어야 합니다'); }
+  const text = M.sayText(b.text);
+  if (!text) return bad(400, '읽을 글이 없습니다');
+  const conf = await modelOf(store, env);
+  if (!conf) return bad(400, '휴대폰 대화방 설정에서 모델을 먼저 넣어 주세요');
+  const voice = M.VOICES.includes(b.voice) ? b.voice : (await prefsOf(store)).voice;
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
+  const ck = new Request('https://say.cache/' + (await sha(voice + '|' + (conf.say || M.SAY_MODEL) + '|' + text)));
+  if (cache) { try { const hit = await cache.match(ck); if (hit) return hit; } catch { /* 캐시가 없어도 됩니다 */ } }
+  try {
+    const mp3 = await M.say(conf, text, voice);
+    const res = new Response(mp3, { headers: { 'content-type': 'audio/mpeg', 'cache-control': 'private, max-age=86400' } });
+    if (cache) ctx.waitUntil(cache.put(ck, res.clone()).catch(() => {}));
+    return res;
   } catch (e) {
     return bad(e.status || 502, String(e.message || e));
   }
@@ -886,6 +916,7 @@ async function api(req, env, ctx, store, url) {
       const p = await prefsOf(store), b = body.prefs;
       if (['short', 'normal', 'long'].includes(b.length)) p.length = b.length;
       if (['idle', 'always', 'off'].includes(b.route)) { p.route = b.route; p.routeChosen = true; }
+      if (M.VOICES.includes(b.voice)) p.voice = b.voice;
       if (Number.isFinite(Number(b.keepDays))) p.keepDays = Math.max(0, Math.min(3650, Math.round(Number(b.keepDays))));
       if (typeof b.tz === 'string' && b.tz) { try { new Intl.DateTimeFormat('ko-KR', { timeZone: b.tz }); p.tz = b.tz; } catch { /* 모르는 시간대는 받지 않습니다 */ } }
       await store.setJson('prefs', p);
@@ -1002,6 +1033,7 @@ export default {
       if (p === '/agent/sse' || p === '/api/sse' || p === '/sse') return await agent(req, env, ctx, store);
       if (p === '/agent/rooms' || p === '/agent/recent') return await lensView(req, store, url);
       if (p === '/agent/hear') return await hearIt(req, env, store);
+      if (p === '/agent/say') return await sayIt(req, env, ctx, store);
       if (p === '/agent/log') return await glassLog(req, store);
       if (p === '/agent/check') return await glassCheck(req, env, store, url);
       if (p === '/agent/inbox' || p.startsWith('/agent/inbox/')) return await inbox(req, env, store, url);

@@ -28,6 +28,12 @@ const model = http.createServer((req, res) => {
       res.writeHead(fine ? 200 : 400, { 'content-type': 'application/json' });
       return res.end(fine ? '{"text":" 제주 날씨 어때 "}' : '{"error":{"message":"bad form"}}');
     }
+    if (req.url.endsWith('/audio/speech')) {
+      const b = JSON.parse(raw || '{}');
+      seen.push({ url: req.url, auth: req.headers.authorization || '', say: b });
+      res.writeHead(200, { 'content-type': 'audio/mpeg' });
+      return res.end(Buffer.from([0xff, 0xf3, 0x44, 0xc4, 1, 2, 3]));
+    }
     const body = JSON.parse(raw || '{}');
     const anthropic = req.url.endsWith('/messages');
     const system = anthropic ? body.system : body.messages[0].content;
@@ -218,6 +224,9 @@ try {
   const stay = await say(ak.secret, '렌터카 주유는?');
   ok('같은 방이면 알리지 않는다', stay.text.startsWith('답: 렌터카 주유'));
   await call('PUT', '/api/settings', { prefs: { route: 'idle', length: 'normal' } });
+  eq('목소리 고르기', (await call('PUT', '/api/settings', { prefs: { voice: 'sage' } })).data.prefs.voice, 'sage');
+  eq('모르는 목소리는 받지 않는다', (await call('PUT', '/api/settings', { prefs: { voice: 'robot' } })).data.prefs.voice, 'sage');
+  await call('PUT', '/api/settings', { prefs: { voice: 'nova' } });
 
   // ── 길어지면 요약에 접어 넣는다
   for (let i = 0; i < 4; i++) { await say(ak.secret, `길게 설명해 줘 ${i}`); await settle(); }
@@ -429,6 +438,15 @@ try {
     eq('너무 짧으면 빈 글', (await hear(new Uint8Array(10))).data, { text: '' });
     eq('너무 길면 거절', (await hear(new Uint8Array(4 * 1024 * 1024 + 10))).status, 413);
     eq('GET 은 받지 않는다', (await fetch(BASE + '/agent/hear', { headers: { authorization: 'Bearer ' + got.key } })).status, 405);
+    // 한국어 목소리가 없는 안경: 서버가 답을 소리로 만들어 준다
+    const sayIt = async (body, k = got.key) => { const r = await fetch(BASE + '/agent/say', { method: 'POST', headers: { authorization: 'Bearer ' + k, 'content-type': 'application/json' }, body: JSON.stringify(body) }); return { status: r.status, type: r.headers.get('content-type'), bytes: new Uint8Array(await r.arrayBuffer()) }; };
+    const sv = await sayIt({ text: '**제주는** 맑아요.' });
+    ok('글을 소리로 돌려준다', sv.status === 200 && sv.type === 'audio/mpeg' && sv.bytes[0] === 0xff && sv.bytes.length === 7, JSON.stringify({ ...sv, bytes: sv.bytes.length }));
+    const ss = seen.filter((x) => x.url && x.url.endsWith('/audio/speech')).at(-1);
+    ok('모델에 다듬은 글과 기본 목소리로 부탁한다', ss && ss.say.input === '제주는 맑아요.' && ss.say.voice === 'nova' && ss.auth === 'Bearer sk-test-1234', JSON.stringify(ss));
+    eq('열쇠 없이는 못 맡긴다', (await sayIt({ text: '가' }, 'gla_wrong')).status, 401);
+    eq('빈 글은 거절', (await sayIt({ text: '  ' })).status, 400);
+    eq('GET 은 받지 않는다', (await fetch(BASE + '/agent/say', { headers: { authorization: 'Bearer ' + got.key } })).status, 405);
   }
 
   // ── 안경에 넣는 에이전트(aiui/)의 논리를 이 서버에 붙여 돌려 봅니다.

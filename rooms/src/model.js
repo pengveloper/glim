@@ -203,6 +203,40 @@ export async function hear(conf, audio, lang = 'ko', fetcher = fetch) {
   try { return String(JSON.parse(text).text || '').trim(); } catch { throw new HearError('받아 적기 답을 읽지 못했습니다', 502); }
 }
 
+// ───────────────────────── 읽어 주기
+//
+// 안경에 한국어 목소리가 없을 때, 답을 넣어 둔 OpenAI 꼴 모델로 소리(mp3)로 만들어 돌려줍니다.
+
+export const SAY_MODEL = 'gpt-4o-mini-tts';
+export const SAY_MAX = 1500;
+export const VOICES = ['nova', 'shimmer', 'coral', 'alloy', 'sage', 'onyx', 'echo', 'ash'];
+
+export function sayUrl(conf) { return endpoint(conf).replace(/\/chat\/completions$/, '') + '/audio/speech'; }
+
+/** 말할 글을 다듬습니다: 표시 기호를 빼고 길이를 자릅니다. */
+export function sayText(text) {
+  return String(text || '').replace(/[*_`#>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, SAY_MAX);
+}
+
+/** @returns {Promise<ArrayBuffer>} mp3. 실패하면 HearError. */
+export async function say(conf, text, voice = 'nova', fetcher = fetch) {
+  if (kindOf(conf) !== 'openai') throw new HearError('읽어 주기는 OpenAI 꼴 모델에서만 됩니다', 400);
+  const model = conf.say || SAY_MODEL;
+  const body = { model, input: sayText(text), voice: VOICES.includes(voice) ? voice : 'nova', response_format: 'mp3' };
+  if (/^gpt-4o/.test(model)) body.instructions = '한국어로 자연스럽고 또렷하게, 조금 빠른 보통 속도로 읽는다. 안경 스피커로 듣는 짧은 답이다.';
+  const headers = { 'content-type': 'application/json' };
+  if (conf.key) headers.authorization = 'Bearer ' + conf.key;
+  if (conf.cfId && conf.cfSecret) { headers['CF-Access-Client-Id'] = conf.cfId; headers['CF-Access-Client-Secret'] = conf.cfSecret; }
+  let res;
+  try { res = await fetcher(sayUrl(conf), { method: 'POST', headers, body: JSON.stringify(body) }); }
+  catch { throw new HearError('읽어 주기 서버에 닿지 못했습니다', 502); }
+  if (!res.ok) {
+    const why = res.status === 401 ? '모델 열쇠가 맞지 않습니다' : res.status === 404 ? '이 모델 서버는 읽어 주기를 하지 않습니다' : res.status === 429 ? '모델 사용량이 잠시 넘쳤습니다' : `읽어 주기에 실패했습니다 (${res.status})`;
+    throw new HearError(why, res.status === 429 ? 429 : 502);
+  }
+  return await res.arrayBuffer();
+}
+
 export class HearError extends Error {
   constructor(message, status = 502) { super(message); this.status = status; }
 }

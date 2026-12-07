@@ -26,30 +26,54 @@ import kotlin.math.sin
  * 이음의 렌즈 화면. 글자만 늘어놓던 화면 대신 직접 그립니다.
  *
  *   ┌ 로고 · 방 이름 ─────────── 12:30 ┐
+ *   │ › 내가 한 물음(작게)                │
  *   │ 제목(크게)                         │
  *   │ ∿∿∿ 듣는 중이면 소리 막대           │
- *   │ 본문                               │
- *   │                                   │
+ *   │ 본문 또는 목록                      │
+ *   │                     • • ○ (쪽)     │
  *   └ [톡 말하기] [› 보고 묻기] [길게 메뉴] ┘
  *
  * 렌즈는 검정이 비치고 초록이 빛납니다. 그래서 바탕은 칠하지 않고, 밝기로만 위계를 줍니다.
- * 고르기 같은 잠깐 화면이 뜨면([busy]) 아무것도 그리지 않아 그 글자가 보이게 합니다.
+ * 손짓 확인 같은 잠깐 화면이 뜨면([busy]) 아무것도 그리지 않아 그 글자가 보이게 합니다.
+ *
+ * 긴 글은 [pages] 가 실제 글자 크기와 화면 높이로 재어 쪽을 나눕니다. 글자를 줄여 우겨넣지 않습니다.
  */
 class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
 
     enum class Mode { IDLE, LISTEN, THINK, ALERT }
 
+    /** 목록 한 줄. @param tone 0 보통, 1 좋음(✓), 2 문제(✗), 3 흐리게 */
+    data class Item(val text: String, val right: String = "", val on: Boolean = false, val tone: Int = 0)
+
+    /**
+     * @param lead 제목 위의 작은 한 줄(내가 한 물음 같은 것).
+     * @param flow 본문을 이 화면 너비로 감아 그립니다(답·글). 끄면 줄을 그대로 두고, 넘치면 줄입니다(점검 결과 같은 것).
+     * @param list 본문 대신 고르는 목록.
+     * @param at 지금 쪽(0부터), @param of 모두 몇 쪽(2 이상이면 점으로 보여 줍니다).
+     * @param key 화면이 바뀌었는지 가리는 이름. 바뀌면 살짝 밝아지며 나타납니다.
+     */
     data class Scene(
         val head: String = "", val title: String = "", val body: String = "", val foot: String = "",
         val big: String = "", val hot: Boolean = false, val mode: Mode = Mode.IDLE, val narrow: Boolean = false,
+        val lead: String = "", val flow: Boolean = false, val list: List<Item> = emptyList(),
+        val at: Int = 0, val of: Int = 0, val key: String = "",
     )
 
     var scene = Scene()
-        set(v) { field = v; invalidate() }
+        set(v) {
+            val changed = v.key != field.key
+            field = v
+            if (changed && isAttachedToWindow) { animate().cancel(); alpha = 0.35f; animate().alpha(1f).setDuration(160).start() }
+            invalidate()
+        }
 
     /** 마이크 소리 크기 0..1 (듣는 중일 때). */
     var level = 0f
         set(v) { field = v; if (scene.mode == Mode.LISTEN) invalidate() }
+
+    /** 글자 크기 배율(보통 1, 크게 1.2). */
+    var scale = 1f
+        set(v) { field = v.coerceIn(0.8f, 1.5f); cache = null; invalidate() }
 
     private val lens = LensActivity.LENS
     private val dim = LensActivity.DIM
@@ -63,8 +87,10 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeJoin = Paint.Join.ROUND; strokeCap = Paint.Cap.ROUND }
     private val headP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = medium }
+    private val leadP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = sans }
     private val titleP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = bold }
     private val bodyP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = sans }
+    private val itemP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = sans }
     private val bigP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = bold; textAlign = Paint.Align.CENTER }
     private val pillP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = medium }
     private val clock = SimpleDateFormat("HH:mm", Locale.KOREA)
@@ -79,21 +105,82 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
 
     override fun onAttachedToWindow() { super.onAttachedToWindow(); post(tick) }
     override fun onDetachedFromWindow() { removeCallbacks(tick); super.onDetachedFromWindow() }
+    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { super.onSizeChanged(w, h, ow, oh); cache = null }
+
+    // ---- 자리 재기 ----
+
+    private val u get() = min(width / 480f, height / 480f).coerceAtLeast(0.6f)
+    private val pad get() = 26f * u
+    private val barH get() = 46f * u
+    private val pillH get() = 30f * u * min(scale, 1.15f)
+    private fun bodySize() = 21f * u * scale
+    private fun bodyStep() = 1.34f
+    private fun leadH() = 22f * u * min(scale, 1.2f)
+
+    /** 본문이 들어갈 세로 자리 [위, 아래]. 쪽 나누기와 그리기가 같은 셈을 씁니다. */
+    private fun bodyBox(s: Scene, titleH: Float, pillRows: Int): Pair<Float, Float> {
+        var y = barH + 20f * u
+        if (s.lead.isNotEmpty()) y += leadH() + 4f * u
+        if (titleH > 0) y += titleH + 8f * u
+        if (s.mode == Mode.LISTEN) y += 42f * u
+        if (s.big.isNotEmpty()) y += bigSize(s.big) * 0.9f + 18f * u
+        val bottom = height - pad * 0.8f - pillRows * (pillH + 8f * u) + 8f * u - (if (s.of > 1) 16f * u else 4f * u)
+        return y to bottom
+    }
+
+    private fun bigSize(big: String) = (if (big.length <= 7) 60f else 40f) * u
+
+    private var cache: Triple<String, String, List<String>>? = null
+
+    /**
+     * 긴 글을 이 화면에 맞는 쪽으로 나눕니다. [like] 는 그 글을 띄울 화면(물음 줄·단추가 있는지)입니다.
+     * 아직 화면 크기를 모르면 null 을 돌려줍니다(그때는 부르는 쪽이 글자 수로 나눕니다).
+     */
+    fun pages(text: String, like: Scene): List<String>? {
+        if (width <= 0 || height <= 0) return null
+        val sig = "${width}x$height|$scale|${like.lead.isNotEmpty()}|${like.title}|${like.foot}"
+        cache?.let { if (it.first == text && it.second == sig) return it.third }
+        val textW = (width - 2 * pad).toInt().coerceAtLeast(10)
+        titleP.textSize = 23f * u * scale
+        val titleH = if (like.title.isEmpty()) 0f else layout(like.title, titleP, textW, 2, 1.12f).height.toFloat()
+        pillP.textSize = 14f * u * min(scale, 1.15f)
+        val rows = pillRows(splitPills(like.foot), width - 2 * pad, u).size
+        val (top, bottom) = bodyBox(like.copy(of = 2), titleH, rows)
+        bodyP.textSize = bodySize()
+        val lay = flowLayout(text, textW)
+        val room = (bottom - top).coerceAtLeast(bodyP.textSize * 2)
+        val out = ArrayList<String>()
+        var line = 0
+        while (line < lay.lineCount) {
+            val startTop = lay.getLineTop(line)
+            var end = line
+            while (end + 1 < lay.lineCount && lay.getLineBottom(end + 1) - startTop <= room) end++
+            out.add(text.substring(lay.getLineStart(line), lay.getLineEnd(end)).trim('\n', ' '))
+            line = end + 1
+        }
+        val res = out.filter { it.isNotBlank() }.ifEmpty { listOf("") }
+        cache = Triple(text, sig, res)
+        return res
+    }
+
+    private fun flowLayout(text: String, width: Int): StaticLayout =
+        StaticLayout.Builder.obtain(text, 0, text.length, bodyP, width)
+            .setAlignment(Layout.Alignment.ALIGN_NORMAL).setLineSpacing(0f, bodyStep()).setIncludePad(false).build()
+
+    // ---- 그리기 ----
 
     override fun onDraw(c: Canvas) {
         if (busy()) return
         val w = width.toFloat(); val h = height.toFloat()
         if (w <= 0 || h <= 0) return
-        val u = min(w / 480f, h / 480f).coerceAtLeast(0.6f)
-        val pad = 26f * u
+        val u = u; val pad = pad; val barH = barH
         val s = scene
         val accent = if (s.hot) hot else lens
         val now = System.currentTimeMillis()
 
         // ── 머리줄: 로고 · 방 이름 · 시각
-        val barH = 46f * u
         mark(c, pad, barH / 2f, 24f * u)
-        headP.textSize = 15f * u; headP.color = if (s.hot) hot else dim
+        headP.textSize = 15f * u * min(scale, 1.15f)
         val time = clock.format(Date(now))
         val timeW = headP.measureText(time)
         headP.color = dim
@@ -102,69 +189,66 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
         val headX = pad + 34f * u
         val head = TextUtils.ellipsize(s.head, headP, w - pad - timeW - 14f * u - headX, TextUtils.TruncateAt.END).toString()
         c.drawText(head, headX, barH / 2f + headP.textSize * 0.36f, headP)
-        // 머리줄 밑 빛줄
         fill.shader = LinearGradient(pad, 0f, w - pad, 0f, intArrayOf(alpha(accent, 0), alpha(accent, 150), alpha(accent, 0)), null, Shader.TileMode.CLAMP)
         c.drawRect(pad, barH + 4f * u, w - pad, barH + 4f * u + max(1f, 1.4f * u), fill)
         fill.shader = null
 
-        var y = barH + 22f * u
+        var y = barH + 20f * u
         val right = if (s.narrow) w * 0.56f else w - pad
         val textW = (right - pad).toInt().coerceAtLeast(10)
 
+        // ── 물음 줄(작게)
+        if (s.lead.isNotEmpty()) {
+            leadP.textSize = 16f * u * min(scale, 1.2f); leadP.color = dim
+            val t = TextUtils.ellipsize("› " + s.lead, leadP, textW.toFloat(), TextUtils.TruncateAt.END).toString()
+            c.drawText(t, pad, y + leadP.textSize, leadP)
+            y += leadH() + 4f * u
+        }
+
         // ── 제목
+        var titleH = 0f
         if (s.title.isNotEmpty()) {
-            titleP.textSize = 23f * u; titleP.color = accent
+            titleP.textSize = 23f * u * scale; titleP.color = accent
             val lay = layout(s.title, titleP, textW, 2, 1.12f)
             val top = y
             c.save(); c.translate(pad, top); lay.draw(c); c.restore()
-            y += lay.height + 8f * u
+            titleH = lay.height.toFloat()
+            y += titleH + 8f * u
             if (s.mode == Mode.THINK) {
                 val last = lay.lineCount - 1
                 dots(c, pad + min(lay.getLineWidth(last) + 14f * u, right - 36f * u), top + lay.getLineBaseline(last) - titleP.textSize * 0.3f, u, now, accent)
             }
-        } else if (s.mode == Mode.THINK) { dots(c, pad + 4f * u, y + 10f * u, u, now, accent); y += 26f * u }
+        } else if (s.mode == Mode.THINK) { dots(c, pad + 4f * u, y + 10f * u, u, now, accent) }
 
         // ── 듣는 중: 소리 막대
-        if (s.mode == Mode.LISTEN) { y += 4f * u; wave(c, pad, y, textW.toFloat(), 26f * u, u, now, accent); y += 38f * u }
+        if (s.mode == Mode.LISTEN) { wave(c, pad, y + 4f * u, textW.toFloat(), 26f * u, u, now, accent); y += 42f * u }
 
         // ── 큰 숫자(짝짓기)
         if (s.big.isNotEmpty()) {
-            bigP.textSize = (if (s.big.length <= 7) 60f else 40f) * u; bigP.color = lens
-            bigP.letterSpacing = 0.12f
+            bigP.textSize = bigSize(s.big); bigP.color = lens; bigP.letterSpacing = 0.12f
             y += bigP.textSize * 0.9f
             c.drawText(s.big, pad + textW / 2f, y, bigP)
             y += 18f * u
         }
 
-        // ── 아래 단추들 (먼저 자리를 재어 본문이 덮지 않게)
-        val pills = s.foot.split(" · ").map { it.trim() }.filter { it.isNotEmpty() }
-        pillP.textSize = 14f * u
-        val pillH = 30f * u
-        val rows = pillRows(pills, w - 2 * pad, u)
+        // ── 아래 단추 자리를 먼저 재어 본문이 덮지 않게
+        pillP.textSize = 14f * u * min(scale, 1.15f)
+        val rows = pillRows(splitPills(s.foot), w - 2 * pad, u)
+        val (_, bodyBottom) = bodyBox(s, titleH, rows.size)
         val footTop = h - pad * 0.8f - rows.size * (pillH + 8f * u) + 8f * u
 
-        // ── 본문: 줄은 이미 나뉘어 옵니다. 가장 긴 줄이 들어가게 크기를 맞춥니다.
-        if (s.body.isNotEmpty()) {
-            val lines = s.body.split('\n')
-            var size = 20f * u
-            bodyP.textSize = size
-            val widest = lines.maxOf { bodyP.measureText(it) }
-            if (widest > textW) { size *= textW / widest; bodyP.textSize = size }
-            val step = size * 1.42f
-            val room = footTop - 14f * u - y
-            if (lines.size * step > room && room > 0) { size *= room / (lines.size * step); bodyP.textSize = size }
-            val st = bodyP.textSize * 1.42f
-            bodyP.color = if (s.title.isEmpty()) accent else alpha(lens, 225)
-            var by = y + bodyP.textSize
-            for (l in lines) {
-                if (by > footTop - 6f * u) break
-                val mark = l.startsWith("✓") || l.startsWith("✗") || l.startsWith("▸")
-                if (mark) bodyP.color = when { l.startsWith("✗") -> hot; l.startsWith("▸") -> lens; else -> alpha(lens, 225) }
-                c.drawText(l, pad, by, bodyP)
-                if (mark) bodyP.color = if (s.title.isEmpty()) accent else alpha(lens, 225)
-                by += st
+        when {
+            s.list.isNotEmpty() -> list(c, s.list, pad, y, textW.toFloat(), bodyBottom, u, accent)
+            s.body.isNotEmpty() && s.flow -> {
+                bodyP.textSize = bodySize(); bodyP.color = if (s.title.isEmpty() && s.lead.isEmpty()) accent else alpha(lens, 230)
+                val lay = flowLayout(s.body, textW)
+                c.save(); c.clipRect(0f, y, w, bodyBottom + 4f * u); c.translate(pad, y + 2f * u); lay.draw(c); c.restore()
             }
+            s.body.isNotEmpty() -> lines(c, s, pad, y, textW, bodyBottom, u, accent)
         }
+
+        // ── 쪽 점
+        if (s.of > 1) pageDots(c, w / 2f, bodyBottom + 10f * u, u, s.at, s.of, accent)
 
         // ── 단추
         var py = footTop
@@ -183,6 +267,90 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
 
         if (s.mode == Mode.LISTEN || s.mode == Mode.THINK) postInvalidateOnAnimation()
     }
+
+    /** 줄을 그대로 그립니다. 가장 긴 줄이 들어가고 모든 줄이 자리에 들게 크기를 맞춥니다. */
+    private fun lines(c: Canvas, s: Scene, x: Float, top: Float, textW: Int, bottom: Float, u: Float, accent: Int) {
+        val ls = s.body.split('\n')
+        var size = 20f * u * scale
+        bodyP.textSize = size
+        val widest = ls.maxOf { bodyP.measureText(it) }
+        if (widest > textW) { size *= textW / widest; bodyP.textSize = size }
+        val room = bottom - top
+        if (ls.size * size * 1.42f > room && room > 0) { size *= room / (ls.size * size * 1.42f); bodyP.textSize = size }
+        val st = bodyP.textSize * 1.42f
+        val base = if (s.title.isEmpty()) accent else alpha(lens, 225)
+        var by = top + bodyP.textSize
+        for (l in ls) {
+            if (by > bottom + 2f * u) break
+            bodyP.color = when { l.startsWith("✗") -> hot; l.startsWith("✓") -> alpha(lens, 225); l.startsWith("▸") -> lens; l.startsWith("·") -> dim; else -> base }
+            c.drawText(l, x, by, bodyP)
+            by += st
+        }
+    }
+
+    /** 고르는 목록: 고른 줄은 옅은 띠와 왼쪽 막대로, 나머지는 흐리게. 고른 줄이 늘 보이게 창을 옮깁니다. */
+    private fun list(c: Canvas, items: List<Item>, x: Float, top: Float, width: Float, bottom: Float, u: Float, accent: Int) {
+        itemP.textSize = 19f * u * scale
+        val rowH = itemP.textSize * 1.75f
+        val fit = ((bottom - top) / rowH).toInt().coerceAtLeast(1)
+        val sel = items.indexOfFirst { it.on }.coerceAtLeast(0)
+        val from = (sel - fit / 2).coerceIn(0, (items.size - fit).coerceAtLeast(0))
+        var y = top
+        for (i in from until min(items.size, from + fit)) {
+            val it = items[i]
+            if (it.on) {
+                fill.color = alpha(accent, 38)
+                c.drawRoundRect(RectF(x - 8f * u, y + 2f * u, x + width + 4f * u, y + rowH - 2f * u), 8f * u, 8f * u, fill)
+                fill.color = accent
+                c.drawRoundRect(RectF(x - 8f * u, y + rowH * 0.22f, x - 4f * u, y + rowH * 0.78f), 2f * u, 2f * u, fill)
+            }
+            itemP.typeface = if (it.on) medium else sans
+            itemP.color = when { it.tone == 2 -> hot; it.on -> accent; it.tone == 3 -> dim; else -> alpha(lens, 200) }
+            val base = y + rowH / 2f + itemP.textSize * 0.36f
+            var rw = 0f
+            if (it.right.isNotEmpty()) {
+                val rp = TextPaint(itemP).apply { textSize = itemP.textSize * 0.82f; color = if (it.on) accent else dim; typeface = sans }
+                rw = rp.measureText(it.right)
+                c.drawText(it.right, x + width - rw, base, rp)
+                rw += 12f * u
+            }
+            val label = TextUtils.ellipsize(it.text, itemP, width - rw - 6f * u, TextUtils.TruncateAt.END).toString()
+            c.drawText(label, x + 6f * u, base, itemP)
+            y += rowH
+        }
+        // 위아래로 더 있으면 작은 표시
+        fill.color = dim
+        if (from > 0) tri(c, x + width - 4f * u, top - 2f * u, 5f * u, up = true)
+        if (from + fit < items.size) tri(c, x + width - 4f * u, top + fit * rowH + 4f * u, 5f * u, up = false)
+    }
+
+    private fun tri(c: Canvas, cx: Float, cy: Float, r: Float, up: Boolean) {
+        val p = Path().apply {
+            if (up) { moveTo(cx - r, cy + r * 0.5f); lineTo(cx + r, cy + r * 0.5f); lineTo(cx, cy - r * 0.6f) }
+            else { moveTo(cx - r, cy - r * 0.5f); lineTo(cx + r, cy - r * 0.5f); lineTo(cx, cy + r * 0.6f) }
+            close()
+        }
+        c.drawPath(p, fill)
+    }
+
+    /** 몇 쪽 가운데 어디인지: 지금 쪽만 길쭉하게 밝힙니다. 쪽이 많으면 숫자로. */
+    private fun pageDots(c: Canvas, cx: Float, cy: Float, u: Float, at: Int, of: Int, accent: Int) {
+        if (of > 9) {
+            pillP.color = dim
+            val t = "${at + 1} / $of"
+            c.drawText(t, cx - pillP.measureText(t) / 2f, cy + pillP.textSize * 0.36f, pillP)
+            return
+        }
+        val gap = 12f * u; val r = 3f * u; val long = 14f * u
+        val total = (of - 1) * gap + long
+        var x = cx - total / 2f
+        for (i in 0 until of) {
+            if (i == at) { fill.color = accent; c.drawRoundRect(RectF(x, cy - r, x + long, cy + r), r, r, fill); x += long + gap - 2 * r }
+            else { fill.color = alpha(lens, 80); c.drawCircle(x + r, cy, r, fill); x += gap }
+        }
+    }
+
+    private fun splitPills(foot: String) = foot.split(" · ").map { it.trim() }.filter { it.isNotEmpty() }
 
     /** 단추들을 줄에 나눠 담습니다. 한 줄에 다 안 들어가면 두 줄, 그래도 넘치면 뒤의 것은 뺍니다. */
     private fun pillRows(pills: List<String>, width: Float, u: Float): List<List<Pair<String, Float>>> {
@@ -210,9 +378,7 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
         val k = size / 24f
         stroke.color = alpha(lens, 170); stroke.strokeWidth = 2.2f * k
         c.drawRoundRect(RectF(x + 8f * k, cy - 10f * k, x + 24f * k, cy + 2f * k), 4f * k, 4f * k, stroke)
-        fill.color = lens
         val front = RectF(x, cy - 4f * k, x + 16f * k, cy + 8f * k)
-        // 앞 말풍선 둘레에 틈을 내어 겹친 것처럼 보이게
         fill.color = 0xFF000000.toInt(); c.drawRoundRect(RectF(front.left - 2f * k, front.top - 2f * k, front.right + 2f * k, front.bottom + 2f * k), 6f * k, 6f * k, fill)
         fill.color = lens; c.drawRoundRect(front, 4f * k, 4f * k, fill)
         val tail = Path().apply { moveTo(x + 3f * k, cy + 7f * k); lineTo(x + 3f * k, cy + 12f * k); lineTo(x + 8f * k, cy + 7f * k); close() }

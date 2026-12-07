@@ -111,6 +111,11 @@ object Check : Checks() {
         same("점검 줄", good, listOf("✓ 서버 · 열쇠 (내 안경)", "✓ 모델 chat-latest · 1.8초", "✓ 받아 적기 (서버)", "· 앱 0.5.0 · 새 판 0.6.0 있음", "✓ 마이크", "✓ 카메라"))
         ok("열쇠 끊김", Talk.checkLines(401, null, true, false, false, "0.5.0").any { it.startsWith("✗ 안경 열쇠") })
         ok("서버에 못 닿음", Talk.checkLines(-1, null, false, false, false, "0.5.0").first().startsWith("✗ 서버에 닿지"))
+        val v = Talk.checkLines(200, "{\"ok\":true,\"model\":{\"set\":true,\"name\":\"m\"},\"hear\":true,\"say\":true,\"latest\":\"\"}", true, true, false, "0.8.0", "없음")
+        ok("안경 목소리가 없으면 서버 목소리", v.contains("✓ 읽어 주기 (서버 목소리)"))
+        ok("서버도 못 읽으면 알림", Talk.checkLines(200, "{\"ok\":true,\"model\":{\"set\":true},\"hear\":false,\"say\":false}", true, true, false, "0.8.0", "서버").contains("✗ 읽어 주기 없음 · OpenAI 모델이 필요"))
+        ok("안경 목소리", Talk.checkLines(200, "{\"ok\":true,\"model\":{\"set\":true}}", true, true, false, "0.8.0", "안경").contains("✓ 읽어 주기 (안경 목소리)"))
+        same("읽어 달라는 글", Talk.sayBody("제주 \"맑음\""), "{\"text\":\"제주 \\\"맑음\\\"\"}")
         ok("모델 없음", Talk.checkLines(200, "{\"ok\":true,\"model\":{\"set\":false},\"hear\":false}", true, true, false, "0.5.0").any { it.startsWith("✗ 모델 없음") })
         return done()
     }

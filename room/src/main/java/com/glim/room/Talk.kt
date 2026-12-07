@@ -134,7 +134,7 @@ object Talk {
 
     /** 처음 여는 사람에게 보여 줄 세 쪽. */
     val INTRO = listOf(
-        Triple("이음은 앱입니다", "안경 앱 목록에서 '이음'을 엽니다.\n\"Hi Rokid\" 기본 비서와는 따로 움직입니다.\n열면 바로 듣기 시작합니다.", "톡 · 다음"),
+        Triple("이음은 앱입니다", "앱 목록에서 '이음'을 엽니다(\"Hi Rokid\" 비서와는 따로).\n열면 '띵' 소리와 함께 바로 듣습니다.\n다 말했으면 톡, 그만두려면 뒤로.", "톡 · 다음"),
         Triple("한 방에서 계속", "평소엔 '기본 대화' 한 방에서 이야기합니다.\n다른 방에서 한 이야기도 기억해 답합니다.\n예: \"내 안경 모델명이 뭐였지?\"", "톡 · 다음"),
         Triple("필요할 때만 방", "\"새 방 제주 여행\"으로 프로젝트 방을 열고\n\"기본 방으로\"로 돌아옵니다.\n방 정리는 휴대폰 이음에서 합니다.", "톡 · 다음"),
         Triple("보고 묻기", "궁금한 것을 바라보고 앞으로 쓸기.\n한 장 찍은 뒤 \"이거 뭐야?\"처럼 물으세요.\nClaude 의 사진 부탁도 렌즈에 뜹니다.", "톡 · 시작하기"),
@@ -234,7 +234,11 @@ object Talk {
     }
 
     /** 연결 점검 결과를 렌즈에 띄울 줄들로. 앞의 ✓ / ✗ / · 로 한눈에 봅니다. */
-    fun checkLines(status: Int, body: String?, mic: Boolean, cam: Boolean, native: Boolean, ver: String): List<String> {
+    /** 서버 목소리로 읽어 달라는 글. */
+    fun sayBody(text: String): String = Json.write(mapOf("text" to text))
+
+    /** @param voice 안경 목소리 상태 ("안경", "서버", "없음", "확인 전"). 비우면 줄을 넣지 않습니다. */
+    fun checkLines(status: Int, body: String?, mic: Boolean, cam: Boolean, native: Boolean, ver: String, voice: String = ""): List<String> {
         val o = Json.obj(body)
         val out = ArrayList<String>()
         when {
@@ -254,6 +258,13 @@ object Talk {
                 })
                 val hear = Json.at(o, "hear") == true
                 out.add(if (native) "✓ 받아 적기 (안경)" else if (hear) "✓ 받아 적기 (서버)" else "✗ 받아 적기 없음 · OpenAI 모델이 필요")
+                val say = Json.at(o, "say") == true
+                when (voice) {
+                    "" -> {}
+                    "안경" -> out.add("✓ 읽어 주기 (안경 목소리)")
+                    "서버", "없음" -> out.add(if (say) "✓ 읽어 주기 (서버 목소리)" else "✗ 읽어 주기 없음 · OpenAI 모델이 필요")
+                    else -> out.add("· 읽어 주기 확인 전")
+                }
                 val lat = Json.str(o, "latest")
                 val mine = ver.substringBefore(' ')
                 out.add(if (lat.isNotEmpty() && newer(lat, mine)) "· 앱 $mine · 새 판 $lat 있음" else "✓ 앱 $mine (최신)")

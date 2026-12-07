@@ -131,6 +131,25 @@ async function failure(res, conf = { url: 'https://api.openai.com/v1', model: 'm
   eq('닿지 못하면', await (async () => { try { await M.hear(oa, new Uint8Array(3), 'ko', async () => { throw new Error('x'); }); } catch (e) { return e.message; } })(), '받아 적기 서버에 닿지 못했습니다');
 }
 
+// ── 읽어 주기
+{
+  const oa = { url: 'https://api.openai.com/v1', model: 'chat-latest', key: 'sk-x' };
+  eq('읽어 주기 주소', M.sayUrl(oa), 'https://api.openai.com/v1/audio/speech');
+  eq('표시 기호를 뺀다', M.sayText('**굵게** `코드`\n\n# 제목'), '굵게 코드 제목');
+  eq('길이를 자른다', M.sayText('가'.repeat(5000)).length, M.SAY_MAX);
+  let got;
+  const mp3 = await M.say(oa, '안녕하세요', 'coral', async (u, o) => { got = { u, o: { ...o, body: JSON.parse(o.body) } }; return new Response(new Uint8Array([0xff, 0xf3, 1])); });
+  eq('소리를 돌려준다', new Uint8Array(mp3).length, 3);
+  ok('제대로 부탁한다', got.u.endsWith('/audio/speech') && got.o.body.model === M.SAY_MODEL && got.o.body.voice === 'coral' && got.o.body.response_format === 'mp3' && got.o.body.instructions && got.o.headers.authorization === 'Bearer sk-x', JSON.stringify(got));
+  await M.say(oa, '가', 'nobody', async (u, o) => { got = JSON.parse(o.body); return new Response(new Uint8Array(1)); });
+  eq('모르는 목소리는 기본으로', got.voice, 'nova');
+  await M.say({ ...oa, say: 'tts-1' }, '가', 'nova', async (u, o) => { got = JSON.parse(o.body); return new Response(new Uint8Array(1)); });
+  ok('옛 모델에는 지시를 붙이지 않는다', got.model === 'tts-1' && !('instructions' in got));
+  const fails = async (conf, res) => { try { await M.say(conf, '가', 'nova', async () => res); return null; } catch (e) { return [e.status, e.message]; } };
+  eq('Anthropic 은 안 된다', (await fails({ url: 'https://api.anthropic.com', model: 'c', kind: 'anthropic' }, null))[0], 400);
+  eq('사용량이 넘치면', await fails(oa, new Response('{}', { status: 429 })), [429, '모델 사용량이 잠시 넘쳤습니다']);
+}
+
 // ── 새 판 번호 읽기
 {
   const W = await import('../src/core.js');
