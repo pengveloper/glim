@@ -70,7 +70,7 @@ class Wait : Service() {
         if (!keep.getBoolean("waitBg", false)) { stopSelf(); return }
         val key = keep.getString("key", "").orEmpty()
         if (key.isEmpty()) return
-        val base = Talk.base(keep.getString("base", null)) ?: Talk.DEFAULT_BASE
+        val base = Edition.BASE ?: Talk.base(keep.getString("base", null)) ?: return
         busy = true
         Thread({
             try {

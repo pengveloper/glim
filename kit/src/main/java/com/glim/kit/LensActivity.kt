@@ -82,9 +82,12 @@ abstract class LensActivity : Activity() {
         includeFontPadding = false
     }
 
-    private fun rule(): View = View(this).apply { setBackgroundColor(RULE) }
 
     private lateinit var root: LinearLayout
+    /** 렌즈 테두리(머리줄·괄호·단추). 모든 앱이 같은 HUD 를 씁니다. */
+    protected lateinit var frame: HudFrame
+    private var insetTop = 0
+    private var insetBottom = 0
     private val chrome = ArrayList<View>()
     private var wantBare = false
 
@@ -97,39 +100,47 @@ abstract class LensActivity : Activity() {
     private fun applyBare(on: Boolean) {
         for (v in chrome) v.visibility = if (on) View.GONE else View.VISIBLE
         vBody.visibility = if (on) View.GONE else View.VISIBLE
-        if (on) root.setPadding(0, 0, 0, 0) else root.setPadding(dp(18f), dp(14f), dp(18f), dp(14f))
-        (canvas.layoutParams as LinearLayout.LayoutParams).topMargin = if (on) 0 else dp(9f)
+        frame.visibility = if (on) View.GONE else View.VISIBLE
+        pad(on)
+        (canvas.layoutParams as LinearLayout.LayoutParams).topMargin = if (on) 0 else dp(4f)
         canvas.requestLayout()
     }
 
+    private fun pad(bare: Boolean) {
+        if (bare) root.setPadding(0, 0, 0, 0)
+        else { val side = maxOf(dp(18f), (frame.width / 480f * 24f).toInt()); root.setPadding(side, insetTop, side, insetBottom) }
+    }
+
+    /** 오래 걸리는 일을 하는 동안 머리줄 표지 둘레에 호를 돌립니다. */
+    protected fun working(on: Boolean) { frame.working = on }
+
     private fun build(): View {
+        val holder = FrameLayout(this).apply { setBackgroundColor(0xFF000000.toInt()) }
+        frame = HudFrame(this)
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0xFF000000.toInt())
-            setPadding(dp(18f), dp(14f), dp(18f), dp(14f))
+            setPadding(dp(18f), dp(48f), dp(18f), dp(44f))
             isFocusable = true; isFocusableInTouchMode = true
         }
+        frame.onInsets = { t, b -> insetTop = t; insetBottom = b; pad(wantBare && modal == null) }
         val wrap = LinearLayout.LayoutParams.WRAP_CONTENT
         val fill = LinearLayout.LayoutParams.MATCH_PARENT
 
-        vHead = text(13f, DIM).apply { isSingleLine = true }
-        vTitle = text(17f, LENS, bold = true).apply { maxLines = 2 }
+        // 머리줄과 발줄은 HUD 테두리가 그립니다. 글자 자리는 남겨 두되 보이지 않게 둡니다(앱이 읽어 갈 수 있게).
+        vHead = text(13f, DIM).apply { isSingleLine = true; visibility = View.GONE }
+        vTitle = text(18f, LENS, bold = true).apply { maxLines = 2; typeface = Typeface.create("sans-serif", Typeface.BOLD); setShadowLayer(8f, 0f, 0f, 0x556EF7A0) }
         vBig = text(52f, LENS, bold = true).apply { gravity = Gravity.CENTER; isSingleLine = true; visibility = View.GONE }
         vBody = text(16f, LENS).apply { setLineSpacing(0f, 1.3f) }
-        vFoot = text(13f, DIM).apply { maxLines = 2 }
+        vFoot = text(13f, DIM).apply { maxLines = 2; visibility = View.GONE }
         canvas = FrameLayout(this)
         canvas.addView(vBody, FrameLayout.LayoutParams(fill, fill))
 
-        val top = rule(); val bottom = rule()
-        root.addView(vHead, LinearLayout.LayoutParams(fill, wrap))
-        root.addView(top, LinearLayout.LayoutParams(fill, dp(1f)).apply { topMargin = dp(7f); bottomMargin = dp(9f) })
         root.addView(vTitle, LinearLayout.LayoutParams(fill, wrap))
         root.addView(vBig, LinearLayout.LayoutParams(fill, wrap).apply { topMargin = dp(6f) })
-        root.addView(canvas, LinearLayout.LayoutParams(fill, 0, 1f).apply { topMargin = dp(9f) })
-        root.addView(bottom, LinearLayout.LayoutParams(fill, dp(1f)).apply { bottomMargin = dp(7f) })
-        root.addView(vFoot, LinearLayout.LayoutParams(fill, wrap))
-        chrome.addAll(listOf(vHead, top, bottom, vFoot))
-        return root
+        root.addView(canvas, LinearLayout.LayoutParams(fill, 0, 1f).apply { topMargin = dp(4f) })
+        holder.addView(frame, FrameLayout.LayoutParams(fill, fill))
+        holder.addView(root, FrameLayout.LayoutParams(fill, fill))
+        return holder
     }
 
     private fun put(v: TextView, s: String) { if (v.text.toString() != s) v.text = s }
@@ -144,8 +155,9 @@ abstract class LensActivity : Activity() {
         big: String = "", hot: Boolean = false,
     ) {
         put(vHead, head); put(vTitle, title); put(vBody, body); put(vFoot, foot)
-        val color = if (hot) HOT else DIM
-        if (vHead.currentTextColor != color) vHead.setTextColor(color)
+        frame.head = head; frame.foot = foot; frame.hot = hot
+        val tc = if (hot) HOT else LENS
+        if (vTitle.currentTextColor != tc) vTitle.setTextColor(tc)
         // 제목이 없으면 그 줄을 접어 본문에 한 줄을 더 줍니다.
         val shown = !(wantBare && modal == null)
         val tv = if (title.isEmpty() || !shown) View.GONE else View.VISIBLE

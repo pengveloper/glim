@@ -27,6 +27,8 @@ import com.glim.kit.Mic
 import com.glim.kit.Clip
 import com.glim.kit.Cue
 import com.glim.kit.Voice
+import com.glim.kit.Serve
+import com.glim.kit.Json
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
@@ -61,7 +63,7 @@ class MainActivity : LensActivity() {
 
     companion object { @Volatile private var crashHooked = false }
 
-    private enum class Stage { INTRO, PAIR, HOME, HEAR, THINK, SHOT, ANSWER, ROOMS, RECENT, FAIL, BOX, REC, CHECK, MENU }
+    private enum class Stage { INTRO, SETUP, PAIR, JAS, HOME, HEAR, THINK, SHOT, ANSWER, ROOMS, RECENT, FAIL, BOX, REC, CHECK, MENU }
 
     private lateinit var ears: Ears
     private lateinit var eye: Eye
@@ -70,7 +72,7 @@ class MainActivity : LensActivity() {
     private val keep by lazy { getSharedPreferences("room", Context.MODE_PRIVATE) }
 
     private var stage = Stage.HOME
-    private var base = Talk.DEFAULT_BASE
+    private var base = Edition.BASE.orEmpty()
     private var key = ""
     private var device = ""
     private var room = ""
@@ -136,6 +138,17 @@ class MainActivity : LensActivity() {
     private var menuAt = 0
     private var menuUp: (() -> Unit)? = null
     @Volatile private var sayFailNoted = false
+    // JASYNQ(나만 쓰는 판): 기기 연결로 요약만 읽습니다.
+    private var jasDevice = ""
+    @Volatile private var jasToken = ""
+    @Volatile private var jasUntil = 0L
+    private var jasSum: Jas.Summary? = null
+    private var jasErr = ""
+    private var jasAt = 0
+    private var jasOpen = false
+    private var jasLoadedAt = 0L
+    @Volatile private var jasBusy = false
+
     /** 답을 손으로 넘겼으면, 읽는 곳을 따라 쪽을 넘기지 않습니다. */
     private var paged = false
     private val boxPoll = object : Runnable {
@@ -188,10 +201,12 @@ class MainActivity : LensActivity() {
         // 글자는 왼쪽 절반에 두고, QR 은 오른쪽에 둡니다(렌즈 너비의 4할 남짓).
         val side = minOf((resources.displayMetrics.widthPixels * 0.42f).toInt(), (170 * resources.displayMetrics.density).toInt())
         canvas.addView(qr, FrameLayout.LayoutParams(side, side, Gravity.END or Gravity.CENTER_VERTICAL))
-        base = Talk.base(keep.getString("base", null)) ?: Talk.DEFAULT_BASE
+        // 나만 쓰는 판은 내 서버에 고정, 공개판은 처음 열 때 휴대폰으로 넣은 자기 서버.
+        base = Edition.BASE ?: Talk.base(keep.getString("base", null)).orEmpty()
         key = keep.getString("key", "").orEmpty()
         device = keep.getString("device", null) ?: UUID.randomUUID().toString().also { keep.edit().putString("device", it).apply() }
         room = keep.getString("room", "").orEmpty()
+        jasDevice = if (Edition.MINE) keep.getString("jasDev", "").orEmpty() else ""
         lastLine = keep.getString("last", "").orEmpty()
         aloud = keep.getBoolean("aloud", true)
         autoOpen = keep.getBoolean("auto", true)
@@ -410,7 +425,7 @@ class MainActivity : LensActivity() {
     }
 
     override fun onDestroy() {
-        turn++; voice.shut()
+        turn++; voice.shut(); serve?.stop(); serve = null
         net?.let { try { getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(it) } catch (e: Exception) {} }
         net = null
         super.onDestroy()
@@ -535,6 +550,7 @@ class MainActivity : LensActivity() {
 
     /** 첫 화면에 띄울 것: 지금 방 이름과 마지막으로 나눈 말. 닿지 않아도 지난번 것을 그대로 보여 줍니다. */
     private fun refresh() {
+        if (Edition.MINE && jasDevice.isNotEmpty() && System.currentTimeMillis() - jasLoadedAt > 5 * 60_000) jasLoad()
         Thread({
             val (st, body) = http("GET", "$base/agent/recent?${userQ()}", headers = auth())
             val r = Talk.recent(body)
@@ -553,6 +569,135 @@ class MainActivity : LensActivity() {
 
     private fun forget() { key = ""; keep.edit().remove("key").apply(); pair() }
 
+    // ---- JASYNQ (나만 쓰는 판, 읽기만) ----
+
+    private fun jasHttp(method: String, path: String, body: String? = null, token: String = ""): Pair<Int, String?> {
+        val h = HashMap<String, String>()
+        if (body != null) h["Content-Type"] = "application/json"
+        if (token.isNotEmpty()) h["Authorization"] = "Bearer $token"
+        return http(method, Edition.JASYNQ + path, body, h)
+    }
+
+    /** 15분짜리 세션. 남은 시간이 1분 넘으면 그대로 씁니다. 화면 스레드가 아닌 곳에서. */
+    private fun jasSession(): Pair<String?, String> {
+        if (jasToken.isNotEmpty() && System.currentTimeMillis() < jasUntil - 60_000) return jasToken to ""
+        val ts = System.currentTimeMillis(); val nonce = JasKey.nonce()
+        val sig = try { JasKey.sign(Jas.message(jasDevice, ts, nonce)) } catch (e: Exception) { return null to "안경의 JASYNQ 키를 쓸 수 없습니다 · 다시 이어 주세요" }
+        val (st, body) = jasHttp("POST", "/api/device-auth/session", Jas.sessionBody(jasDevice, ts, nonce, sig))
+        val t = Jas.token(body) ?: return null to Jas.why(st, body).also { if (Jas.gone(st, body)) ui.post { jasForget(false) } }
+        jasToken = t; jasUntil = System.currentTimeMillis() + 14 * 60_000
+        return t to ""
+    }
+
+    /** 요약을 읽어 옵니다. [show] 면 다 읽은 뒤 JASYNQ 화면을 그립니다. */
+    private fun jasLoad(show: Boolean = false) {
+        if (!Edition.MINE || jasDevice.isEmpty() || jasBusy) return
+        jasBusy = true
+        Thread({
+            var err = ""; var sum: Jas.Summary? = null
+            for (attempt in 0..1) {
+                val (t, e) = jasSession()
+                if (t == null) { err = e; break }
+                val (st, body) = jasHttp("GET", "/api/device/summary", token = t)
+                sum = Jas.summary(body)
+                if (sum != null) { err = ""; break }
+                err = Jas.why(st, body)
+                if (st == 401) { jasToken = ""; continue }
+                break
+            }
+            ui.post {
+                jasBusy = false
+                if (sum != null) { jasSum = sum; jasLoadedAt = System.currentTimeMillis() }
+                jasErr = err
+                if (err.isNotEmpty()) note("error", "JASYNQ: $err")
+                if (show || stage == Stage.JAS || stage == Stage.HOME) draw()
+            }
+        }, "room-jasynq").start()
+    }
+
+    /** 휴대폰에서 넣은 연결 코드로 이 안경을 JASYNQ 기기로 등록합니다. 키는 새로 만듭니다. */
+    private fun jasPair(code: String) {
+        if (!Edition.MINE) return
+        stage = Stage.JAS; jasErr = ""; jasSum = null; why = "JASYNQ 에 이 안경을 등록하는 중…"; draw()
+        Thread({
+            val (st, body) = try {
+                JasKey.drop()
+                jasHttp("POST", "/api/device-auth/exchange", Jas.exchangeBody(code, "Rokid 안경 (이음)", JasKey.publicKey()))
+            } catch (e: Exception) { -1 to null }
+            val id = Jas.deviceId(body)
+            ui.post {
+                why = ""
+                if (id == null) { jasErr = Jas.why(st, body); cue.oops(); note("error", "JASYNQ 등록 실패 status=$st · $jasErr"); draw(); return@post }
+                jasDevice = id; keep.edit().putString("jasDev", id).apply()
+                jasToken = ""; cue.ok(); draw(); jasLoad(true)
+            }
+        }, "room-jasynq-pair").start()
+    }
+
+    private fun jasForget(drawNow: Boolean = true) {
+        jasDevice = ""; jasToken = ""; jasSum = null; keep.edit().remove("jasDev").apply(); JasKey.drop()
+        if (drawNow) draw()
+    }
+
+    private fun openJas() {
+        hushEars(); voice.hush(); turn++
+        stage = Stage.JAS; jasOpen = false; jasAt = 0; why = ""; draw()
+        jasLoad(true)
+    }
+
+    /** 휴대폰 이음에 JASYNQ 코드가 들어왔으면 받아 가서 등록합니다(5분 안, 한 번만). */
+    private fun jasClaim() {
+        if (!Edition.MINE || jasBusy) return
+        jasBusy = true
+        Thread({
+            val (st, body) = http("POST", "$base/agent/jasynq", "{}", auth() + mapOf("Content-Type" to "application/json"))
+            val c = Jas.code(Json.obj(body)?.let { Json.str(it, "code") })
+            ui.post { jasBusy = false; if (st == 200 && c != null) jasPair(c) }
+        }, "room-jasynq-claim").start()
+    }
+
+    // ---- 공개판: 내 서버 주소 넣기 ----
+
+    private var serve: Serve? = null
+    private var qrFor = ""
+    private var serveUrl = ""
+
+    /**
+     * 공개판을 처음 열면: 안경 안에 작은 웹 페이지를 열고 렌즈에 QR 을 띄웁니다. 같은 와이파이(또는 휴대폰 핫스팟)의
+     * 휴대폰으로 찍어 내 서버 주소를 넣으면, 그 서버로 짝짓기를 이어 갑니다. 열쇠 없이는 그 페이지가 열리지 않습니다.
+     */
+    private fun setup() {
+        stage = Stage.SETUP; code = ""; why = ""
+        if (serve == null) {
+            val k = Serve.key(8)
+            val s = Serve(8765, k) { req -> setupPage(req, k) }
+            if (s.start()) serve = s
+        }
+        serveUrl = serve?.url().orEmpty()
+        draw()
+        if (serveUrl.isEmpty()) later(5000) { if (stage == Stage.SETUP) setup() }
+    }
+
+    private fun setupPage(req: Serve.Req, k: String): Serve.Reply {
+        val css = "body{font:17px/1.6 system-ui,sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#06110b;color:#d8ffe6}" +
+            "h1{font-size:22px;color:#6ef7a0}input{width:100%;font:17px system-ui;padding:12px;border-radius:10px;border:1px solid #2b6b47;background:#0b1d13;color:#fff;box-sizing:border-box}" +
+            "button{margin-top:12px;width:100%;height:50px;border:0;border-radius:10px;background:#6ef7a0;color:#04210f;font:600 17px system-ui}a{color:#6ef7a0}.n{color:#8fbfa2;font-size:15px}"
+        fun page(body: String) = Serve.Reply(200, "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>이음 시작하기</title><style>$css</style>$body")
+        if (req.method == "POST") {
+            val u = Talk.base(req.form["u"])
+                ?: return page("<h1>주소가 맞지 않습니다</h1><p>https:// 로 시작하는 내 이음 서버 주소를 넣어 주세요.</p><p><a href='/?k=$k'>다시 넣기</a></p>")
+            ui.post {
+                base = u; keep.edit().putString("base", u).apply()
+                serve?.stop(); serve = null
+                pairFails = 0; pair()
+            }
+            return page("<h1>저장했습니다</h1><p>이제 안경을 보세요. 여섯 자리 숫자가 뜨면, 내 서버(<b>${Serve.esc(u)}</b>)를 휴대폰으로 열어 '이 안경과 잇기'를 누르면 끝입니다.</p>")
+        }
+        return page("<h1>이음 시작하기</h1><p>안경이 쓸 <b>내 이음 서버 주소</b>를 넣어 주세요.</p>" +
+            "<form method=post action='/?k=$k'><input name=u inputmode=url autocomplete=url placeholder='https://glim-rooms.내이름.workers.dev' required><button>저장하고 잇기</button></form>" +
+            "<p class=n>서버가 아직 없으면 <a href='https://glim.oddunit.co.kr/ieum/'>glim.oddunit.co.kr/ieum</a> 에서 Cloudflare 무료 계정으로 몇 분이면 만들 수 있습니다. 대화와 기록은 내 서버에만 남습니다.</p>")
+    }
+
     // ---- 짝짓기 ----
 
     /** 이 안경을 알아보는 값(앱 서명 키마다 다른 ANDROID_ID 의 해시). 앱을 지웠다 다시 깔아도 같아서, 휴대폰에 '예전 안경'으로 뜹니다. */
@@ -565,20 +710,21 @@ class MainActivity : LensActivity() {
     private var netLines: List<String> = emptyList()
 
     private fun pair() {
+        if (base.isEmpty()) { setup(); return }
         stage = Stage.PAIR; code = ""; why = if (pairFails == 0) "숫자를 받는 중…" else why; draw()
         val mine = ++turn
         Thread({
             val (st, body) = http("POST", "$base/pair/start", Talk.devBody(devHash()), mapOf("Content-Type" to "application/json"))
             val p = Talk.pairStart(body)
             // 숫자를 못 받았으면 왜 그런지 바로 진단해서 보여 줍니다(렌즈에 "휴대폰에서 누르세요"만 남지 않게).
-            val rows = if (p == null) netRows() else emptyList()
+            val rows = if (p == null && st <= 0) netRows() else emptyList()
             val err = netErr
             ui.post {
                 if (mine != turn) return@post
                 if (p == null) {
                     pairFails++
                     netLines = rows
-                    why = if (st > 0) "서버가 숫자를 주지 않았습니다 (응답 $st)" else "서버에 닿지 못했습니다 · $err"
+                    why = if (st > 0) (Json.obj(body)?.let { Json.str(it, "error") }?.takeIf { it.isNotEmpty() } ?: "서버가 숫자를 주지 않았습니다 (응답 $st)") else "서버에 닿지 못했습니다 · $err"
                     if (pairFails == 1 || pairFails % 10 == 0) note("error", "짝짓기 숫자 실패 status=$st · $err\n" + rows.joinToString("\n"))
                     draw()
                     later(if (pairFails < 5) 6000L else 15000L) { if (mine == turn) pair() }
@@ -586,7 +732,7 @@ class MainActivity : LensActivity() {
                 }
                 pairFails = 0; netLines = emptyList()
                 code = p.code; why = "휴대폰에서 눌러 주기를 기다리는 중…"
-                qr.setImageBitmap(qrBitmap(Talk.pairLink(base, p.code))); draw()
+                qr.setImageBitmap(qrBitmap(Talk.pairLink(base, p.code))); qrFor = ""; draw()
                 poll(p, System.currentTimeMillis() + p.minutes * 60_000L, mine)
             }
         }, "room-pair").start()
@@ -707,6 +853,8 @@ class MainActivity : LensActivity() {
                 val lat = if (st == 200) Talk.latestOf(body) else ""
                 if (lat.isNotEmpty()) ui.post { val mine = appVer.substringBefore(' '); update = if (Talk.newer(lat, mine)) lat else "" }
                 if (items != null) ui.post { items.filter { boxSeen.add(it.id) }.forEach { boxQ.addLast(it) }; showBox() }
+                // 휴대폰 이음에 JASYNQ 연결 코드가 들어와 있으면 받아 갑니다.
+                if (st == 200 && Edition.MINE && Json.obj(body)?.let { Json.at(it, "jasynq") } == true) ui.post { jasClaim() }
             } finally { boxBusy = false }
         }, "room-box").start()
     }
@@ -987,6 +1135,7 @@ class MainActivity : LensActivity() {
             Stage.REC -> stopRec(send = true)
             Stage.CHECK -> check()
             Stage.MENU -> menu.getOrNull(menuAt)?.run?.invoke()
+            Stage.JAS -> { if (jasSum?.items?.isNotEmpty() == true) { jasOpen = !jasOpen; draw() } else jasLoad(true) }
             Stage.ROOMS -> rooms?.list?.getOrNull(pick)?.let { ask(Talk.switchTo(it.title)) }
             Stage.FAIL -> pending?.let { (id, t, img) -> ask(t, img, id) } ?: run { stage = Stage.HOME; why = ""; listen() }
             Stage.ANSWER -> { val p = pending; if (p != null && why.isNotEmpty()) ask(p.second, p.third, p.first) else listen() }
@@ -1030,6 +1179,7 @@ class MainActivity : LensActivity() {
             Stage.ANSWER -> { val last = pages().size - 1; if (page >= last) lookAsk() else { page++; paged = true; draw() } }
             Stage.BOX -> { val n = boxPages().size; page = (page + 1).coerceAtMost(n - 1); draw() }
             Stage.MENU -> if (menu.isNotEmpty()) { menuAt = (menuAt + 1) % menu.size; why = ""; draw() }
+            Stage.JAS -> jasSum?.items?.let { if (it.isNotEmpty()) { jasAt = (jasAt + 1) % it.size; draw() } }
             Stage.ROOMS -> rooms?.let { if (it.list.isNotEmpty()) { pick = (pick + 1) % it.list.size; draw() } }
             Stage.RECENT -> recent?.let { recentAt = (recentAt + 1).coerceAtMost((it.lines.size - 1).coerceAtLeast(0)); draw() }
             else -> {}
@@ -1041,6 +1191,7 @@ class MainActivity : LensActivity() {
             Stage.INTRO -> { intro = (intro - 1).coerceAtLeast(0); draw() }
             Stage.ANSWER, Stage.BOX -> { page = (page - 1).coerceAtLeast(0); if (stage == Stage.ANSWER) paged = true; draw() }
             Stage.MENU -> if (menu.isNotEmpty()) { menuAt = (menuAt - 1 + menu.size) % menu.size; why = ""; draw() }
+            Stage.JAS -> jasSum?.items?.let { if (it.isNotEmpty()) { jasAt = (jasAt - 1 + it.size) % it.size; draw() } }
             Stage.ROOMS -> rooms?.let { if (it.list.isNotEmpty()) { pick = (pick - 1 + it.list.size) % it.list.size; draw() } }
             Stage.RECENT -> { recentAt = (recentAt - 1).coerceAtLeast(0); draw() }
             else -> {}
@@ -1053,6 +1204,8 @@ class MainActivity : LensActivity() {
         Stage.BOX -> { box?.let { if (it.kind == "note") closeBox("seen") else closeBox("skip", "부탁을 넘겼습니다") }; true }
         Stage.REC -> { stopRec(send = false); stage = Stage.BOX; why = "그만 찍었습니다"; draw(); true }
         Stage.CHECK -> { turn++; voice.hush(); stage = Stage.HOME; why = ""; draw(); true }
+        Stage.JAS -> { if (jasOpen) { jasOpen = false; draw() } else { stage = Stage.HOME; why = ""; draw(); showBox() }; true }
+        Stage.SETUP -> false
         Stage.MENU -> { val up = menuUp; if (up != null) up() else { stage = Stage.HOME; why = ""; draw(); showBox() }; true }
         else -> false
     }
@@ -1061,13 +1214,14 @@ class MainActivity : LensActivity() {
         hushEars()
         when (stage) {
             Stage.MENU -> { stage = Stage.HOME; why = ""; draw() }
-            Stage.PAIR -> openMenu("이음", listOf(
+            Stage.PAIR, Stage.SETUP -> openMenu(Edition.NAME, listOfNotNull(
                 Pick("와이파이 설정 열기") { wifi() },
-                Pick("숫자 새로 받기") { pairFails = 0; pair() },
+                if (base.isNotEmpty()) Pick("숫자 새로 받기") { pairFails = 0; pair() } else null,
+                if (!Edition.MINE && base.isNotEmpty()) Pick("서버 주소 바꾸기", { base.removePrefix("https://").take(24) }) { base = ""; keep.edit().remove("base").apply(); setup() } else null,
                 Pick("손짓 확인") { learn() },
             ), up = { pair() })
             Stage.INTRO -> {}
-            else -> mainMenu(if (stage == Stage.FAIL) (if (lastLine.isNotEmpty()) 6 else 5) else 0)
+            else -> mainMenu(if (stage == Stage.FAIL) "연결 점검" else "")
         }
     }
 
@@ -1081,8 +1235,11 @@ class MainActivity : LensActivity() {
 
     private fun onOff(v: Boolean) = if (v) "켜짐" else "꺼짐"
 
-    private fun mainMenu(at: Int = 0) = openMenu("메뉴", listOfNotNull(
+    private fun mainMenu(at: String = "") { val items = mainItems(); openMenu("메뉴", items, items.indexOfFirst { it.label == at }.coerceAtLeast(0)) }
+
+    private fun mainItems(): List<Pick> = listOfNotNull(
         if (lastLine.isNotEmpty()) Pick("지난 답 다시 듣기") { replay() } else null,
+        if (Edition.MINE) Pick("JASYNQ 오늘", { jasSum?.let { Jas.line(it) } ?: if (jasDevice.isEmpty()) "연결 전" else "" }) { openJas() } else null,
         Pick("방 목록", { room.take(8) }) { openRooms() },
         Pick("이 방의 지난 대화") { openRecent() },
         Pick("새 방 열기") { ask("새 방") },
@@ -1091,7 +1248,7 @@ class MainActivity : LensActivity() {
         Pick("연결 점검", { "서버·모델" }) { check(false) },
         Pick("전체 점검", { "마이크·스피커·카메라" }) { check(true) },
         Pick("손짓 확인") { learn() },
-    ), at)
+    )
 
     /** 지난 답을 렌즈에 다시 띄우고 처음부터 읽어 줍니다. */
     private fun replay() {
@@ -1103,7 +1260,7 @@ class MainActivity : LensActivity() {
     /** 설정: 고르면 바로 바뀌고 메뉴는 그대로 둡니다. */
     private fun settings(at: Int = 0) {
         fun toggle(k: String, v: Boolean, set: (Boolean) -> Unit, after: (Boolean) -> Unit = {}) { set(!v); keep.edit().putBoolean(k, !v).apply(); after(!v); draw() }
-        openMenu("설정", listOf(
+        openMenu("설정", listOfNotNull(
             Pick("소리로 읽기", { onOff(aloud) }) { toggle("aloud", aloud, { aloud = it }) { if (!it) voice.hush() } },
             Pick("목소리", { if (voice.preferCloud) "서버" else if (voice.where == "서버") "서버(안경에 없음)" else "안경" }) {
                 toggle("cloudVoice", voice.preferCloud, { voice.preferCloud = it }) { if (aloud) voice.say("이 목소리로 읽어 드릴게요.") }
@@ -1129,8 +1286,14 @@ class MainActivity : LensActivity() {
                     Pick("예, 이 안경을 다시 잇습니다", tone = 2) { forget() },
                 ), up = { settings(8) })
             },
+            if (Edition.MINE && jasDevice.isNotEmpty()) Pick("JASYNQ 연결 끊기", tone = 2) {
+                openMenu("JASYNQ 연결 끊기", listOf(
+                    Pick("아니요, 그대로 둡니다") { settings() },
+                    Pick("예, 이 안경의 연결을 끊습니다", tone = 2) { jasForget(false); settings(); why = "끊었습니다 · JASYNQ 연결 화면에서도 철회해 주세요"; draw() },
+                ), up = { settings() })
+            } else null,
             Pick("앱 판", { appVer.substringBefore(' ') + if (update.isNotEmpty()) " → $update" else "" }, tone = 3) {},
-        ), at, up = { mainMenu(if (lastLine.isNotEmpty()) 5 else 4) })
+        ), at, up = { mainMenu("설정") })
     }
 
     // ---- 렌즈 ----
@@ -1154,23 +1317,30 @@ class MainActivity : LensActivity() {
             .replace("길게: ", "길게 ").replace("톡: ", "톡 ").replace("뒤로: ", "뒤로 ").replace("쓸기: ", "쓸기 ")
         val clean = title.substringBefore(" · 톡:").substringBefore(" · 길게:")
         face.scene = Face.Scene(head, clean, body, pills, big, hot, mode, narrow = qr.visibility == View.VISIBLE,
-            lead = lead, flow = flow, list = list, at = at, of = of, key = key)
+            lead = lead, flow = flow, list = list, at = at, of = of, key = key,
+            orb = stage == Stage.HEAR || stage == Stage.THINK || stage == Stage.SHOT || stage == Stage.HOME)
     }
 
     override fun draw() {
-        qr.visibility = if (stage == Stage.PAIR && code.isNotEmpty() && !busy) View.VISIBLE else View.GONE
+        qr.visibility = if (((stage == Stage.PAIR && code.isNotEmpty()) || (stage == Stage.SETUP && serveUrl.isNotEmpty())) && !busy) View.VISIBLE else View.GONE
+        if (stage == Stage.SETUP && serveUrl.isNotEmpty() && qrFor != serveUrl) { qr.setImageBitmap(qrBitmap(serveUrl)); qrFor = serveUrl }
         when (stage) {
             Stage.INTRO -> { val (t, b, f) = Talk.INTRO[intro.coerceIn(0, Talk.INTRO.size - 1)]
                 show("쓰는 법", t, b, f, at = intro, of = Talk.INTRO.size, key = "INTRO$intro") }
+            Stage.SETUP -> if (serveUrl.isEmpty())
+                show("이음 시작하기", "와이파이에 이어 주세요", "안경이 와이파이(또는 휴대폰 핫스팟)에 이어지면 QR이 뜹니다.\n휴대폰도 같은 와이파이에 있어야 합니다.", "길게 누르기: 와이파이 설정", hot = true)
+            else show("이음 시작하기", "휴대폰으로 QR을 찍어 내 서버 주소를 넣으세요",
+                "같은 와이파이의 휴대폰으로\n" + serveUrl.removePrefix("http://") + "\n\n서버가 없으면\nglim.oddunit.co.kr/ieum", "휴대폰에서 넣기를 기다리는 중…")
             Stage.PAIR -> if (code.isEmpty() && pairFails > 0)
                 show("휴대폰과 잇기 · 연결 안 됨", why,
-                    (netLines.ifEmpty { listOf("· 연결을 살펴보는 중…") }).joinToString("\n"),
+                    (netLines.ifEmpty { listOf(if (why.startsWith("서버에 닿지")) "· 연결을 살펴보는 중…" else "· 서버에는 닿았습니다. 위의 까닭을 보세요.") }).joinToString("\n"),
                     "저절로 다시 해 봅니다 · 길게 누르기: 와이파이 설정", hot = true, key = "PAIRFAIL")
             else if (code.isEmpty()) show("휴대폰과 잇기", "숫자를 받는 중…", "서버에서 여섯 자리 숫자를 받고 있습니다.", "잠시만요")
             else show("휴대폰과 잇기", "휴대폰 이음 첫 화면에서 '이 안경과 잇기'를 누르세요",
                 Lens.wrap(Talk.PAIR_HOW, 19).joinToString("\n"), why, big = Talk.spaced(code))
             Stage.HOME -> {
-                val body = if (lastLine.isNotEmpty()) "지난번: " + lastLine.take(160) else "예: \"제주 3월 날씨 어때?\"\n\"새 방 제주 여행\" · \"기억해 둬 …\""
+                val jas = if (Edition.MINE && jasSum != null) "◆ JASYNQ · " + Jas.line(jasSum!!) + "\n" else ""
+                val body = jas + if (lastLine.isNotEmpty()) "지난번: " + lastLine.take(160) else "예: \"제주 3월 날씨 어때?\"\n\"새 방 제주 여행\" · \"기억해 둬 …\""
                 show(head(if (online == false) " · 연결 안 됨" else ""), why.ifEmpty { "톡 하고 말하세요" }, body,
                     if (update.isNotEmpty()) "새 판 $update 있음 · 휴대폰 이음 › 설정에서 받기" else "톡: 말하기 · 앞으로 쓸기: 보고 묻기 · 길게 누르기: 메뉴",
                     hot = online == false, flow = true)
@@ -1179,6 +1349,21 @@ class MainActivity : LensActivity() {
                 else show(head(" · 듣는 중"), heard.ifEmpty { "말씀하세요" }, why, "다 말했으면 톡 · 뒤로: 그만", hot = true, flow = true)
             Stage.THINK -> show(head(), "", why.ifEmpty { "생각하는 중…" }, "톡: 그만두기", lead = heard, flow = true)
             Stage.SHOT -> show(head(), if (box != null) "부탁받은 사진" else "보고 묻기", why.ifEmpty { "눈앞을 한 장 찍는 중…" }, if (box != null) "찍은 사진은 부탁한 곳에만 갑니다" else "사진은 안경에 남기지 않습니다", lead = if (box == null) heard else "", flow = true)
+            Stage.JAS -> {
+                val sum = jasSum
+                when {
+                    jasDevice.isEmpty() -> show("JASYNQ", if (jasErr.isNotEmpty()) jasErr else why.ifEmpty { "아직 이어지지 않았습니다" },
+                        "1. JASYNQ › 연결 › 휴대폰 앱 › 연결 코드 만들기\n2. 휴대폰 이음 › 안경 › JASYNQ 연결에 그 코드 넣기\n3. 안경이 저절로 받아 등록합니다(읽기만)",
+                        "뒤로: 닫기", hot = jasErr.isNotEmpty())
+                    sum == null -> show("JASYNQ", jasErr.ifEmpty { "읽는 중…" }, if (jasErr.isNotEmpty()) "톡 하면 다시 읽습니다." else "", "톡: 다시 · 뒤로: 닫기", hot = jasErr.isNotEmpty(), flow = true)
+                    sum.items.isEmpty() -> show("JASYNQ · 오늘", "기다리는 것이 없습니다", Jas.unreadLine(sum), "톡: 새로 읽기 · 뒤로: 닫기", flow = true)
+                    jasOpen -> { val it = sum.items[jasAt.coerceIn(0, sum.items.size - 1)]
+                        show("JASYNQ · ${Jas.kindName(it.kind)} ${jasAt + 1}/${sum.items.size}", it.title, it.summary + if (it.kind == "approval") "\n\n승인은 JASYNQ 앱의 승인센터에서 합니다." else "",
+                            "쓸기: 앞뒤 · 톡: 목록 · 뒤로", hot = it.urgent, flow = true, key = "JASOPEN$jasAt") }
+                    else -> show("JASYNQ · ${Jas.line(sum)}", "", list = sum.items.mapIndexed { i, it -> Face.Item(it.title, Jas.kindName(it.kind), i == jasAt, if (it.urgent) 2 else 0) },
+                        foot = Jas.unreadLine(sum).ifEmpty { "쓸기: 옮기기 · 톡: 자세히 · 뒤로" }, hot = jasErr.isNotEmpty(), key = "JAS")
+                }
+            }
             Stage.CHECK -> show("연결 점검", "", checkRows.take(Lens.LINES + 2).joinToString("\n"), "톡: 다시 점검 · 뒤로: 닫기", hot = checkRows.any { it.startsWith("✗") })
             Stage.MENU -> show(menuTitle, "", list = menu.mapIndexed { i, m -> Face.Item(m.label, m.right(), i == menuAt, m.tone) },
                 foot = why.ifEmpty { "쓸기: 옮기기 · 톡: 고르기 · 뒤로" }, hot = why.isNotEmpty(), key = "MENU$menuTitle")

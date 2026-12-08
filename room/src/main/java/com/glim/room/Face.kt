@@ -13,6 +13,7 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
 import android.view.View
+import com.glim.kit.Hud
 import com.glim.kit.LensActivity
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -57,6 +58,8 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
         val big: String = "", val hot: Boolean = false, val mode: Mode = Mode.IDLE, val narrow: Boolean = false,
         val lead: String = "", val flow: Boolean = false, val list: List<Item> = emptyList(),
         val at: Int = 0, val of: Int = 0, val key: String = "",
+        /** 오른쪽에 큰 고리(듣는 중)나 도는 호(생각 중)를 그립니다. 그만큼 글자 자리가 좁아집니다. */
+        val orb: Boolean = false,
     )
 
     var scene = Scene()
@@ -88,18 +91,24 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeJoin = Paint.Join.ROUND; strokeCap = Paint.Cap.ROUND }
     private val headP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = medium }
     private val leadP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = sans }
-    private val titleP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = bold }
+    private val titleP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = bold; setShadowLayer(10f, 0f, 0f, 0x666EF7A0) }
     private val bodyP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = sans }
     private val itemP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = sans }
     private val bigP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = bold; textAlign = Paint.Align.CENTER }
     private val pillP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = medium }
     private val clock = SimpleDateFormat("HH:mm", Locale.KOREA)
     private var wasBusy = false
+    private val born = System.currentTimeMillis()
+    private val hp = Paint(Paint.ANTI_ALIAS_FLAG)
     private val tick = object : Runnable {
         override fun run() {
             val b = busy()
             if (b != wasBusy) { wasBusy = b; invalidate() }
-            postDelayed(this, if (scene.mode == Mode.IDLE || scene.mode == Mode.ALERT) 1000L else 250L)
+            val age = System.currentTimeMillis() - born
+            val sweeping = age < 800 || (age % 6000L) < 1000L
+            // 훑는 빛·숨 쉬는 고리·시계는 이 박자로 다시 그립니다(듣기·생각은 그리기 쪽에서 매 장면 다시 그림).
+            if (!b && (sweeping || scene.orb || age % 60000L < 1100L)) invalidate()
+            postDelayed(this, if (sweeping) 33L else if (scene.orb) 66L else if (scene.mode == Mode.IDLE || scene.mode == Mode.ALERT) 1000L else 250L)
         }
     }
 
@@ -122,7 +131,6 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
         var y = barH + 20f * u
         if (s.lead.isNotEmpty()) y += leadH() + 4f * u
         if (titleH > 0) y += titleH + 8f * u else if (s.mode == Mode.THINK) y += 26f * u
-        if (s.mode == Mode.LISTEN) y += 42f * u
         if (s.big.isNotEmpty()) y += bigSize(s.big) * 0.9f + 18f * u
         val bottom = height - pad * 0.8f - pillRows * (pillH + 8f * u) + 8f * u - (if (s.of > 1) 16f * u else 4f * u)
         return y to bottom
@@ -189,12 +197,19 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
         val headX = pad + 34f * u
         val head = TextUtils.ellipsize(s.head, headP, w - pad - timeW - 14f * u - headX, TextUtils.TruncateAt.END).toString()
         c.drawText(head, headX, barH / 2f + headP.textSize * 0.36f, headP)
-        fill.shader = LinearGradient(pad, 0f, w - pad, 0f, intArrayOf(alpha(accent, 0), alpha(accent, 150), alpha(accent, 0)), null, Shader.TileMode.CLAMP)
-        c.drawRect(pad, barH + 4f * u, w - pad, barH + 4f * u + max(1f, 1.4f * u), fill)
-        fill.shader = null
+        // 모서리 괄호(처음 열 때 가운데서 펼쳐짐)와 훑고 지나가는 빛
+        val age = (now - born).toFloat()
+        val boot = (age / 600f).coerceIn(0f, 1f).let { 1f - (1f - it) * (1f - it) }
+        Hud.brackets(c, RectF(6f * u, 6f * u, w - 6f * u, h - 6f * u), u, alpha(accent, 150), hp, grow = 0.4f + 0.6f * boot)
+        val phase = (now % 6000L).toFloat()
+        val scan = if (age < 700) age / 700f else if (phase < 900f) phase / 900f else -1f
+        Hud.rule(c, pad, w - pad, barH + 4f * u, u, accent, hp, scan, reveal = boot)
+        // 따라 듣는 중이면 시각 옆에 작은 고리
+        if (s.mode == Mode.LISTEN && !s.orb) Hud.ring(c, w - pad - timeW - 16f * u, barH / 2f, 6f * u, u, accent, hp, level, (now % 4000L) / 4000f, n = 16)
 
         var y = barH + 20f * u
-        val right = if (s.narrow) w * 0.56f else w - pad
+        val orbR = 40f * u
+        val right = when { s.narrow -> w * 0.56f; s.orb -> w - pad - orbR * 2f - 30f * u; else -> w - pad }
         val textW = (right - pad).toInt().coerceAtLeast(10)
 
         // ── 물음 줄(작게)
@@ -214,14 +229,22 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
             c.save(); c.translate(pad, top); lay.draw(c); c.restore()
             titleH = lay.height.toFloat()
             y += titleH + 8f * u
-            if (s.mode == Mode.THINK) {
+            if (s.mode == Mode.THINK && !s.orb) {
                 val last = lay.lineCount - 1
                 dots(c, pad + min(lay.getLineWidth(last) + 14f * u, right - 36f * u), top + lay.getLineBaseline(last) - titleP.textSize * 0.3f, u, now, accent)
             }
-        } else if (s.mode == Mode.THINK) { dots(c, pad + 4f * u, y + 10f * u, u, now, accent); y += 26f * u }
+        } else if (s.mode == Mode.THINK && !s.orb) { dots(c, pad + 4f * u, y + 10f * u, u, now, accent); y += 26f * u }
 
-        // ── 듣는 중: 소리 막대
-        if (s.mode == Mode.LISTEN) { wave(c, pad, y + 4f * u, textW.toFloat(), 26f * u, u, now, accent); y += 42f * u }
+        // ── 오른쪽 큰 고리: 듣는 중이면 소리에 맞춰 자라고, 생각 중이면 두 겹 호가 돕니다
+        if (s.orb) {
+            val ocx = w - pad - orbR - 6f * u; val ocy = barH + 22f * u + orbR + 6f * u
+            when (s.mode) {
+                Mode.LISTEN -> Hud.ring(c, ocx, ocy, orbR, u, accent, hp, level, (now % 6000L) / 6000f)
+                Mode.THINK -> Hud.spinner(c, ocx, ocy, orbR * 0.9f, u, accent, hp, (now % 1600L) / 1600f)
+                // 기다리는 중: 숨 쉬듯 천천히 도는 고리
+                else -> Hud.ring(c, ocx, ocy, orbR * 0.86f, u, alpha(accent, 200), hp, 0.10f + 0.08f * sin(now / 900.0).toFloat(), (now % 24000L) / 24000f, n = 36)
+            }
+        }
 
         // ── 큰 숫자(짝짓기)
         if (s.big.isNotEmpty()) {
@@ -255,11 +278,7 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
         for (row in rows) {
             var px = pad
             for ((label, pw) in row) {
-                val r = RectF(px, py, px + pw, py + pillH)
-                stroke.color = if (s.hot) alpha(hot, 200) else rule; stroke.strokeWidth = max(1f, 1.5f * u)
-                c.drawRoundRect(r, pillH / 2f, pillH / 2f, stroke)
-                pillP.color = if (s.hot) hot else dim
-                c.drawText(label, px + 12f * u, py + pillH / 2f + pillP.textSize * 0.36f, pillP)
+                Hud.pill(c, RectF(px, py, px + pw, py + pillH), u, label, if (s.hot) hot else dim, if (s.hot) alpha(hot, 200) else rule, hp, pillP)
                 px += pw + 8f * u
             }
             py += pillH + 8f * u
@@ -299,10 +318,12 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
         for (i in from until min(items.size, from + fit)) {
             val it = items[i]
             if (it.on) {
-                fill.color = alpha(accent, 38)
-                c.drawRoundRect(RectF(x - 8f * u, y + 2f * u, x + width + 4f * u, y + rowH - 2f * u), 8f * u, 8f * u, fill)
-                fill.color = accent
-                c.drawRoundRect(RectF(x - 8f * u, y + rowH * 0.22f, x - 4f * u, y + rowH * 0.78f), 2f * u, 2f * u, fill)
+                val r = RectF(x - 8f * u, y + 3f * u, x + width + 4f * u, y + rowH - 3f * u)
+                val cut = r.height() * 0.3f
+                val band = Path().apply { moveTo(r.left + cut, r.top); lineTo(r.right, r.top); lineTo(r.right, r.bottom - cut); lineTo(r.right - cut, r.bottom); lineTo(r.left, r.bottom); lineTo(r.left, r.top + cut); close() }
+                fill.shader = LinearGradient(r.left, 0f, r.right, 0f, intArrayOf(alpha(accent, 70), alpha(accent, 14)), null, Shader.TileMode.CLAMP)
+                c.drawPath(band, fill); fill.shader = null
+                stroke.color = alpha(accent, 160); stroke.strokeWidth = max(1f, 1.2f * u); c.drawPath(band, stroke)
             }
             itemP.typeface = if (it.on) medium else sans
             itemP.color = when { it.tone == 2 -> hot; it.on -> accent; it.tone == 3 -> dim; else -> alpha(lens, 200) }
@@ -341,12 +362,13 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
             c.drawText(t, cx - pillP.measureText(t) / 2f, cy + pillP.textSize * 0.36f, pillP)
             return
         }
-        val gap = 12f * u; val r = 3f * u; val long = 14f * u
-        val total = (of - 1) * gap + long
+        val seg = 16f * u; val gap = 5f * u; val hgt = 3f * u
+        val total = of * seg + (of - 1) * gap
         var x = cx - total / 2f
         for (i in 0 until of) {
-            if (i == at) { fill.color = accent; c.drawRoundRect(RectF(x, cy - r, x + long, cy + r), r, r, fill); x += long + gap - 2 * r }
-            else { fill.color = alpha(lens, 80); c.drawCircle(x + r, cy, r, fill); x += gap }
+            fill.color = if (i == at) accent else if (i < at) alpha(accent, 120) else alpha(lens, 60)
+            c.drawRect(x, cy - hgt / 2f, x + seg, cy + hgt / 2f, fill)
+            x += seg + gap
         }
     }
 

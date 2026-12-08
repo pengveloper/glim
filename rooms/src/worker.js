@@ -15,7 +15,7 @@ import { Store, TRASH_DAYS } from './store.js';
 
 const enc = new TextEncoder();
 const DAY = 86400000;
-const PREFS = { length: 'normal', route: 'off', keepDays: 0, tz: 'Asia/Seoul', voice: 'nova' };
+const PREFS = { length: 'normal', route: 'off', keepDays: 0, tz: 'Asia/Seoul', voice: 'nova', pairLock: false };
 const INBOX = '받은 글';
 
 const json = (data, status = 200, headers = {}) =>
@@ -475,7 +475,8 @@ async function inbox(req, env, store, url) {
     // 안경 앱이 열려 있는지 휴대폰에서 볼 수 있게, 1분에 한 번만 적어 둡니다.
     const seen = await store.getJson('seen:' + key.id, { at: 0 });
     if (Date.now() - seen.at > 60000) await store.setJson('seen:' + key.id, { at: Date.now(), app: C.clip(String(req.headers.get('x-app') || ''), 40) });
-    return json({ items: await B.waiting(store), latest: await latest(store, env), apk: ROOM_APK });
+    const jc = await store.getJson('jascode', null);
+    return json({ items: await B.waiting(store), latest: await latest(store, env), apk: ROOM_APK, jasynq: !!(jc && Date.now() - jc.at < 5 * 60000) });
   }
   if (req.method !== 'POST') return bad(405, 'POST 로만 받습니다');
   const id = url.pathname.slice('/agent/inbox/'.length);
@@ -491,6 +492,18 @@ async function inbox(req, env, store, url) {
   } else if (act === 'skip' || act === 'seen') r = await B.close(store, id, act);
   else return bad(400, 'do 는 photo, skip, seen 가운데 하나입니다');
   return r.status === 200 ? json({ ok: true }) : bad(r.status, r.error);
+}
+
+/** 안경이 JASYNQ 연결 코드를 받아 갑니다. 5분 안에 한 번만 주고 바로 지웁니다. */
+async function jasClaim(req, store) {
+  if (req.method !== 'POST') return bad(405, 'POST 로만 받습니다');
+  const token = bearer(req);
+  const key = token ? await store.keyFind(await sha(token)) : null;
+  if (!key || key.kind !== 'agent') return bad(401, '열쇠가 맞지 않습니다');
+  const jc = await store.getJson('jascode', null);
+  await store.del('jascode');
+  if (!jc || Date.now() - jc.at > 5 * 60000) return bad(404, '기다리는 코드가 없습니다');
+  return json({ code: jc.code });
 }
 
 /** 안경 앱이 녹음한 말을 받아 적어 돌려줍니다. 안경 열쇠로만 받습니다. */
@@ -553,6 +566,10 @@ async function pairStart(req, store) {
   const now = Date.now();
   let dev = '';
   try { const b = await req.json(); dev = /^[0-9a-f]{16,64}$/.test(String(b.dev || '')) ? String(b.dev) : ''; } catch { /* 본문 없이 와도 됩니다 */ }
+  // 잠금: 이미 이은 적 있는 안경만 다시 잇게 합니다(내 안경만 쓰는 서버).
+  if ((await prefsOf(store)).pairLock && !(dev && await store.getJson('dev:' + dev, null))) {
+    return bad(403, '이 서버는 잠겨 있어 이미 이은 안경만 받습니다. 휴대폰 이음 › 안경에서 잠금을 풀 수 있습니다.');
+  }
   const live = [];
   for (const row of await store.like('pair:')) {
     let p = null;
@@ -771,7 +788,7 @@ async function api(req, env, ctx, store, url) {
     const claimed = (await store.keyCount('web')) > 0;
     if (!me) return json({ claimed, authed: false, reenter: !!env.SETUP_CODE });
     const conf = await modelOf(store, env);
-    return json({ claimed, authed: true, origin, model: modelView(conf, env), prefs: await prefsOf(store), counts: await store.counts(), agents: await store.keyCount('agent'), links: await store.keyCount('mcp') });
+    return json({ claimed, authed: true, origin, model: modelView(conf, env), prefs: await prefsOf(store), counts: await store.counts(), agents: await store.keyCount('agent'), links: await store.keyCount('mcp'), jasynq: !!(await store.get('feature:jasynq')) });
   }
 
   // 처음 주인 정하기. 한 번 쓰면 사라지는 코드가 있어야 합니다.
@@ -917,6 +934,7 @@ async function api(req, env, ctx, store, url) {
       if (['short', 'normal', 'long'].includes(b.length)) p.length = b.length;
       if (['idle', 'always', 'off'].includes(b.route)) { p.route = b.route; p.routeChosen = true; }
       if (M.VOICES.includes(b.voice)) p.voice = b.voice;
+      if (typeof b.pairLock === 'boolean') p.pairLock = b.pairLock;
       if (Number.isFinite(Number(b.keepDays))) p.keepDays = Math.max(0, Math.min(3650, Math.round(Number(b.keepDays))));
       if (typeof b.tz === 'string' && b.tz) { try { new Intl.DateTimeFormat('ko-KR', { timeZone: b.tz }); p.tz = b.tz; } catch { /* 모르는 시간대는 받지 않습니다 */ } }
       await store.setJson('prefs', p);
@@ -954,6 +972,13 @@ async function api(req, env, ctx, store, url) {
     return json({ logs: (await store.getJson('glasslog', [])).slice().reverse(), glasses, latest: await latest(store, env), apk: ROOM_APK });
   }
   if (path === '/logs' && method === 'DELETE') { await store.del('glasslog'); return json({ ok: true }); }
+  // JASYNQ 연결 코드(내 이음 전용): 5분 동안 한 칸에 두었다가 안경이 한 번 받아 가면 지웁니다.
+  if (path === '/glasses/jasynq' && method === 'POST') {
+    const code = String(body.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!/^[A-HJKMNP-TV-Z2-9]{10}$/.test(code)) return bad(400, '연결 코드는 JASYNQ 가 준 열 글자(XXXXX-XXXXX)입니다');
+    await store.setJson('jascode', { code: code.slice(0, 5) + '-' + code.slice(5), at: Date.now() });
+    return json({ ok: true });
+  }
   // 휴대폰에서 렌즈로 글 보내기(장보기 목록, 읽을 글 같은 것). 안경 앱이 열려 있으면 곧 뜹니다.
   if (path === '/glasses/note' && method === 'POST') {
     const text = String(body.text || '').trim();
@@ -1040,6 +1065,7 @@ export default {
       if (p === '/agent/sse' || p === '/api/sse' || p === '/sse') return await agent(req, env, ctx, store);
       if (p === '/agent/rooms' || p === '/agent/recent') return await lensView(req, store, url);
       if (p === '/agent/hear') return await hearIt(req, env, store);
+      if (p === '/agent/jasynq') return await jasClaim(req, store);
       if (p === '/agent/say') return await sayIt(req, env, ctx, store);
       if (p === '/agent/log') return await glassLog(req, store);
       if (p === '/agent/check') return await glassCheck(req, env, store, url);

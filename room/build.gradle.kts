@@ -14,8 +14,8 @@ android {
         // 로키드 글래스 2 의 YodaOS-Sprite 는 Android 12 / API 32 기반입니다.
         minSdk = 31
         targetSdk = 34
-        versionCode = 14
-        versionName = "0.10.2"
+        versionCode = 15
+        versionName = "0.11.0"
     }
 
     // 릴리스 서명 키는 저장소에 두지 않습니다. 릴리스 워크플로가 비밀값에서 임시 파일로 풀어 씁니다.
@@ -30,6 +30,11 @@ android {
                 keyPassword = System.getenv("GLIM_KEYSTORE_PASSWORD")
             }
         }
+    }
+
+    // 나만 쓰는 판의 Edition.kt 는 따로 둡니다(공개판 ieum 모듈과 코드를 같이 쓰려고).
+    sourceSets {
+        getByName("main") { java.srcDirs("src/main/java", "src/edition/java") }
     }
 
     buildTypes {

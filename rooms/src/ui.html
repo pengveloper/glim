@@ -337,13 +337,37 @@ function route() {
 // ───────────── 안경
 
 /** 안경 화면: 지금 상태, 렌즈로 글 보내기, 점검 안내, 안경에서 생긴 기록. */
-function glassesView() {
+async function glassesView() {
   const { glassBox, noteText, sendNote } = glassParts();
+  let st = S.state;
+  try { st = await api('GET', '/state'); S.state = st; } catch { /* 상태를 못 읽어도 나머지는 보입니다 */ }
+  const p = (st && st.prefs) || {};
+  const savePrefs = async (patch) => { try { await api('PUT', '/settings', { prefs: patch }); toast('바꿨습니다'); } catch (e) { toast(e.message); } };
+  const lockCard = h('div', { class: 'card' },
+    h('label', { class: 'f' }, '새 안경 잇기', seg([[false, '열어 두기'], [true, '내 안경만']], !!p.pairLock, (v) => savePrefs({ pairLock: v }))),
+    h('p', { class: 'note' }, '"내 안경만"이면 이미 이은 적 있는 안경만 다시 이을 수 있습니다. 다른 안경이 숫자를 받으려 해도 이 서버가 거절합니다. 새 안경을 이을 때만 잠깐 열어 두세요.'));
+  let jasCard = null;
+  if (st && st.jasynq) {
+    const jc = h('input', { class: 'in', placeholder: 'XXXXX-XXXXX', autocomplete: 'off', autocapitalize: 'characters', style: 'letter-spacing:.08em;font-family:var(--mono, monospace)' });
+    const go = h('button', { class: 'btn', onclick: async () => {
+      go.disabled = true;
+      try { await api('POST', '/glasses/jasynq', { code: jc.value }); jc.value = ''; toast('보냈습니다. 안경에서 이음이 열려 있으면 몇 초 안에 등록합니다'); }
+      catch (e) { toast(e.message); } finally { go.disabled = false; }
+    } }, '안경에 보내기');
+    jasCard = h('div', { class: 'card' },
+      h('p', { class: 'note' }, 'JASYNQ › 연결 › 휴대폰 앱에서 "연결 코드 만들기"를 누르고, 나온 코드를 여기에 넣으세요. 안경이 받아 JASYNQ 기기로 등록하고, 승인 대기·정할 것·알림·프로젝트 문제를 렌즈에 띄웁니다. 읽기만 하며, 승인은 JASYNQ 앱에서 합니다.'),
+      jc, h('div', { class: 'row' }, go),
+      h('p', { class: 'note' }, '코드는 5분 동안만 쓸 수 있습니다. 안경이 "로그인 화면을 줍니다"라고 하면 JASYNQ 의 Cloudflare Access 에서 /api/device-auth/ 와 /api/device/ 두 경로의 예외가 필요합니다.'));
+  }
   show(bar('안경', { back: true }), h('div', { class: 'pad' },
     h('p', { class: 'eyebrow' }, '지금 상태'),
     h('div', { class: 'card' }, glassBox),
     h('p', { class: 'eyebrow' }, '렌즈로 글 보내기'),
     h('div', { class: 'card' }, h('p', { class: 'note' }, '여기 적은 글이 안경 렌즈에 뜹니다. 긴 글은 쓸어 넘기며 읽고, 톡 하면 닫힙니다. 소리로 읽기가 켜져 있으면 읽어 줍니다.'), noteText, h('div', { class: 'row' }, sendNote)),
+    h('p', { class: 'eyebrow' }, '잠금'),
+    lockCard,
+    jasCard ? h('p', { class: 'eyebrow' }, 'JASYNQ 연결') : null,
+    jasCard,
     h('p', { class: 'eyebrow' }, '안경이 이상할 때'),
     h('div', { class: 'card' }, h('p', { class: 'note' }, '안경에서 길게 눌러 메뉴 › 전체 점검을 고르세요. 스피커로 한 문장 읽고, "안녕하세요"를 3초 말하게 해서 마이크와 받아 적기를 보고, 카메라로 한 장 찍어 봅니다. 결과는 위 기록에 남습니다.')),
   ));

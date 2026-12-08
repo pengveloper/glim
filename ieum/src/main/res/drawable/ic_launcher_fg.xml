@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 이음: 지난 대화(뒤, 테두리)와 지금 대화(앞, 채움)가 이어진 말풍선 둘. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:scaleX="0.155" android:scaleY="0.155" android:translateX="14.32" android:translateY="12.46">
+        <path android:strokeColor="#3FD887" android:strokeAlpha="0.8" android:strokeWidth="26" android:strokeLineJoin="round" android:pathData="M232 112h150a56 56 0 0 1 56 56v74a56 56 0 0 1-56 56h-150a56 56 0 0 1-56-56v-74a56 56 0 0 1 56-56z" />
+        <path android:strokeColor="@color/lens_icon_bg" android:strokeWidth="22" android:strokeLineJoin="round" android:pathData="M130 196h150a56 56 0 0 1 56 56v74a56 56 0 0 1-56 56h-98l-46 42v-42h-6a56 56 0 0 1-56-56v-74a56 56 0 0 1 56-56z" />
+        <path android:fillColor="#6EF7A0" android:pathData="M130 196h150a56 56 0 0 1 56 56v74a56 56 0 0 1-56 56h-98l-46 42v-42h-6a56 56 0 0 1-56-56v-74a56 56 0 0 1 56-56z" />
+        <path android:fillColor="@color/lens_icon_bg" android:pathData="M141 289a16 16 0 1 0 32 0a16 16 0 1 0-32 0zM189 289a16 16 0 1 0 32 0a16 16 0 1 0-32 0zM237 289a16 16 0 1 0 32 0a16 16 0 1 0-32 0z" />
+    </group>
+</vector>

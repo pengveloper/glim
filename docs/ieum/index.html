@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>이음 공개판 — 내 서버 만들기 · Glim</title>
+<meta name="description" content="로키드 글래스 1·2용 이음 공개판을 쓰는 법. 내 Cloudflare 무료 계정에 이음 서버를 만들고, 안경에 주소를 넣고, 휴대폰과 잇습니다.">
+<meta name="theme-color" content="#050807">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{--bg:#050807;--card:#0c1511;--line:#1b2a22;--line2:#284034;--ink:#ecf5ef;--ink2:#a7b8ad;--ink3:#6f8577;--lens:#66ff9e;--warm:#ffd27a;--r:20px;
+  --font:"Pretendard Variable",Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;--mono:ui-monospace,"SF Mono","Roboto Mono",monospace}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:400 17px/1.75 var(--font);-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:break-word}
+a{color:var(--lens)}h1,h2,h3,p{margin:0}
+.wrap{max-width:820px;margin:0 auto;padding:0 22px}
+header{padding:22px 0;border-bottom:1px solid var(--line)}header .wrap{display:flex;justify-content:space-between;align-items:center}
+header a{text-decoration:none;color:var(--ink);font-weight:800;letter-spacing:-.01em}header nav a{color:var(--ink2);font-weight:500;font-size:15px;margin-left:16px}
+.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}
+.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,8,7,.2),rgba(5,8,7,.96))}
+.hero .wrap{position:relative;z-index:1;padding:110px 22px 46px}
+.eyebrow{display:inline-block;font:600 13px/1 var(--font);color:var(--lens);padding:8px 13px;border:1px solid rgba(102,255,158,.3);border-radius:99px;background:rgba(102,255,158,.06)}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.2;letter-spacing:-.02em;font-weight:800;margin:16px 0 14px}
+.lede{color:var(--ink2);max-width:640px}
+main{padding:40px 0 80px}
+.need{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:8px 0 40px}
+.need div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}.need b{display:block;color:var(--lens);font-size:15px}.need span{color:var(--ink2);font-size:15px}
+ol.steps{list-style:none;padding:0;margin:0;counter-reset:s;display:grid;gap:16px}
+ol.steps>li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px 22px 20px 70px;position:relative}
+ol.steps>li:before{content:counter(s);position:absolute;left:20px;top:20px;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:800;color:#04210f;background:var(--lens)}
+ol.steps h2{font-size:20px;letter-spacing:-.01em;margin-bottom:6px}ol.steps p{color:var(--ink2)}ol.steps p+p{margin-top:8px}
+.btn{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:12px 18px;border-radius:12px;background:var(--lens);color:#04210f;font-weight:700;text-decoration:none}
+.btn.ghost{background:none;color:var(--lens);border:1px solid var(--line2)}
+code{font:15px var(--mono);background:#0b1d13;border:1px solid var(--line);padding:1px 6px;border-radius:6px;color:#d8ffe6}
+details{margin-top:12px;border-top:1px dashed var(--line2);padding-top:10px}summary{cursor:pointer;color:var(--ink);font-weight:600}
+details p,details li{color:var(--ink2);font-size:15.5px}
+.note{margin-top:34px;padding:18px 20px;border-radius:16px;border:1px solid rgba(255,210,122,.3);background:rgba(255,210,122,.05);color:var(--ink2)}
+.note b{color:var(--warm)}
+h3{font-size:19px;margin:40px 0 10px}
+.faq p{color:var(--ink2);margin-bottom:12px}.faq b{color:var(--ink)}
+footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--ink3);font-size:14px}footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}footer a{color:var(--ink2);text-decoration:none}
+@media (max-width:640px){.need{grid-template-columns:1fr}ol.steps>li{padding:62px 18px 18px}ol.steps>li:before{top:16px;left:18px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a href="../">Glim</a><nav><a href="../#rooms">이음</a><a href="../#apps">앱 모두 보기</a></nav></div></header>
+
+<section class="hero">
+  <img src="../img/lens.webp" alt="" width="1400" height="783">
+  <div class="wrap">
+    <span class="eyebrow">이음 공개판 · 로키드 글래스 1·2</span>
+    <h1>내 서버에서 도는<br>기억하는 대화</h1>
+    <p class="lede">이음은 안경에서 나눈 대화를 주제별 방으로 이어 기억합니다. 공개판은 그 기록을 <b>내 Cloudflare 무료 계정</b>에 둡니다. 저희 서버를 거치지 않아요. 처음 한 번, 십 분쯤이면 됩니다.</p>
+  </div>
+</section>
+
+<main>
+  <div class="wrap">
+    <div class="need">
+      <div><b>Cloudflare 계정</b><span>무료 계정이면 됩니다</span></div>
+      <div><b>OpenAI API 열쇠</b><span>답하기·받아 적기·읽어 주기에 씁니다. 요금은 OpenAI 에 쓴 만큼</span></div>
+      <div><b>로키드 글래스 1 또는 2</b><span>Hi Rokid 앱과 이어진 상태</span></div>
+      <div><b>휴대폰</b><span>안경과 같은 와이파이(또는 휴대폰 핫스팟)</span></div>
+    </div>
+
+    <ol class="steps">
+      <li>
+        <h2>내 이음 서버 만들기</h2>
+        <p>아래 단추를 누르고 Cloudflare 에 로그인하면, 이음 서버와 저장소(D1)를 내 계정에 만들어 줍니다. 중간에 <code>SETUP_CODE</code> 를 물으면 <b>길게 아무 글자나</b> 넣고 따로 적어 두세요. 처음 주인이 될 때 한 번 쓰고, 나중에 기기를 다 잃었을 때 다시 들어오는 열쇠도 됩니다.</p>
+        <a class="btn" href="https://deploy.workers.cloudflare.com/?url=https://github.com/pengveloper/glim/tree/main/rooms">Cloudflare 에 이음 서버 만들기 →</a>
+        <p>다 되면 <code>https://glim-rooms.내이름.workers.dev</code> 같은 주소가 생깁니다. 이 주소가 <b>내 이음 서버</b>입니다.</p>
+        <details><summary>단추가 안 되면 (대시보드에서 직접)</summary>
+          <ol>
+            <li>GitHub 에서 <a href="https://github.com/pengveloper/glim">pengveloper/glim</a> 을 내 계정으로 복사(Fork)합니다.</li>
+            <li>Cloudflare 대시보드 › Workers &amp; Pages › Create › Import a repository 에서 그 저장소를 고르고 Root directory 를 <code>rooms</code> 로 둡니다.</li>
+            <li>Storage &amp; Databases › D1 에서 데이터베이스를 하나 만들고, <code>rooms/wrangler.toml</code> 의 <code>database_id</code> 를 그 값으로 바꿉니다. 사본(<code>BAK</code>) 칸은 지워도 됩니다.</li>
+            <li>Worker 설정 › Variables and Secrets 에 <code>SETUP_CODE</code> 를 비밀값으로 넣고 다시 배포합니다.</li>
+          </ol>
+        </details>
+      </li>
+      <li>
+        <h2>휴대폰으로 주인 되기</h2>
+        <p>휴대폰 브라우저로 내 서버 주소를 열고 <code>SETUP_CODE</code> 를 넣으면 이 휴대폰이 주인이 됩니다. 이어서 <b>설정 › 모델</b>에 OpenAI 주소와 열쇠를 넣고 "저장하고 시험하기"를 누르세요. Chrome 메뉴 › 홈 화면에 추가를 하면 앱처럼 열립니다.</p>
+      </li>
+      <li>
+        <h2>안경에 이음 넣기</h2>
+        <p>휴대폰에서 파일을 받고, <b>Hi Rokid 앱 › 도구상자 › 안경 앱 관리</b>에서 그 파일을 골라 안경에 넣습니다. 휴대폰에 설치하는 앱이 아니니 휴대폰에서 눌러 설치하지 않습니다.</p>
+        <a class="btn" href="https://github.com/pengveloper/glim/releases/download/ask-latest/glim-ieum.apk">glim-ieum.apk 받기</a>
+      </li>
+      <li>
+        <h2>안경에 내 서버 주소 넣기</h2>
+        <p>안경에서 이음을 열면 렌즈에 QR 이 뜹니다. <b>같은 와이파이</b>의 휴대폰 카메라로 찍으면 안경 안의 작은 페이지가 열리고, 거기에 내 서버 주소를 넣으면 됩니다. 이 페이지는 렌즈에 뜬 열쇠가 있어야만 열립니다.</p>
+      </li>
+      <li>
+        <h2>휴대폰과 잇기</h2>
+        <p>렌즈에 여섯 자리 숫자가 뜨면, 휴대폰으로 내 서버를 열어 보세요. 첫 화면 맨 위에 같은 숫자와 <b>이 안경과 잇기</b> 단추가 저절로 뜹니다. 숫자가 같으면 누르면 끝. 그다음부터는 안경에서 톡 하고 말하면 됩니다.</p>
+        <p>내 안경만 쓰게 하려면 휴대폰 › 안경 › 잠금을 <b>내 안경만</b>으로 바꿔 두세요.</p>
+      </li>
+    </ol>
+
+    <div class="note"><b>솔직하게:</b> 이음은 로키드 글래스 2 실기기로 하나씩 확인하는 중인 시험판입니다. 이상한 점은 휴대폰 › 안경 화면의 "기록 복사"로 붙여 <a href="mailto:koreabizdata@gmail.com">koreabizdata@gmail.com</a> 에 보내 주시면 바로 고칩니다.</div>
+
+    <h3>자주 묻는 것</h3>
+    <div class="faq">
+      <p><b>돈이 드나요?</b> 서버는 Cloudflare 무료 한도 안에서 돕니다. 답하기·받아 적기·읽어 주기는 내 OpenAI 열쇠로 하므로 쓴 만큼 OpenAI 에 요금이 나갑니다.</p>
+      <p><b>대화는 어디에 남나요?</b> 내 Cloudflare 계정의 D1 데이터베이스에만 남습니다. 오드유닛이나 Glim 은 그 기록을 볼 수 없습니다.</p>
+      <p><b>같은 와이파이가 없으면요?</b> 휴대폰 핫스팟을 켜고 안경을 그 핫스팟에 이으면 같은 와이파이가 됩니다.</p>
+      <p><b>서버 주소를 바꾸려면?</b> 안경에서 길게 눌러 메뉴 › 서버 주소 바꾸기.</p>
+    </div>
+  </div>
+</main>
+
+<footer><div class="wrap"><span>Glim · 오드유닛</span><span><a href="../">처음으로</a> · <a href="https://oddunit.co.kr/privacy/">개인정보 처리방침</a> · <a href="mailto:koreabizdata@gmail.com">문의</a></span></div></footer>
+</body>
+</html>

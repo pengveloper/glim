@@ -313,6 +313,18 @@ try {
       eq('빈 글은 거절', (await call('POST', '/api/glasses/note', { text: '  ' })).status, 400);
       eq('편지함이 다시 빈다', (await box('/agent/inbox')).data.items, []);
     }
+    {
+      // JASYNQ 연결 코드: 휴대폰이 넣고 안경이 한 번 받아 간다
+      eq('틀린 코드는 거절', (await call('POST', '/api/glasses/jasynq', { code: 'ABC' })).status, 400);
+      eq('헷갈리는 글자도 거절', (await call('POST', '/api/glasses/jasynq', { code: 'ABCDE-FGHJ0' })).status, 400);
+      eq('코드를 넣는다', (await call('POST', '/api/glasses/jasynq', { code: 'abcde fghjk' })).status, 200);
+      eq('안경 편지함에 표시', (await box('/agent/inbox')).data.jasynq, true);
+      const claim = await box('/agent/jasynq', { method: 'POST' });
+      ok('안경이 받아 간다', claim.status === 200 && claim.data.code === 'ABCDE-FGHJK', JSON.stringify(claim));
+      eq('한 번만 준다', (await box('/agent/jasynq', { method: 'POST' })).status, 404);
+      eq('표시가 꺼진다', (await box('/agent/inbox')).data.jasynq, false);
+      eq('기능 표시는 기본 꺼짐', (await call('GET', '/api/state')).data.jasynq, false);
+    }
     const jpeg = new Uint8Array(3000).map((_, i) => (i * 7) % 256); jpeg.set([0xff, 0xd8, 0xff], 0);
     // 부탁한 쪽은 기다리고, 그 사이 안경이 목록을 보고 찍어 올린다
     const asking = callTool('glasses_photo', { why: '책상 위 보드 배선 찍어 주세요', wait_seconds: 12 });
@@ -396,6 +408,13 @@ try {
     await call('POST', '/api/pair', { code: ps2.code });
     const k2 = (await (await fetch(BASE + '/pair/poll?id=' + ps2.id, { headers: { 'x-pair': ps2.poll } })).json()).key;
     eq('예전 열쇠는 거둔다', [(await box('/agent/inbox', {}, k1)).status, (await box('/agent/inbox', {}, k2)).status], [401, 200]);
+    // 잠금: 이미 이은 안경만 다시 잇는다
+    const startAs = (dev) => fetch(BASE + '/pair/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(dev ? { dev } : {}) });
+    eq('잠근다', (await call('PUT', '/api/settings', { prefs: { pairLock: true } })).data.prefs.pairLock, true);
+    eq('잠그면 처음 보는 안경은 거절', (await startAs('cd'.repeat(16))).status, 403);
+    eq('알아볼 수 없는 안경도 거절', (await startAs('')).status, 403);
+    eq('이은 적 있는 안경은 받는다', (await startAs(devHash)).status, 200);
+    eq('푼다', (await call('PUT', '/api/settings', { prefs: { pairLock: false } })).data.prefs.pairLock, false);
     await call('PUT', '/api/settings', { prefs: { route: 'idle' } });
     // 렌즈에 글 띄우기
     eq('글 띄우기', (await callTool('glasses_message', { text: '배선 확인 끝났습니다. 빨간 선만 바꾸세요.' })).content[0].text.startsWith('안경에 띄웠습니다'), true);

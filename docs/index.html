@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Glim — 고개를 들면, 필요한 게 보입니다</title>
-<meta name="description" content="로키드 글래스 2를 위한 앱 모음. 물건 둔 곳을 기억하고, 포스터를 보고 일정을 잡고, 밤하늘에 별자리를 그립니다. 마흔 개가 넘는 앱을 무료로 받으세요.">
+<title>Glim — 국내 AI 안경 앱 허브 · 로키드 글래스 1·2</title>
+<meta name="description" content="로키드 글래스 1·2를 위한 국내 AI 안경 앱 허브. 물건 둔 곳을 기억하고, 포스터를 보고 일정을 잡고, 밤하늘에 별자리를 그립니다. 마흔 개가 넘는 앱을 무료로 받으세요.">
 <meta name="theme-color" content="#050807">
 <meta property="og:title" content="Glim — 고개를 들면, 필요한 게 보입니다">
-<meta property="og:description" content="로키드 글래스 2를 위한 앱 모음. 휴대폰을 꺼내지 않아도 되는 순간들.">
+<meta property="og:description" content="로키드 글래스 1·2를 위한 국내 AI 안경 앱 허브. 휴대폰을 꺼내지 않아도 되는 순간들.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23050807'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%2366ff9e' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='2.6' fill='%2366ff9e'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
@@ -248,6 +248,29 @@ footer a:hover{color:var(--ink)}
   .reveal{opacity:1;transform:none}
   .marquee .row{animation:none}
 }
+
+/* 새 렌즈 화면 · 허브 */
+.band{position:relative;margin:40px 0 0;min-height:520px;display:flex;align-items:flex-end;overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.band img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(1.05);transform:scale(1.04);transition:transform 8s ease-out}
+.band.in img{transform:scale(1)}
+.band:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,8,7,.15) 0%,rgba(5,8,7,.35) 45%,rgba(5,8,7,.94) 100%)}
+@media (max-width:900px){.band:after{background:linear-gradient(180deg,rgba(5,8,7,.35) 0%,rgba(5,8,7,.78) 35%,rgba(5,8,7,.96) 100%)}}
+.band .wrap{position:relative;z-index:1;padding-bottom:64px;width:100%}
+.band h2{font-size:clamp(30px,4.6vw,52px);line-height:1.18;letter-spacing:-.02em;font-weight:800;max-width:720px;margin:14px 0 14px}
+.band p{color:var(--ink2);max-width:640px}
+.hudgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:34px}
+.hudgrid div{background:color-mix(in srgb,var(--card) 82%,transparent);border:1px solid var(--line2);border-radius:16px;padding:16px 16px 14px;backdrop-filter:blur(8px)}
+.hudgrid b{display:block;color:var(--lens);font-size:15px;margin-bottom:4px}
+.hudgrid span{color:var(--ink2);font-size:14px;line-height:1.55}
+.hub .wrap{display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center}
+.hub figure{margin:0;border-radius:var(--r);overflow:hidden;border:1px solid var(--line2);box-shadow:0 30px 80px -30px color-mix(in srgb,var(--lens) 35%,transparent)}
+.hub figure img{width:100%;height:auto}
+.devs{display:grid;gap:10px;margin-top:26px}
+.dev{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card)}
+.dev i{width:9px;height:9px;border-radius:50%;flex:none;background:var(--ink3)}
+.dev.on i{background:var(--lens);box-shadow:0 0 10px var(--lens)}
+.dev b{font-weight:700}.dev span{color:var(--ink2);font-size:14px;margin-left:auto;text-align:right}
+@media (max-width:900px){.hudgrid{grid-template-columns:1fr 1fr}.hub .wrap{grid-template-columns:1fr;gap:34px}.band{min-height:560px}}
 </style>
 </head>
 <body>
@@ -259,7 +282,9 @@ footer a:hover{color:var(--ink)}
     <a class="logo" href="#"><i aria-hidden="true"></i>Glim</a>
     <nav aria-label="쪽 안내">
       <a href="#story">이런 순간에</a>
+      <a href="#hud">새 렌즈 화면</a>
       <a href="#rooms">이음</a>
+      <a href="#hub">허브</a>
       <a href="#apps">앱 모두 보기</a>
       <a href="#how">설치하기</a>
       <a class="cta magnet" href="#apps">무료로 받기</a>
@@ -271,7 +296,7 @@ footer a:hover{color:var(--ink)}
 <section class="hero" aria-labelledby="hero-t">
   <div class="wrap">
     <div>
-      <span class="eyebrow"><i></i>로키드 글래스 2를 위한 앱 모음</span>
+      <span class="eyebrow"><i></i>국내 AI 안경 앱 허브 · 로키드 글래스 1·2</span>
       <h1 id="hero-t"><span class="line"><span>고개를 들면,</span></span><span class="line"><span class="grad">필요한 게 보입니다</span></span></h1>
       <p class="lede">휴대폰을 꺼내지 않아도 되는 순간이 생깁니다. 열쇠 둔 곳을 기억해 두고, 포스터를 보면 일정을 잡고, 밤하늘엔 별자리를 그려 줍니다.</p>
       <div class="acts">
@@ -280,7 +305,7 @@ footer a:hover{color:var(--ink)}
       </div>
       <div class="facts">
         <div><b><span class="count" data-to="44">0</span>개</b><span>받을 수 있는 앱</span></div>
-        <div><b>무료</b><span>광고도 없어요</span></div>
+        <div><b>무료</b><span>앱 안에 광고 없음</span></div>
         <div><b>케이블 없이</b><span>휴대폰으로 설치</span></div>
       </div>
     </div>
@@ -332,6 +357,22 @@ footer a:hover{color:var(--ink)}
   </div>
 </section>
 
+
+<section class="band reveal" id="hud" aria-labelledby="hud-t">
+  <img src="img/hero.webp" alt="스마트 안경 렌즈 너머로 보이는 밤거리와 초록 HUD" loading="lazy" width="1600" height="896">
+  <div class="wrap">
+    <span class="eyebrow"><i></i>새 렌즈 화면</span>
+    <h2 id="hud-t">모든 앱이 한 가지<br><span class="grad">HUD 언어</span>로 말합니다</h2>
+    <p>모서리 괄호와 훑고 지나가는 빛, 말하면 자라는 고리, 생각할 때 도는 호. Glim 앱 마흔 개 남짓이 같은 렌즈 화면을 씁니다. 검은 곳은 비치고 초록 선만 떠서, 앞을 가리지 않습니다.</p>
+    <div class="hudgrid">
+      <div><b>듣는 고리</b><span>목소리 크기에 맞춰 바퀴살이 자랍니다</span></div>
+      <div><b>생각하는 호</b><span>두 겹 호가 마주 돌며 답을 기다립니다</span></div>
+      <div><b>각진 단추</b><span>지금 할 수 있는 손짓만 아래에</span></div>
+      <div><b>로키드 1·2 모두</b><span>480×398, 480×380 화면에 맞춰 커집니다</span></div>
+    </div>
+  </div>
+</section>
+
 <section class="rooms" id="rooms" aria-labelledby="rooms-t">
   <div class="wrap">
     <div class="reveal">
@@ -345,12 +386,33 @@ footer a:hover{color:var(--ink)}
         <div class="feat reveal d2"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M10 17h4"/></svg></div><div><b>휴대폰에서 읽고 정리하기</b><span>안경에서 하던 대화를 휴대폰으로 열어 길게 읽고 타자로 이어 갑니다. 방 합치기·지우기도 휴대폰에서.</span></div></div>
         <div class="feat reveal d2"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg></div><div><b>보고 묻기</b><span>궁금한 것을 바라보고 쓸어 넘기면 한 장 찍고 묻습니다. "이거 뭐야?", "영어로 읽어 줘"처럼요.</span></div></div>
         <div class="feat reveal d3"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 16 0v5a3 3 0 0 1-3 3h-1"/><path d="M8 20H7a3 3 0 0 1-3-3v-5"/><path d="M9 13h.01M15 13h.01"/></svg></div><div><b>Claude 가 안경으로 봅니다</b><span>Claude·ChatGPT 에 연결해 두면 "보드 찍어 줘", "움직이는 걸 영상으로 보여 줘" 같은 부탁이 렌즈에 뜨고, 톡 한 번에 건너갑니다.</span></div></div>
+        <div class="feat reveal d3"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></div><div><b>내 서버에서 도는 공개판</b><span>누구나 받을 수 있는 "이음"은 내 Cloudflare 무료 계정에 서버를 하나 만들어 그 주소를 넣고 씁니다. 대화는 내 서버에만 남아요. <a href="ieum/" style="color:var(--lens)">서버 만드는 법 →</a></span></div></div>
         <div class="feat reveal d3"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg></div><div><b>기록은 내 것, 날아가지 않게</b><span>대화는 내 계정에만 저장되고, 사본을 한 벌 더 둡니다. 실수로 지워도 30일 동안 되살릴 수 있어요.</span></div></div>
       </div>
     </div>
     <div class="chat reveal d2" aria-label="이음 예시">
       <div class="tabs" id="chatTabs"><span class="on">제주 여행</span><span>이사 준비</span><span>코딩 공부</span></div>
       <div class="msgs" id="chatMsgs"></div>
+    </div>
+  </div>
+</section>
+
+
+<section class="hub" id="hub" aria-labelledby="hub-t">
+  <div class="wrap">
+    <figure class="reveal"><img src="img/hub.webp" alt="여러 스마트 안경이 초록 선으로 이어진 모습" loading="lazy" width="1400" height="783"></figure>
+    <div class="reveal d1">
+      <span class="eyebrow"><i></i>국내 AI 안경 허브</span>
+      <div class="head" style="margin:18px 0 0">
+        <h2 id="hub-t">안경이 바뀌어도,<br>앱은 여기서</h2>
+        <p>Glim 은 한국어로 바로 쓰는 AI 안경 앱을 한곳에 모읍니다. 지금은 로키드 글래스부터 시작했고, 다른 AI 안경도 하나씩 넓혀 갑니다. 안경마다 화면과 손짓이 달라도 같은 앱을 같은 방식으로 쓰게 만드는 것이 목표입니다.</p>
+      </div>
+      <div class="devs">
+        <div class="dev on"><i></i><b>로키드 글래스 2</b><span>지원 · 480×380</span></div>
+        <div class="dev on"><i></i><b>로키드 글래스 1</b><span>지원 · 480×398</span></div>
+        <div class="dev"><i></i><b>다른 AI 안경</b><span>준비 중 · 원하는 기기를 알려 주세요</span></div>
+      </div>
+      <p style="color:var(--ink3);font-size:14px;margin-top:16px">원하는 안경이나 앱이 있으면 <a href="mailto:koreabizdata@gmail.com" style="color:var(--lens)">koreabizdata@gmail.com</a> 으로 알려 주세요.</p>
     </div>
   </div>
 </section>
@@ -387,10 +449,10 @@ footer a:hover{color:var(--ink)}
   <div class="wrap">
     <div class="head center reveal"><h2 id="faq-t">자주 묻는 것</h2></div>
     <div class="faq" id="faqList">
-      <div class="q reveal"><button type="button" aria-expanded="false">정말 무료인가요?<i aria-hidden="true"></i></button><div class="a"><div><p>네, 앱은 모두 무료이고 광고도 없습니다. 다만 AI가 답하는 기능은 쓰는 분의 API 키로 돌아가서, 쓴 만큼 그 회사에 요금이 나갑니다. AI를 쓰지 않는 앱(수평, 높이 재기, 버스, 타이머 같은)은 아무 비용이 없어요.</p></div></div></div>
+      <div class="q reveal"><button type="button" aria-expanded="false">정말 무료인가요?<i aria-hidden="true"></i></button><div class="a"><div><p>네, 앱은 모두 무료이고 앱 안에는 광고가 없습니다. 이 소개 사이트에는 운영비를 위해 광고가 붙을 수 있어요. 다만 AI가 답하는 기능은 쓰는 분의 API 키로 돌아가서, 쓴 만큼 그 회사에 요금이 나갑니다. AI를 쓰지 않는 앱(수평, 높이 재기, 버스, 타이머 같은)은 아무 비용이 없어요.</p></div></div></div>
       <div class="q reveal"><button type="button" aria-expanded="false">찍은 사진이나 대화는 어디로 가나요?<i aria-hidden="true"></i></button><div class="a"><div><p>사진은 질문할 때 내가 고른 AI에만 잠깐 보내지고 저장하지 않습니다. 기억 앱의 기록은 안경 안에만 남고, 며칠 뒤 스스로 지워집니다. 대화방은 내 Cloudflare 계정에만 저장됩니다. 저희 서버는 따로 없어요.</p></div></div></div>
       <div class="q reveal"><button type="button" aria-expanded="false">실제 안경에서 다 잘 되나요?<i aria-hidden="true"></i></button><div class="a"><div><p>솔직히 말씀드리면 아직 하나씩 실제 안경으로 확인하는 중입니다. 시험판이라 생각해 주시고, 이상한 점은 알려 주시면 바로 고칩니다. 확인이 끝난 앱은 자세히 보기 쪽에 따로 표시해 둡니다.</p></div></div></div>
-      <div class="q reveal"><button type="button" aria-expanded="false">다른 스마트 안경에서도 되나요?<i aria-hidden="true"></i></button><div class="a"><div><p>지금은 로키드 글래스 2에 맞춰 만들었습니다. 화면 크기와 터치패드가 다른 안경에서는 제대로 보이지 않을 수 있어요.</p></div></div></div>
+      <div class="q reveal"><button type="button" aria-expanded="false">다른 스마트 안경에서도 되나요?<i aria-hidden="true"></i></button><div class="a"><div><p>로키드 글래스 1과 2에서 씁니다. 두 안경은 같은 운영체제에 화면 크기만 조금 달라서, 렌즈 화면이 크기에 맞춰 커집니다. 다른 AI 안경은 하나씩 넓혀 가는 중이에요. 실제 기기 확인은 로키드 글래스 2부터 하고 있습니다.</p></div></div></div>
       <div class="q reveal"><button type="button" aria-expanded="false">안경 기본 AI 비서와 뭐가 다른가요?<i aria-hidden="true"></i></button><div class="a"><div><p>기본 비서는 대화를 이어 기억하지 못하고, 주제별로 나눌 수도 없습니다. 대화방을 쓰면 주제마다 방이 생기고, 내가 고른 AI(ChatGPT나 Claude 같은)로 이전 이야기를 이어서 답합니다.</p></div></div></div>
     </div>
   </div>
@@ -412,6 +474,9 @@ footer a:hover{color:var(--ink)}
     <nav aria-label="바닥 안내">
       <a href="details.html">자세히 보기 (만드는 사람용)</a>
       <a href="https://github.com/pengveloper/glim">GitHub</a>
+      <a href="ieum/">이음 공개판 서버 만들기</a>
+      <a href="https://oddunit.co.kr/privacy/">개인정보 처리방침</a>
+      <a href="mailto:koreabizdata@gmail.com">문의</a>
       <a href="https://oddunit.co.kr">오드유닛</a>
     </nav>
   </div>
@@ -450,7 +515,7 @@ var APPS = [
   ["sky","하늘","추천","밤하늘을 올려다보면 별자리 선과 행성 이름이 그 자리에 떠오릅니다."],
   ["ask","보고 묻기","추천","눈앞에 보이는 걸 그대로 물어보세요. 사진을 보고 AI가 답합니다."],
   ["talk","라이브 통역","추천","외국인과 마주 보고 대화하세요. 상대 말은 자막으로, 내 말은 스피커로."],
-  ["room","이음","새로 나옴","한 방에서 계속 이야기하고, 다른 방 이야기까지 기억해 답합니다. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."],
+  ["ieum","이음","새로 나옴","한 방에서 계속 이야기하고, 다른 방 이야기까지 기억해 답합니다. 기록은 내 Cloudflare 서버에만. 쓸어 넘겨 찍고 묻기, Claude·ChatGPT 의 사진·영상 부탁도 받아요."],
   ["plan","평면도","새로 나옴","방 모서리를 한 번씩 바라보면 평면도와 넓이가 나옵니다. 줄자 없이."],
   ["flip","눈짓 스위치","새로 나옴","스탠드를 바라보고 고개를 끄덕이면 불이 켜집니다. 쓰던 스마트 플러그 그대로."],
   ["stick","붙임쪽지","새로 나옴","현관에 \"우산 챙기기\"를 붙여 두세요. 다음에 그쪽을 보면 쪽지가 보입니다."],
