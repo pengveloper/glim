@@ -258,7 +258,7 @@ footer a:hover{color:var(--ink)}
 .band .wrap{position:relative;z-index:1;padding-bottom:64px;width:100%}
 .band h2{font-size:clamp(30px,4.6vw,52px);line-height:1.18;letter-spacing:-.02em;font-weight:800;max-width:720px;margin:14px 0 14px}
 .band p{color:var(--ink2);max-width:640px}
-.hudgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:34px}
+.hudgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:34px}
 .hudgrid div{background:color-mix(in srgb,var(--card) 82%,transparent);border:1px solid var(--line2);border-radius:16px;padding:16px 16px 14px;backdrop-filter:blur(8px)}
 .hudgrid b{display:block;color:var(--lens);font-size:15px;margin-bottom:4px}
 .hudgrid span{color:var(--ink2);font-size:14px;line-height:1.55}
@@ -271,6 +271,10 @@ footer a:hover{color:var(--ink)}
 .dev.on i{background:var(--lens);box-shadow:0 0 10px var(--lens)}
 .dev b{font-weight:700}.dev span{color:var(--ink2);font-size:14px;margin-left:auto;text-align:right}
 @media (max-width:900px){.hudgrid{grid-template-columns:1fr 1fr}.hub .wrap{grid-template-columns:1fr;gap:34px}.band{min-height:560px}}
+.lensshot{margin:28px 0 8px;border:1px solid rgba(110,247,160,.25);border-radius:14px;overflow:hidden;background:#000;box-shadow:0 0 40px rgba(110,247,160,.08)}
+.lensshot{max-width:780px}
+.band .lensshot img{position:static;display:block;width:100%;height:auto;object-fit:initial;transform:none;filter:none}
+.lensshot figcaption{font-size:12px;color:var(--dim,#7a9);padding:8px 14px;border-top:1px solid rgba(110,247,160,.15)}
 </style>
 </head>
 <body>
@@ -363,12 +367,15 @@ footer a:hover{color:var(--ink)}
   <div class="wrap">
     <span class="eyebrow"><i></i>새 렌즈 화면</span>
     <h2 id="hud-t">모든 앱이 한 가지<br><span class="grad">HUD 언어</span>로 말합니다</h2>
-    <p>모서리 괄호와 훑고 지나가는 빛, 말하면 자라는 고리, 생각할 때 도는 호. Glim 앱 마흔 개 남짓이 같은 렌즈 화면을 씁니다. 검은 곳은 비치고 초록 선만 떠서, 앞을 가리지 않습니다.</p>
+    <p>로키드 렌즈는 초록 한 색이고, 검은 곳은 비칩니다. 그래서 색 대신 밝기 네 단계와 모양, 움직임으로 뜻을 나눴습니다. Glim 앱 마흔 개 남짓이 모두 같은 화면 말을 씁니다.</p>
+    <figure class="lensshot"><img src="img/lens-screens.webp" alt="실제 렌즈 화면 네 장: 처음 화면, 듣는 중, 메뉴, 타이머" loading="lazy" width="1456" height="1156"><figcaption>실제 렌즈 크기(480×380)로 그린 화면</figcaption></figure>
     <div class="hudgrid">
-      <div><b>듣는 고리</b><span>목소리 크기에 맞춰 바퀴살이 자랍니다</span></div>
-      <div><b>생각하는 호</b><span>두 겹 호가 마주 돌며 답을 기다립니다</span></div>
-      <div><b>각진 단추</b><span>지금 할 수 있는 손짓만 아래에</span></div>
-      <div><b>로키드 1·2 모두</b><span>480×398, 480×380 화면에 맞춰 커집니다</span></div>
+      <div><b>원자로 고리</b><span>기다리면 숨 쉬고, 말하면 소리 막대가 자라고, 생각하면 조각이 돕니다</span></div>
+      <div><b>손짓 표식 독</b><span>톡·쓸기·길게를 그림으로 보여 주고, 할 일만 글로 씁니다</span></div>
+      <div><b>배터리·연결·시각</b><span>머리줄에 늘 떠 있어 확인하러 나갈 일이 없습니다</span></div>
+      <div><b>색 없이 알리는 경고</b><span>겹 괄호와 깜박임, 세모 표지. 단색 렌즈에서도 바로 보입니다</span></div>
+      <div><b>번호 목록·쪽 레일</b><span>몇 번째인지, 몇 쪽 중 어디인지 한눈에</span></div>
+      <div><b>로키드 1·2 모두</b><span>480×398, 480×380 화면과 글자 크게 설정에 맞춰 다시 배치됩니다</span></div>
     </div>
   </div>
 </section>

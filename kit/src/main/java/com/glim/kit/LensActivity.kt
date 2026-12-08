@@ -37,6 +37,7 @@ abstract class LensActivity : Activity() {
         const val HOT = 0xFFFFF0AD.toInt()
         const val RULE = 0xFF1E4F34.toInt()
         const val HOLD_MS = 550L
+        private val ALIGNED = Regex("  |\t|[│┃─━]")
         private const val SWIPE_PX = 60f
         private const val SWIPE_MS = 700L
         private const val ASK_PERMS = 4711
@@ -108,7 +109,7 @@ abstract class LensActivity : Activity() {
 
     private fun pad(bare: Boolean) {
         if (bare) root.setPadding(0, 0, 0, 0)
-        else { val side = maxOf(dp(18f), (frame.width / 480f * 24f).toInt()); root.setPadding(side, insetTop, side, insetBottom) }
+        else { val side = maxOf(dp(18f), (Hud.unit(frame.width, frame.height) * 24f).toInt()); root.setPadding(side, insetTop, side, insetBottom) }
     }
 
     /** 오래 걸리는 일을 하는 동안 머리줄 표지 둘레에 호를 돌립니다. */
@@ -128,15 +129,15 @@ abstract class LensActivity : Activity() {
 
         // 머리줄과 발줄은 HUD 테두리가 그립니다. 글자 자리는 남겨 두되 보이지 않게 둡니다(앱이 읽어 갈 수 있게).
         vHead = text(13f, DIM).apply { isSingleLine = true; visibility = View.GONE }
-        vTitle = text(18f, LENS, bold = true).apply { maxLines = 2; typeface = Typeface.create("sans-serif", Typeface.BOLD); setShadowLayer(8f, 0f, 0f, 0x556EF7A0) }
-        vBig = text(52f, LENS, bold = true).apply { gravity = Gravity.CENTER; isSingleLine = true; visibility = View.GONE }
-        vBody = text(16f, LENS).apply { setLineSpacing(0f, 1.3f) }
+        vTitle = text(20f, LENS, bold = true).apply { maxLines = 2; typeface = Hud.bold; setShadowLayer(10f, 0f, 0f, 0x666EF7A0) }
+        vBig = BigText().apply { gravity = Gravity.CENTER; isSingleLine = true; visibility = View.GONE }
+        vBody = text(17f, Hud.alpha(LENS, Hud.L3)).apply { setLineSpacing(0f, 1.32f); typeface = Hud.sans }
         vFoot = text(13f, DIM).apply { maxLines = 2; visibility = View.GONE }
         canvas = FrameLayout(this)
         canvas.addView(vBody, FrameLayout.LayoutParams(fill, fill))
 
         root.addView(vTitle, LinearLayout.LayoutParams(fill, wrap))
-        root.addView(vBig, LinearLayout.LayoutParams(fill, wrap).apply { topMargin = dp(6f) })
+        root.addView(vBig, LinearLayout.LayoutParams(fill, wrap).apply { topMargin = dp(4f); bottomMargin = dp(6f) })
         root.addView(canvas, LinearLayout.LayoutParams(fill, 0, 1f).apply { topMargin = dp(4f) })
         holder.addView(frame, FrameLayout.LayoutParams(fill, fill))
         holder.addView(root, FrameLayout.LayoutParams(fill, fill))
@@ -144,6 +145,24 @@ abstract class LensActivity : Activity() {
     }
 
     private fun put(v: TextView, s: String) { if (v.text.toString() != s) v.text = s }
+
+    /** 큰 숫자: 기술 글꼴로 빛나게, 네 모서리에 작은 괄호. */
+    private inner class BigText : TextView(this@LensActivity) {
+        private val bp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        init {
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 54f); setTextColor(LENS); includeFontPadding = false
+            typeface = Hud.tech(this@LensActivity); letterSpacing = 0.05f
+            setShadowLayer(14f, 0f, 0f, 0x996EF7A0.toInt())
+            setPadding(0, dp(6f), 0, dp(6f))
+        }
+        override fun onDraw(c: android.graphics.Canvas) {
+            super.onDraw(c)
+            val tw = paint.measureText(text.toString()); if (tw <= 0f) return
+            val u = Hud.unit(rootView.width, rootView.height)
+            val l = (width - tw) / 2f - 14f * u; val r = (width + tw) / 2f + 10f * u
+            Hud.corners(c, android.graphics.RectF(l, 2f, r, height - 2f), 10f * u, u, Hud.alpha(LENS, Hud.L2 + 40), bp)
+        }
+    }
 
     /**
      * 렌즈를 채웁니다. 바뀐 자리만 다시 그립니다.
@@ -154,8 +173,20 @@ abstract class LensActivity : Activity() {
         head: String, title: String = "", body: String = "", foot: String = "",
         big: String = "", hot: Boolean = false,
     ) {
-        put(vHead, head); put(vTitle, title); put(vBody, body); put(vFoot, foot)
+        val screenChanged = vTitle.text.toString() != title || frame.head != head
+        put(vHead, head); put(vTitle, title); put(vFoot, foot)
+        if (vBody.text.toString() != body) {
+            // 줄을 맞춘 표(빈칸 둘 이상, 탭, 선 글자)는 고정폭으로, 나머지 글은 읽기 쉬운 산세리프로.
+            val tf = if (ALIGNED.containsMatchIn(body)) Typeface.MONOSPACE else Hud.sans
+            if (vBody.typeface != tf) vBody.typeface = tf
+            vBody.text = body
+        }
         frame.head = head; frame.foot = foot; frame.hot = hot
+        if (screenChanged && root.isAttachedToWindow && !(wantBare && modal == null)) {
+            // 화면이 바뀌면 글자가 살짝 아래에서 떠오릅니다(숫자만 바뀌는 매초 갱신에는 움직이지 않음).
+            root.animate().cancel(); root.alpha = 0.25f; root.translationY = dp(6f).toFloat()
+            root.animate().alpha(1f).translationY(0f).setDuration(170).start()
+        }
         val tc = if (hot) HOT else LENS
         if (vTitle.currentTextColor != tc) vTitle.setTextColor(tc)
         // 제목이 없으면 그 줄을 접어 본문에 한 줄을 더 줍니다.
@@ -166,7 +197,7 @@ abstract class LensActivity : Activity() {
         if (vBig.visibility != vis) vBig.visibility = vis
         if (big.isNotEmpty()) {
             // 글자가 많으면 줄여서 한 줄에 넣습니다.
-            val size = when { Lens.width(big) <= 7 -> 52f; Lens.width(big) <= 11 -> 38f; else -> 28f }
+            val size = when { Lens.width(big) <= 7 -> 54f; Lens.width(big) <= 11 -> 40f; else -> 28f }
             vBig.setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
             put(vBig, big)
         }

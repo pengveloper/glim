@@ -1,251 +1,618 @@
 package com.glim.kit
 
+import android.Manifest
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
+import android.graphics.DashPathEffect
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.BatteryManager
 import android.text.TextPaint
 import android.text.TextUtils
 import android.view.View
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
 
 /**
- * 렌즈 HUD 의 그림 도구. 모든 Glim 앱이 같은 모양말을 쓰도록 한곳에 둡니다.
+ * 렌즈 HUD 의 그림 도구. 모든 Glim 앱이 같은 모양말을 씁니다.
  *
- * 렌즈는 검정이 비치고 초록이 빛나므로, 면을 칠하지 않고 선과 밝기로만 그립니다.
- * 모서리 괄호, 눈금, 훑고 지나가는 빛, 육각 표지, 단추 알약이 기본 낱말입니다.
+ * 로키드 렌즈는 초록 한 색이고 검정은 비칩니다. 그래서 색이 아니라 밝기 네 단계(L1~L4),
+ * 모양, 움직임으로만 뜻을 나눕니다. 경고도 색이 아니라 겹 괄호와 깜박임, 세모 표지로 알립니다.
+ *
+ * 모양말: 꺾인 머리줄(표지·이름·배터리·시각), 모서리 괄호, 훑는 빛,
+ * 손짓 표식이 달린 아래 독, 가운데 원자로 고리, 번호 목록, 쪽 레일.
  */
 object Hud {
 
+    const val L1 = 55
+    const val L2 = 120
+    const val L3 = 215
+    const val L4 = 255
+
     fun alpha(color: Int, a: Int): Int = (color and 0x00FFFFFF) or (a.coerceIn(0, 255) shl 24)
+    private val G get() = LensActivity.LENS
+    fun g(a: Int) = alpha(G, a)
 
-    /** 네 모서리의 괄호. [grow] 0..1 로 가운데에서 펼쳐지며 나타납니다. */
-    fun brackets(c: Canvas, r: RectF, u: Float, color: Int, p: Paint, grow: Float = 1f) {
-        val arm = 18f * u * grow
-        p.style = Paint.Style.STROKE; p.strokeWidth = max(1.2f, 2f * u); p.color = color; p.strokeCap = Paint.Cap.SQUARE
-        val cx = r.centerX(); val cy = r.centerY()
-        val l = cx + (r.left - cx) * grow; val t = cy + (r.top - cy) * grow
-        val rr = cx + (r.right - cx) * grow; val b = cy + (r.bottom - cy) * grow
-        c.drawLine(l, t, l + arm, t, p); c.drawLine(l, t, l, t + arm, p)
-        c.drawLine(rr, t, rr - arm, t, p); c.drawLine(rr, t, rr, t + arm, p)
-        c.drawLine(l, b, l + arm, b, p); c.drawLine(l, b, l, b - arm, p)
-        c.drawLine(rr, b, rr - arm, b, p); c.drawLine(rr, b, rr, b - arm, p)
+    // ---- 글꼴 ----
+
+    private var techFace: Typeface? = null
+    /** 숫자·시각·작은 영문 표지에 쓰는 기술 글꼴(Chakra Petch, OFL). 한글은 기기 글꼴로 이어 그립니다. */
+    fun tech(ctx: Context): Typeface {
+        techFace?.let { return it }
+        val f = try {
+            val id = ctx.resources.getIdentifier("chakra_petch", "font", ctx.packageName)
+            if (id != 0) ctx.resources.getFont(id) else null
+        } catch (_: Throwable) { null } ?: Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        techFace = f
+        return f
     }
+    val sans: Typeface by lazy { Typeface.create("sans-serif", Typeface.NORMAL) }
+    val medium: Typeface by lazy { Typeface.create("sans-serif-medium", Typeface.NORMAL) }
+    val bold: Typeface by lazy { Typeface.create("sans-serif", Typeface.BOLD) }
 
-    /** 가운데가 밝고 양끝이 사라지는 가로줄. [scan] 0..1 이면 그 자리를 밝은 빛이 지나갑니다. */
-    fun rule(c: Canvas, x0: Float, x1: Float, y: Float, u: Float, color: Int, p: Paint, scan: Float = -1f, reveal: Float = 1f) {
-        val end = x0 + (x1 - x0) * reveal.coerceIn(0f, 1f)
-        p.style = Paint.Style.FILL
-        p.shader = LinearGradient(x0, 0f, x1, 0f, intArrayOf(alpha(color, 30), alpha(color, 170), alpha(color, 30)), null, Shader.TileMode.CLAMP)
-        c.drawRect(x0, y, end, y + max(1f, 1.3f * u), p)
-        p.shader = null
-        // 작은 눈금
-        p.color = alpha(color, 120)
-        var x = x0; var i = 0
-        while (x <= end) { val h = if (i % 4 == 0) 4f * u else 2f * u; c.drawRect(x, y + 2f * u, x + max(1f, u), y + 2f * u + h, p); x += 12f * u; i++ }
-        if (scan in 0f..1f) {
-            val sx = x0 + (x1 - x0) * scan; val w = 46f * u
-            p.shader = LinearGradient(sx - w, 0f, sx + w, 0f, intArrayOf(alpha(color, 0), alpha(color, 255), alpha(color, 0)), null, Shader.TileMode.CLAMP)
-            c.drawRect(sx - w, y - u, sx + w, y + max(2f, 2.4f * u), p)
-            p.shader = null
+    /** 렌즈 크기에 맞춘 단위. 480×380(로키드 2)·480×398(로키드 1) 모두 1 입니다. */
+    fun unit(w: Int, h: Int): Float = min(w / 480f, h / 360f).coerceAtLeast(0.6f)
+
+    // ---- 기기 상태(배터리·연결) ----
+
+    object Status {
+        var battery = -1f; private set
+        var charging = false; private set
+        /** null 이면 알 수 없음(권한 없음). */
+        var net: Boolean? = null; private set
+        private var at = 0L
+
+        fun update(ctx: Context, force: Boolean = false) {
+            val now = System.currentTimeMillis()
+            if (!force && now - at < 20_000L) return
+            at = now
+            try {
+                val i: Intent? = ctx.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+                if (i != null) {
+                    val lv = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1); val sc = i.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+                    battery = if (lv >= 0 && sc > 0) lv / sc.toFloat() else -1f
+                    val st = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+                    charging = st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL
+                }
+            } catch (_: Throwable) {}
+            net = try {
+                if (ctx.checkSelfPermission(Manifest.permission.ACCESS_NETWORK_STATE) != PackageManager.PERMISSION_GRANTED) null
+                else {
+                    val cm = ctx.getSystemService(ConnectivityManager::class.java)
+                    val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
+                    caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                }
+            } catch (_: Throwable) { null }
         }
     }
 
-    /** 육각 표지. 안에 작은 점 하나. [spin] 이 있으면 바깥에 도는 호를 그립니다(일하는 중). */
-    fun emblem(c: Canvas, cx: Float, cy: Float, r: Float, color: Int, p: Paint, spin: Float = -1f) {
-        val hex = Path()
+    // 머리줄 낱말과 손짓 낱말 풀기는 안드로이드 없이 시험할 수 있게 [HudText] 에 둡니다.
+    fun head(h: String) = HudText.head(h)
+    fun chips(foot: String) = HudText.chips(foot)
+    fun chip(raw: String) = HudText.chip(raw)
+    /** 손짓 표식 하나. [s] 는 표식의 지름. */
+    fun glyph(c: Canvas, g: HudText.Gesture, cx: Float, cy: Float, s: Float, color: Int, p: Paint) {
+        val k = s / 2f
+        p.shader = null; p.maskFilter = null
+        p.color = color; p.strokeWidth = max(1.2f, s * 0.11f); p.strokeCap = Paint.Cap.ROUND; p.strokeJoin = Paint.Join.ROUND
+        fun chev(x: Float, dir: Float) {
+            p.style = Paint.Style.STROKE
+            val path = Path().apply { moveTo(x - dir * k * 0.28f, cy - k * 0.5f); lineTo(x + dir * k * 0.22f, cy); lineTo(x - dir * k * 0.28f, cy + k * 0.5f) }
+            c.drawPath(path, p)
+        }
+        when (g) {
+            HudText.Gesture.TAP -> { p.style = Paint.Style.STROKE; c.drawCircle(cx, cy, k * 0.82f, p); p.style = Paint.Style.FILL; c.drawCircle(cx, cy, k * 0.36f, p) }
+            HudText.Gesture.HOLD -> {
+                p.style = Paint.Style.FILL; c.drawCircle(cx, cy, k * 0.28f, p)
+                p.style = Paint.Style.STROKE; c.drawCircle(cx, cy, k * 0.6f, p)
+                c.drawArc(RectF(cx - k * 0.95f, cy - k * 0.95f, cx + k * 0.95f, cy + k * 0.95f), -90f, 270f, false, p)
+            }
+            HudText.Gesture.FWD -> { chev(cx - k * 0.3f, 1f); chev(cx + k * 0.35f, 1f) }
+            HudText.Gesture.PREV -> { chev(cx + k * 0.3f, -1f); chev(cx - k * 0.35f, -1f) }
+            HudText.Gesture.SWIPE -> { chev(cx - k * 0.55f, -1f); chev(cx + k * 0.55f, 1f); p.style = Paint.Style.FILL; c.drawCircle(cx, cy, k * 0.16f, p) }
+            HudText.Gesture.BACK -> {
+                p.style = Paint.Style.STROKE
+                val a = Path().apply {
+                    moveTo(cx + k * 0.75f, cy + k * 0.55f); lineTo(cx + k * 0.75f, cy)
+                    quadTo(cx + k * 0.75f, cy - k * 0.45f, cx + k * 0.25f, cy - k * 0.45f); lineTo(cx - k * 0.75f, cy - k * 0.45f)
+                }
+                c.drawPath(a, p)
+                c.drawPath(Path().apply { moveTo(cx - k * 0.4f, cy - k * 0.85f); lineTo(cx - k * 0.8f, cy - k * 0.45f); lineTo(cx - k * 0.4f, cy - k * 0.05f) }, p)
+            }
+            HudText.Gesture.NONE -> {}
+        }
+    }
+
+    // ---- 작은 부품 ----
+
+    fun hex(cx: Float, cy: Float, r: Float, rot: Float = -90f): Path = Path().apply {
         for (i in 0 until 6) {
-            val a = Math.toRadians((60.0 * i) - 90.0)
-            val x = cx + r * Math.cos(a).toFloat(); val y = cy + r * Math.sin(a).toFloat()
-            if (i == 0) hex.moveTo(x, y) else hex.lineTo(x, y)
+            val a = Math.toRadians((60.0 * i) + rot)
+            val x = cx + r * cos(a).toFloat(); val y = cy + r * sin(a).toFloat()
+            if (i == 0) moveTo(x, y) else lineTo(x, y)
         }
-        hex.close()
-        p.style = Paint.Style.STROKE; p.strokeWidth = max(1.2f, r * 0.16f); p.color = color; p.strokeJoin = Paint.Join.ROUND
-        c.drawPath(hex, p)
-        p.style = Paint.Style.FILL
-        c.drawCircle(cx, cy, r * 0.32f, p)
+        close()
+    }
+
+    /** 빛 번짐. 투명 렌즈에서 선이 또렷하게 떠 보이게 합니다. */
+    fun glow(p: Paint, radius: Float, a: Int = 150) { p.setShadowLayer(radius, 0f, 0f, g(a)) }
+    fun noGlow(p: Paint) { p.clearShadowLayer() }
+
+    /** 육각 표지. [spin] 이 0 이상이면 바깥에 도는 호(일하는 중), [live] 면 숨 쉬는 고리(듣는 중). */
+    fun emblem(c: Canvas, cx: Float, cy: Float, r: Float, p: Paint, spin: Float = -1f, live: Float = -1f) {
+        p.shader = null; p.maskFilter = null
+        p.style = Paint.Style.STROKE; p.strokeWidth = max(1.2f, r * 0.18f); p.color = g(L4); p.strokeJoin = Paint.Join.ROUND
+        c.drawPath(hex(cx, cy, r), p)
+        p.style = Paint.Style.FILL; c.drawCircle(cx, cy, r * 0.34f, p)
         if (spin >= 0f) {
-            p.style = Paint.Style.STROKE; p.strokeWidth = max(1f, r * 0.12f); p.color = alpha(color, 200)
-            val o = RectF(cx - r * 1.55f, cy - r * 1.55f, cx + r * 1.55f, cy + r * 1.55f)
-            c.drawArc(o, spin * 360f, 70f, false, p)
-            c.drawArc(o, spin * 360f + 180f, 70f, false, p)
+            p.style = Paint.Style.STROKE; p.strokeWidth = max(1f, r * 0.14f); p.color = g(220)
+            val o = RectF(cx - r * 1.6f, cy - r * 1.6f, cx + r * 1.6f, cy + r * 1.6f)
+            c.drawArc(o, spin * 360f, 70f, false, p); c.drawArc(o, spin * 360f + 180f, 70f, false, p)
+        }
+        if (live >= 0f) {
+            p.style = Paint.Style.STROKE; p.strokeWidth = max(1f, r * 0.14f)
+            p.color = g((90 + 165 * live.coerceIn(0f, 1f)).toInt())
+            c.drawCircle(cx, cy, r * (1.45f + 0.35f * live.coerceIn(0f, 1f)), p)
         }
     }
 
-    /** 고리 눈금: [n] 개의 짧은 바퀴살. [level] 0..1 만큼 밖으로 자라고 밝아집니다(듣는 중 같은 것). */
-    fun ring(c: Canvas, cx: Float, cy: Float, r: Float, u: Float, color: Int, p: Paint, level: Float, turn: Float, n: Int = 48) {
-        p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND
-        for (i in 0 until n) {
-            val a = Math.toRadians(i * 360.0 / n + turn * 360.0)
-            val wave = (0.5f + 0.5f * Math.sin(i * 0.9 + turn * 12.0).toFloat())
-            val len = r * (0.10f + 0.34f * level.coerceIn(0f, 1f) * wave)
-            p.strokeWidth = max(1f, 1.8f * u); p.color = alpha(color, (90 + 165 * level.coerceIn(0f, 1f) * wave).toInt())
-            val cos = Math.cos(a).toFloat(); val sin = Math.sin(a).toFloat()
-            c.drawLine(cx + cos * r, cy + sin * r, cx + cos * (r + len), cy + sin * (r + len), p)
+    private fun battery(c: Canvas, x: Float, cy: Float, u: Float, level: Float, charging: Boolean, color: Int, p: Paint): Float {
+        val w = 19f * u; val h = 9f * u
+        p.style = Paint.Style.STROKE; p.strokeWidth = max(1f, 1.1f * u); p.color = color
+        c.drawRect(x, cy - h / 2f, x + w, cy + h / 2f, p)
+        p.style = Paint.Style.FILL; c.drawRect(x + w, cy - h * 0.22f, x + w + 2f * u, cy + h * 0.22f, p)
+        val n = (Math.ceil(level * 4.0).toInt()).coerceIn(0, 4)
+        val cw = (w - 2f * u - 3 * 1.4f * u) / 4f
+        for (i in 0 until 4) {
+            p.color = if (i < n) color else g(30)
+            val cx0 = x + 1.5f * u + i * (cw + 1.4f * u)
+            c.drawRect(cx0, cy - h / 2f + 2f * u, cx0 + cw, cy + h / 2f - 2f * u, p)
         }
-        p.strokeWidth = max(1f, 1.4f * u); p.color = alpha(color, 160)
-        c.drawCircle(cx, cy, r * 0.82f, p)
-        p.color = alpha(color, 80)
-        c.drawCircle(cx, cy, r * 0.56f, p)
+        if (charging) {
+            p.color = g(L4)
+            val b = Path().apply { moveTo(x + w * 0.55f, cy - h * 0.75f); lineTo(x + w * 0.38f, cy + h * 0.05f); lineTo(x + w * 0.52f, cy + h * 0.05f); lineTo(x + w * 0.45f, cy + h * 0.75f); lineTo(x + w * 0.66f, cy - h * 0.12f); lineTo(x + w * 0.52f, cy - h * 0.12f); close() }
+            c.drawPath(b, p)
+        }
+        return w + 2f * u
     }
 
-    /** 생각하는 중: 마주 도는 두 겹의 끊긴 호. */
-    fun spinner(c: Canvas, cx: Float, cy: Float, r: Float, u: Float, color: Int, p: Paint, t: Float) {
-        p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND
-        val o = RectF(cx - r, cy - r, cx + r, cy + r)
-        p.strokeWidth = max(1.5f, 2.6f * u); p.color = color
-        for (k in 0 until 3) c.drawArc(o, t * 360f + k * 120f, 70f, false, p)
-        val i = RectF(cx - r * 0.66f, cy - r * 0.66f, cx + r * 0.66f, cy + r * 0.66f)
-        p.strokeWidth = max(1f, 1.6f * u); p.color = alpha(color, 150)
-        for (k in 0 until 4) c.drawArc(i, -t * 540f + k * 90f, 40f, false, p)
+    private fun wifi(c: Canvas, cx: Float, cy: Float, u: Float, ok: Boolean, color: Int, p: Paint) {
+        p.style = Paint.Style.STROKE; p.strokeWidth = max(1f, 1.3f * u); p.color = color; p.strokeCap = Paint.Cap.ROUND
+        val b = cy + 4f * u
+        for (r in floatArrayOf(4f, 7.5f)) c.drawArc(RectF(cx - r * u, b - r * u, cx + r * u, b + r * u), -140f, 100f, false, p)
+        p.style = Paint.Style.FILL; c.drawCircle(cx, b - 0.5f * u, 1.4f * u, p)
+        if (!ok) { p.style = Paint.Style.STROKE; p.color = g(L4); c.drawLine(cx - 6f * u, cy - 5f * u, cx + 6f * u, cy + 5f * u, p) }
+    }
+
+    private fun slashes(c: Canvas, x: Float, cy: Float, u: Float, n: Int, color: Int, p: Paint, h: Float = 9f) {
         p.style = Paint.Style.FILL; p.color = color
-        c.drawCircle(cx, cy, r * 0.14f, p)
-    }
-
-    /** 손짓 안내를 짧게: "앞으로 쓸기: 다음" → "› 다음". */
-    fun shortFoot(foot: String): String = foot
-        .replace("앞으로 쓸기: ", "› ").replace("뒤로 쓸기: ", "‹ ")
-        .replace("길게 누르기: ", "길게 ").replace("길게: ", "길게 ")
-        .replace("뒤로 가기: ", "뒤로 ").replace("탭: ", "탭 ").replace("톡: ", "톡 ")
-        .replace("쓸기: ", "쓸기 ").replace("뒤로: ", "뒤로 ")
-
-    fun pills(foot: String): List<String> = shortFoot(foot).split(" · ").map { it.trim() }.filter { it.isNotEmpty() }
-
-    /** 알약들을 너비에 맞춰 줄에 나눕니다(두 줄까지, 넘치면 뒤의 것은 뺍니다). */
-    fun pillRows(labels: List<String>, width: Float, u: Float, tp: TextPaint): List<List<Pair<String, Float>>> {
-        val rows = ArrayList<ArrayList<Pair<String, Float>>>()
-        var cur = ArrayList<Pair<String, Float>>(); var used = 0f
-        for (s in labels) {
-            var label = s; var w = tp.measureText(label) + 24f * u
-            if (w > width) { label = TextUtils.ellipsize(s, tp, width - 24f * u, TextUtils.TruncateAt.END).toString(); w = width }
-            if (cur.isNotEmpty() && used + w > width) { rows.add(cur); cur = ArrayList(); used = 0f }
-            if (rows.size >= 2) break
-            cur.add(label to w); used += w + 8f * u
+        for (i in 0 until n) {
+            val hx = x + i * 5.5f * u
+            c.drawPath(Path().apply { moveTo(hx + 3f * u, cy - h / 2f * u); lineTo(hx + 5.5f * u, cy - h / 2f * u); lineTo(hx + 2.5f * u, cy + h / 2f * u); lineTo(hx, cy + h / 2f * u); close() }, p)
         }
-        if (cur.isNotEmpty() && rows.size < 2) rows.add(cur)
-        return rows
     }
 
-    /** 알약 하나: 양끝이 각진 HUD 단추. 첫 글자 앞에 작은 표식. */
-    fun pill(c: Canvas, r: RectF, u: Float, label: String, color: Int, edge: Int, p: Paint, tp: TextPaint) {
+    private fun bracket(c: Canvas, x: Float, y: Float, dx: Float, dy: Float, arm: Float, p: Paint) {
+        c.drawLine(x, y, x + dx * arm, y, p); c.drawLine(x, y, x, y + dy * arm, p)
+    }
+
+    /** 사각 자리의 네 모서리에 작은 괄호(큰 숫자를 감쌀 때). */
+    fun corners(c: Canvas, r: RectF, arm: Float, u: Float, color: Int, p: Paint) {
+        p.shader = null; p.style = Paint.Style.STROKE; p.strokeWidth = max(1f, 1.4f * u); p.color = color; p.strokeCap = Paint.Cap.SQUARE
+        bracket(c, r.left, r.top, 1f, 1f, arm, p); bracket(c, r.right, r.top, -1f, 1f, arm, p)
+        bracket(c, r.left, r.bottom, 1f, -1f, arm, p); bracket(c, r.right, r.bottom, -1f, -1f, arm, p)
+    }
+
+    // ---- 머리줄 ----
+
+    /** 머리줄이 차지하는 높이(글자 자리가 시작하는 y). */
+    fun topH(u: Float) = 58f * u
+
+    /**
+     * 테두리 위쪽: 모서리 괄호, 표지·이름, 배터리·연결·시각, 꺾인 머리줄과 훑는 빛.
+     * @param t 초 단위 시각(움직임용) @param boot 0..1 처음 열 때 펼쳐짐 @param scan 0..1 훑는 빛 자리(없으면 -1)
+     * @param live 0..1 듣는 중이면 표지 둘레 고리
+     */
+    fun frameTop(
+        c: Canvas, w: Float, h: Float, u: Float, head: String, alert: Boolean, working: Boolean,
+        t: Float, boot: Float, scan: Float, p: Paint, tp: TextPaint, techFace: Typeface, live: Float = -1f,
+    ) {
+        val m = 8f * u; val ly = 38f * u; val cy = 21f * u
+        val hp = head(head)
+        val al = alert || hp.alert
+        val pulse = if (al) 0.55f + 0.45f * abs(sin(t * PI.toFloat() * 1.2f)) else 1f
+        p.shader = null; p.maskFilter = null; noGlow(p)
+
+        // 모서리 괄호(처음 열 때 가운데서 펼쳐짐)
+        val gr = 0.4f + 0.6f * boot
+        val arm = 14f * u * gr; val bm = 5f * u
+        p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.SQUARE; p.strokeWidth = max(1.2f, 1.8f * u)
+        p.color = g(if (al) (L4 * pulse).toInt() else L2)
+        val cx0 = w / 2f; val cy0 = h / 2f
+        val l = cx0 + (bm - cx0) * gr; val r = cx0 + (w - bm - cx0) * gr; val tt = cy0 + (bm - cy0) * gr; val b = cy0 + (h - bm - cy0) * gr
+        bracket(c, l, tt, 1f, 1f, arm, p); bracket(c, r, tt, -1f, 1f, arm, p); bracket(c, l, b, 1f, -1f, arm, p); bracket(c, r, b, -1f, -1f, arm, p)
+        if (al) {
+            val n = 4f * u; val a2 = arm * 0.6f; p.strokeWidth = max(1f, 1.2f * u)
+            bracket(c, l + n, tt + n, 1f, 1f, a2, p); bracket(c, r - n, tt + n, -1f, 1f, a2, p); bracket(c, l + n, b - n, 1f, -1f, a2, p); bracket(c, r - n, b - n, -1f, -1f, a2, p)
+        }
+
+        // 표지
+        emblem(c, m + 14f * u, cy, 7.5f * u, p, if (working) (t % 1.2f) / 1.2f else -1f, live)
+        var x = m + 30f * u
+        if (al) {
+            p.style = Paint.Style.FILL; p.color = g((L4 * pulse).toInt())
+            c.drawPath(Path().apply { moveTo(x + 7f * u, cy - 7f * u); lineTo(x + 14f * u, cy + 6f * u); lineTo(x, cy + 6f * u); close() }, p)
+            p.color = 0xFF000000.toInt(); c.drawRect(x + 6.2f * u, cy - 2.5f * u, x + 7.8f * u, cy + 2f * u, p)
+            x += 20f * u
+        }
+
+        // 오른쪽: 배터리 · 연결 · 시각
+        tp.shader = null; tp.clearShadowLayer()
+        tp.typeface = techFace; tp.textSize = 18f * u; tp.color = g(L3)
+        val time = clock.format(Date())
+        val tw = tp.measureText(time)
+        var rx = w - m - 6f * u - tw
+        c.drawText(time, rx, cy + 5.6f * u, tp)
+        rx -= 9f * u
+        p.style = Paint.Style.STROKE; p.strokeWidth = 1f; p.color = g(L1); c.drawLine(rx, cy - 7f * u, rx, cy + 7f * u, p)
+        rx -= 7f * u
+        if (Status.battery >= 0f) {
+            val bw = 21f * u
+            battery(c, rx - bw, cy, u, Status.battery, Status.charging, g(if (Status.battery < 0.15f && !Status.charging) (L4 * pulse).toInt() else L2 + 40), p)
+            rx -= bw + 9f * u
+        }
+        Status.net?.let { wifi(c, rx - 6f * u, cy, u, it, g(L2 + 40), p); rx -= 16f * u }
+
+        // 이름
+        tp.typeface = medium; tp.textSize = 17f * u; tp.color = g(L4)
+        val name = TextUtils.ellipsize(hp.text, tp, max(10f, rx - x - 60f * u), TextUtils.TruncateAt.END).toString()
+        tp.setShadowLayer(6f * u, 0f, 0f, g(90))
+        c.drawText(name, x, cy + 6f * u, tp)
+        tp.clearShadowLayer()
+        val ne = x + tp.measureText(name)
+        slashes(c, ne + 12f * u, cy, u, 4, g(if (al) (L4 * pulse).toInt() else L1 + 10), p)
+
+        // 꺾인 머리줄과 눈금
+        val sx = min(max(ne + 44f * u, w * 0.36f), w * 0.6f)
+        val line = Path().apply { moveTo(m, ly); lineTo(sx, ly); lineTo(sx + 7f * u, ly + 7f * u); lineTo(w - m, ly + 7f * u) }
+        val reveal = boot.coerceIn(0f, 1f)
+        c.save(); c.clipRect(0f, 0f, m + (w - 2 * m) * reveal, h)
+        p.style = Paint.Style.STROKE; p.strokeWidth = max(1f, 1.2f * u); p.color = g(L2); c.drawPath(line, p)
+        p.style = Paint.Style.FILL; p.color = g(L1)
+        var tx = sx + 18f * u; var i = 0
+        while (tx < w - m - 2f * u) { val th = if (i % 5 == 0) 4f * u else 2f * u; c.drawRect(tx, ly + 9f * u, tx + max(1f, u), ly + 9f * u + th, p); tx += 8f * u; i++ }
+        c.restore()
+        // 훑는 빛
+        if (scan in 0f..1f) {
+            val px = m + (w - 2 * m) * scan
+            val py = if (px < sx) ly else if (px < sx + 7f * u) ly + (px - sx) else ly + 7f * u
+            p.shader = android.graphics.RadialGradient(px, py, 40f * u, intArrayOf(g(255), g(0)), null, Shader.TileMode.CLAMP)
+            p.style = Paint.Style.STROKE; p.strokeWidth = max(2f, 2.4f * u); c.drawPath(line, p); p.shader = null
+        }
+        // 일하는 중: 눈금 위를 오가는 막대
+        if (working) {
+            val ph = (t % 1.6f) / 1.6f
+            val x0 = sx + 18f * u + (w - m - sx - 60f * u) * ph
+            p.style = Paint.Style.FILL; p.color = g(L4); glow(p, 6f * u)
+            c.drawRect(x0, ly + 6f * u, x0 + 36f * u, ly + 8.2f * u, p); noGlow(p)
+        }
+    }
+
+    // ---- 아래 독 ----
+
+    class DockRow(val chips: List<Pair<HudText.Chip, Float>>)
+    class Dock(val rows: List<DockRow>, val fs: Float, val top: Float, private val u: Float) {
+        /** 글자 자리가 끝나는 y. */
+        val contentBottom get() = top - 10f * u
+    }
+
+    private const val DOCK_H = 32f
+
+    private fun rowsFor(list: List<HudText.Chip>, maxW: Float, u: Float, fs: Float, tp: TextPaint): List<DockRow> {
+        tp.textSize = fs
+        val rows = ArrayList<ArrayList<Pair<HudText.Chip, Float>>>().apply { add(ArrayList()) }
+        var used = 0f; val gap = 8f * u
+        for (ch in list) {
+            tp.typeface = if (ch.g == HudText.Gesture.NONE) sans else medium
+            val w0 = if (ch.g == HudText.Gesture.NONE) tp.measureText(ch.label) + 18f * u else tp.measureText(ch.label) + fs * 0.95f + 30f * u
+            val w = min(w0, maxW)
+            if (rows.last().isNotEmpty() && used + gap + w > maxW) {
+                if (rows.size >= 2) break
+                rows.add(ArrayList()); used = 0f
+            }
+            if (rows.last().isNotEmpty()) used += gap
+            rows.last().add(ch to w); used += w
+        }
+        return rows.filter { it.isNotEmpty() }.map { DockRow(it) }
+    }
+
+    /** 독의 줄 나눔과 위치를 잽니다. 그리기와 글자 자리 재기가 같은 셈을 씁니다. */
+    fun dock(w: Float, h: Float, u: Float, foot: String, scale: Float, tp: TextPaint): Dock {
+        val list = chips(foot)
+        if (list.isEmpty()) return Dock(emptyList(), 0f, h - 4f * u, u)
+        val m = 8f * u; val maxW = w - 2 * (m + 20f * u)
+        var fs = 16.5f * u * min(scale, 1.15f)
+        var rows = rowsFor(list, maxW, u, fs, tp)
+        if (rows.size > 1) { val r2 = rowsFor(list, maxW, u, fs * 0.88f, tp); if (r2.size == 1) { rows = r2; fs *= 0.88f } }
+        val hh = DOCK_H * u
+        val top = h - 12f * u - rows.size * hh - (rows.size - 1) * 6f * u
+        return Dock(rows, fs, top, u)
+    }
+
+    fun drawDock(c: Canvas, w: Float, u: Float, d: Dock, alert: Boolean, t: Float, boot: Float, p: Paint, tp: TextPaint) {
+        if (d.rows.isEmpty()) return
+        val m = 8f * u; val hh = DOCK_H * u; val gap = 8f * u
+        val pulse = if (alert) 0.6f + 0.4f * abs(sin(t * PI.toFloat() * 1.2f)) else 1f
+        var y = d.top + (1f - boot.coerceIn(0f, 1f)) * 14f * u
+        var first = true
+        p.shader = null; noGlow(p)
+        for ((ri, row) in d.rows.withIndex()) {
+            val tot = row.chips.sumOf { it.second.toDouble() }.toFloat() + gap * (row.chips.size - 1)
+            var x = (w - tot) / 2f
+            val cy = y + hh / 2f
+            if (ri == d.rows.size - 1) {
+                p.style = Paint.Style.STROKE; p.strokeWidth = max(1f, u); p.color = g(L1)
+                c.drawLine(m + 4f * u, cy, x - 7f * u, cy, p); c.drawLine(x + tot + 7f * u, cy, w - m - 4f * u, cy, p)
+                slashes(c, m + 6f * u, cy, u, 3, g(L1 + 20), p, 8f)
+                slashes(c, w - m - 20f * u, cy, u, 3, g(L1 + 20), p, 8f)
+            }
+            for ((ch, cw) in row.chips) {
+                if (ch.g == HudText.Gesture.NONE) {
+                    p.style = Paint.Style.FILL; p.color = g(L2 + 20)
+                    c.drawPath(Path().apply { moveTo(x + 4f * u, cy - 3.5f * u); lineTo(x + 7.5f * u, cy); lineTo(x + 4f * u, cy + 3.5f * u); lineTo(x + 0.5f * u, cy); close() }, p)
+                    tp.typeface = sans; tp.textSize = d.fs; tp.color = g(L2 + 60)
+                    c.drawText(TextUtils.ellipsize(ch.label, tp, cw - 14f * u, TextUtils.TruncateAt.END).toString(), x + 14f * u, cy + d.fs * 0.36f, tp)
+                    x += cw + gap; continue
+                }
+                val prim = first
+                val pt = 7f * u
+                val shape = Path().apply {
+                    moveTo(x + pt, y); lineTo(x + cw - pt, y); lineTo(x + cw, cy); lineTo(x + cw - pt, y + hh); lineTo(x + pt, y + hh); lineTo(x, cy); close()
+                }
+                if (prim) {
+                    p.style = Paint.Style.FILL; p.color = g((30 * pulse).toInt()); c.drawPath(shape, p)
+                    p.style = Paint.Style.STROKE; p.strokeWidth = max(1.2f, 1.6f * u); p.color = g((L4 * pulse).toInt()); glow(p, 8f * u, (140 * pulse).toInt())
+                    c.drawPath(shape, p); noGlow(p)
+                } else {
+                    p.style = Paint.Style.STROKE; p.strokeWidth = max(1f, 1.2f * u); p.color = g(L2); c.drawPath(shape, p)
+                }
+                val gs = d.fs * 0.95f; val gx = x + pt + 5f * u + gs / 2f
+                val tone = if (prim) L4 else L3 - 25
+                glyph(c, ch.g, gx, cy, gs, g(tone), p)
+                p.style = Paint.Style.STROKE; p.strokeWidth = 1f; p.color = g(if (prim) L2 + 20 else L1)
+                val dx = gx + gs / 2f + 6f * u
+                c.drawLine(dx, cy - gs * 0.45f, dx, cy + gs * 0.45f, p)
+                tp.typeface = medium; tp.textSize = d.fs; tp.color = g(tone)
+                c.drawText(TextUtils.ellipsize(ch.label, tp, max(4f, cw - (gs + 30f * u)), TextUtils.TruncateAt.END).toString(), dx + 6f * u, cy + d.fs * 0.36f, tp)
+                first = false
+                x += cw + gap
+            }
+            y += hh + 6f * u
+        }
+    }
+
+    // ---- 원자로 고리 ----
+
+    enum class CoreMode { IDLE, LISTEN, THINK }
+
+    /** 가운데 고리. 기다릴 때는 숨 쉬고, 들을 때는 소리 막대가 바깥으로 자라고, 생각할 때는 조각이 차례로 밝아집니다. */
+    fun core(c: Canvas, cx: Float, cy: Float, r: Float, u: Float, mode: CoreMode, t: Float, level: Float, p: Paint) {
+        p.shader = null; p.maskFilter = null; noGlow(p); p.pathEffect = null
+        p.strokeCap = Paint.Cap.BUTT
+        val breathe = 0.5f + 0.5f * sin(t * 2f * PI.toFloat() / 3.6f)
+        val lv = level.coerceIn(0f, 1f)
+        p.style = Paint.Style.STROKE; p.strokeWidth = max(1f, 1.2f * u); p.color = g(L2)
+        c.drawCircle(cx, cy, r, p)
+        val out = (if (mode == CoreMode.LISTEN) 3f else 8f) * u
+        p.color = g(L3); p.strokeWidth = max(1f, 1.4f * u)
+        for (k in 0 until 4) {
+            val a = k * PI.toFloat() / 2f; val co = cos(a); val si = sin(a)
+            c.drawLine(cx + co * (r - 5f * u), cy + si * (r - 5f * u), cx + co * (r + out), cy + si * (r + out), p)
+        }
+        p.strokeWidth = max(1f, 0.9f * u)
+        for (i in 0 until 60) {
+            val a = i * PI.toFloat() / 30f; val ln = if (i % 5 == 0) 5f * u else 2.5f * u
+            p.color = g(if (i % 5 == 0) L2 else L1)
+            val co = cos(a); val si = sin(a)
+            c.drawLine(cx + co * r * 0.86f, cy + si * r * 0.86f, cx + co * (r * 0.86f - ln), cy + si * (r * 0.86f - ln), p)
+        }
+        // 도는 호 두 개
+        val spd = when (mode) { CoreMode.THINK -> 1.1f; CoreMode.LISTEN -> 0.35f; else -> 0.08f }
+        val rot = t * spd * 360f
+        p.color = g(L4); p.strokeWidth = max(1.6f, 2.6f * u); glow(p, 6f * u, 140)
+        val ro = RectF(cx - r - 5f * u, cy - r - 5f * u, cx + r + 5f * u, cy + r + 5f * u)
+        c.drawArc(ro, rot, 49f, false, p); c.drawArc(ro, rot + 180f, 49f, false, p)
+        noGlow(p)
+        // 안쪽 조각 고리
+        val r0 = r * 0.48f; val r1 = r * 0.68f
+        val o1 = RectF(cx - r1, cy - r1, cx + r1, cy + r1); val o0 = RectF(cx - r0, cy - r0, cx + r0, cy + r0)
+        val spinIn = if (mode == CoreMode.THINK) -t * 1.6f * 180f / PI.toFloat() else 0f
+        for (k in 0 until 6) {
+            val a0 = k * 60f - 90f + 6f + spinIn
+            val on = when (mode) {
+                CoreMode.THINK -> if (floor(t * 6f).toInt() % 6 == k) 1f else 0.3f
+                CoreMode.LISTEN -> 0.45f + 0.55f * lv
+                else -> 0.35f + 0.35f * breathe
+            }
+            val seg = Path().apply { arcTo(o1, a0, 48f, true); arcTo(o0, a0 + 48f, -48f); close() }
+            p.style = Paint.Style.FILL; p.color = g((60 * on).toInt()); c.drawPath(seg, p)
+            p.style = Paint.Style.STROKE; p.strokeWidth = max(1f, 1.1f * u); p.color = g((L2 + 100 * on).toInt()); c.drawPath(seg, p)
+        }
+        // 가운데 육각과 표식
+        p.style = Paint.Style.STROKE; p.strokeWidth = max(1.2f, 1.8f * u); p.color = g(L4); glow(p, 8f * u, 170)
+        c.drawPath(hex(cx, cy, r * 0.32f), p); noGlow(p)
+        p.color = g(L4)
+        when (mode) {
+            CoreMode.LISTEN -> {
+                val k = r * 0.32f
+                p.style = Paint.Style.FILL
+                c.drawRoundRect(RectF(cx - k * 0.2f, cy - k * 0.55f, cx + k * 0.2f, cy + k * 0.15f), k * 0.2f, k * 0.2f, p)
+                p.style = Paint.Style.STROKE; p.strokeWidth = max(1.2f, 1.6f * u); p.strokeCap = Paint.Cap.ROUND
+                c.drawArc(RectF(cx - k * 0.38f, cy - k * 0.48f, cx + k * 0.38f, cy + k * 0.28f), 18f, 144f, false, p)
+                c.drawLine(cx, cy + k * 0.3f, cx, cy + k * 0.52f, p)
+            }
+            CoreMode.THINK -> {
+                val k = r * 0.16f; val a = t * 3f
+                val tri = Path()
+                for (i in 0 until 3) { val bb = a + i * 2f * PI.toFloat() / 3f; val x = cx + k * cos(bb); val y = cy + k * sin(bb); if (i == 0) tri.moveTo(x, y) else tri.lineTo(x, y) }
+                tri.close(); p.style = Paint.Style.STROKE; p.strokeWidth = max(1.2f, 1.6f * u); c.drawPath(tri, p)
+            }
+            else -> { p.style = Paint.Style.FILL; c.drawCircle(cx, cy, r * 0.1f * (0.85f + 0.3f * breathe), p) }
+        }
+        // 듣는 중: 소리 막대
+        if (mode == CoreMode.LISTEN) {
+            p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND; p.strokeWidth = max(1f, 1.5f * u)
+            val n = 72; val base = r + 10f * u
+            for (i in 0 until n) {
+                val a = i * 2f * PI.toFloat() / n
+                val wv = 0.5f + 0.5f * sin(i * 0.47f + t * 9f) * sin(i * 0.19f - t * 5f)
+                val ln = r * (0.05f + 0.42f * lv * wv * wv + 0.04f)
+                p.color = g((110 + 145 * wv).toInt())
+                val co = cos(a); val si = sin(a)
+                c.drawLine(cx + co * base, cy + si * base, cx + co * (base + ln), cy + si * (base + ln), p)
+            }
+        }
+        // 생각 중: 거꾸로 도는 점선
+        if (mode == CoreMode.THINK) {
+            p.style = Paint.Style.STROKE; p.strokeWidth = max(1f, 1.2f * u); p.color = g(L2 + 40)
+            p.pathEffect = DashPathEffect(floatArrayOf(3f * u, 5f * u), -t * 40f * u)
+            c.drawCircle(cx, cy, r * 0.78f, p); p.pathEffect = null
+        }
+        p.strokeCap = Paint.Cap.BUTT
+    }
+
+    /** 고리가 그려지는 반지름(바깥 막대·호까지). 자리 셈에 씁니다. */
+    fun coreExtent(r: Float, u: Float, mode: CoreMode) = if (mode == CoreMode.LISTEN) r * 1.51f + 10f * u else r + 8f * u
+
+    /** 작은 영문 표지(READY, LISTENING …). */
+    fun kicker(c: Canvas, x: Float, y: Float, text: String, u: Float, center: Boolean, tp: TextPaint, techFace: Typeface) {
+        tp.clearShadowLayer(); tp.shader = null
+        tp.typeface = techFace; tp.textSize = 13f * u; tp.letterSpacing = 0.25f; tp.color = g(L2 + 30)
+        val tw = tp.measureText(text)
+        c.drawText(text, if (center) x - tw / 2f else x, y, tp)
+        tp.letterSpacing = 0f
+    }
+
+    /** 쪽 레일: 세로 마디마다 한 쪽, 지금 쪽만 굵고 밝게. */
+    fun rail(c: Canvas, x: Float, top: Float, bottom: Float, u: Float, at: Int, of: Int, p: Paint) {
+        if (of < 2) return
+        val gap = 4f * u
+        val seg = (bottom - top - gap * (of - 1)) / of
+        if (seg < 3f * u) return
+        p.shader = null; p.style = Paint.Style.FILL
+        for (i in 0 until of) {
+            val y = top + i * (seg + gap)
+            if (i == at) { p.color = g(L4); glow(p, 6f * u); c.drawRect(x - 1.5f * u, y, x + 1.5f * u, y + seg, p); noGlow(p) }
+            else { p.color = g(if (i < at) L2 else L1); c.drawRect(x - 0.6f * u, y, x + 0.6f * u, y + seg, p) }
+        }
+    }
+
+    /** 가로 그라데이션 띠(고른 줄). */
+    fun band(c: Canvas, r: RectF, u: Float, p: Paint) {
         val cut = r.height() * 0.32f
-        val path = Path().apply {
-            moveTo(r.left + cut, r.top); lineTo(r.right, r.top); lineTo(r.right, r.bottom - cut)
-            lineTo(r.right - cut, r.bottom); lineTo(r.left, r.bottom); lineTo(r.left, r.top + cut); close()
-        }
-        p.style = Paint.Style.FILL; p.color = alpha(edge, 34); c.drawPath(path, p)
-        p.style = Paint.Style.STROKE; p.strokeWidth = max(1f, 1.3f * u); p.color = edge; c.drawPath(path, p)
-        tp.color = color
-        c.drawText(label, r.left + 12f * u, r.centerY() + tp.textSize * 0.36f, tp)
+        val path = Path().apply { moveTo(r.left + cut, r.top); lineTo(r.right, r.top); lineTo(r.right, r.bottom - cut); lineTo(r.right - cut, r.bottom); lineTo(r.left, r.bottom); lineTo(r.left, r.top + cut); close() }
+        p.style = Paint.Style.FILL
+        p.shader = LinearGradient(r.left, 0f, r.right, 0f, intArrayOf(g(64), g(6)), null, Shader.TileMode.CLAMP)
+        c.drawPath(path, p); p.shader = null
+        p.style = Paint.Style.STROKE; p.strokeWidth = max(1.2f, 1.5f * u); p.color = g(L4); glow(p, 7f * u, 130)
+        c.drawPath(path, p); noGlow(p)
+        p.style = Paint.Style.FILL
+        val cy = r.centerY()
+        c.drawPath(Path().apply { moveTo(r.left - 12f * u, cy - 5f * u); lineTo(r.left - 5f * u, cy); lineTo(r.left - 12f * u, cy + 5f * u); close() }, p)
     }
 
-    val clock = SimpleDateFormat("HH:mm", Locale.KOREA)
+    val clock by lazy { SimpleDateFormat("HH:mm", Locale.KOREA) }
+
+    /** 처음 열 때 0→1 로 차오르는 값(감속). */
+    fun ease(x: Float): Float { val k = x.coerceIn(0f, 1f); return 1f - (1f - k) * (1f - k) }
 }
 
 /**
- * 모든 Glim 앱의 렌즈 테두리: 머리줄(육각 표지·제목·시각), 모서리 괄호, 훑는 빛, 아래 단추.
- * 글자 자리는 [LensActivity] 가 그대로 그리고, 이것은 그 둘레만 그립니다.
+ * 모든 Glim 앱의 렌즈 테두리. 머리줄·괄호·아래 독을 그리고, 글자 자리는 [LensActivity] 의 글자들이 씁니다.
  */
 class HudFrame(ctx: Context) : View(ctx) {
 
     var head = ""; set(v) { if (field != v) { field = v; invalidate() } }
     var foot = ""; set(v) { if (field != v) { field = v; relayout(); invalidate() } }
-    var hot = false; set(v) { if (field != v) { field = v; invalidate() } }
-    /** 일하는 중이면 표지 둘레에 호가 돕니다. */
-    var working = false; set(v) { if (field != v) { field = v; invalidate() } }
-    /** 위·아래 테두리가 차지하는 높이가 바뀌면(단추 줄 수) 글자 자리를 맞추라고 알립니다. */
+    var hot = false; set(v) { if (field != v) { field = v; invalidate(); kick() } }
+    /** 일하는 중이면 표지 둘레에 호가 돌고, 머리줄 눈금 위로 막대가 오갑니다. */
+    var working = false; set(v) { if (field != v) { field = v; invalidate(); kick() } }
+    /** 위·아래 테두리가 차지하는 높이가 바뀌면(독 줄 수) 글자 자리를 맞추라고 알립니다. */
     var onInsets: ((top: Int, bottom: Int) -> Unit)? = null
+    /** 글자 크기 배율(독 글자). */
+    var scale = 1f; set(v) { if (field != v) { field = v; relayout(); invalidate() } }
 
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val headP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
-    private val pillP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
+    private val tp = TextPaint(Paint.ANTI_ALIAS_FLAG)
+    private val techFace = Hud.tech(ctx)
     private val born = System.currentTimeMillis()
     private var lastInsets = -1 to -1
 
-    private val u get() = (min(width, height) / 480f).coerceAtLeast(0.6f)
-    private val pad get() = 22f * u
-    private val barH get() = 40f * u
-    private val pillH get() = 28f * u
+    private val u get() = Hud.unit(width, height)
 
     private val tick = object : Runnable {
-        override fun run() { invalidate(); postDelayed(this, if (animating()) 33L else 1000L) }
+        override fun run() {
+            Hud.Status.update(context)
+            invalidate()
+            postDelayed(this, if (animating()) 33L else 1000L)
+        }
     }
+
+    private fun kick() { removeCallbacks(tick); if (isAttachedToWindow) post(tick) }
 
     private fun animating(): Boolean {
         val t = System.currentTimeMillis() - born
-        return t < 700 || working || (t % SWEEP_EVERY) < SWEEP_MS
+        return t < 900 || working || hot || Hud.head(head).alert || (t % SWEEP_EVERY) < SWEEP_MS
     }
 
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); post(tick) }
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); Hud.Status.update(context, force = true); post(tick) }
     override fun onDetachedFromWindow() { removeCallbacks(tick); super.onDetachedFromWindow() }
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { super.onSizeChanged(w, h, ow, oh); relayout() }
 
-    private fun rows(): List<List<Pair<String, Float>>> {
-        pillP.textSize = 13.5f * u
-        return Hud.pillRows(Hud.pills(foot), width - 2 * pad, u, pillP)
-    }
+    private fun dock() = Hud.dock(width.toFloat(), height.toFloat(), u, foot, scale, tp)
 
     private fun relayout() {
         if (width <= 0) return
-        val top = (barH + 14f * u).toInt()
-        val n = rows().size
-        val bottom = (pad * 0.7f + n * (pillH + 7f * u) + (if (n == 0) 6f * u else 6f * u)).toInt()
+        val top = Hud.topH(u).toInt()
+        val bottom = (height - dock().contentBottom).toInt().coerceAtLeast((14f * u).toInt())
         if (lastInsets != top to bottom) { lastInsets = top to bottom; onInsets?.invoke(top, bottom) }
     }
 
     override fun onDraw(c: Canvas) {
         val w = width.toFloat(); val h = height.toFloat()
         if (w <= 0f) return
-        val u = u; val pad = pad; val barH = barH
+        val u = u
         val now = System.currentTimeMillis()
         val age = (now - born).toFloat()
-        val boot = (age / 600f).coerceIn(0f, 1f).let { 1f - (1f - it) * (1f - it) }
-        val accent = if (hot) LensActivity.HOT else LensActivity.LENS
-        val dim = if (hot) Hud.alpha(LensActivity.HOT, 200) else LensActivity.DIM
-
-        // 모서리 괄호
-        Hud.brackets(c, RectF(6f * u, 6f * u, w - 6f * u, h - 6f * u), u, Hud.alpha(accent, 150), p, grow = 0.4f + 0.6f * boot)
-
-        // 머리줄: 육각 표지 · 제목 · 시각
-        val cy = barH / 2f + 4f * u
-        val spin = if (working) ((now % 1200L) / 1200f) else -1f
-        Hud.emblem(c, pad + 8f * u, cy, 8f * u, accent, p, spin)
-        headP.textSize = 15f * u
-        val time = Hud.clock.format(Date(now))
-        val tw = headP.measureText(time)
-        headP.color = dim
-        c.drawText(time, w - pad - tw, cy + headP.textSize * 0.36f, headP)
-        headP.color = if (hot) LensActivity.HOT else accent
-        val hx = pad + 24f * u
-        val label = TextUtils.ellipsize(head.removePrefix("◆ ").removePrefix("◆"), headP, w - pad - tw - 14f * u - hx, TextUtils.TruncateAt.END).toString()
-        c.drawText(label, hx, cy + headP.textSize * 0.36f, headP)
+        val t = (now % 3_600_000L) / 1000f
+        val boot = Hud.ease(age / 600f)
         val phase = (now % SWEEP_EVERY).toFloat()
-        val scan = if (phase < SWEEP_MS && age > 700) phase / SWEEP_MS else if (age < 700) age / 700f else -1f
-        Hud.rule(c, pad, w - pad, barH + 2f * u, u, accent, p, scan, reveal = boot)
-
-        // 아래 단추
-        val rs = rows()
-        var y = h - pad * 0.7f - rs.size * (pillH + 7f * u) + 7f * u
-        for (row in rs) {
-            var x = pad
-            for ((s, pw) in row) {
-                Hud.pill(c, RectF(x, y, x + pw, y + pillH), u, s, if (hot) LensActivity.HOT else dim, if (hot) Hud.alpha(LensActivity.HOT, 190) else LensActivity.RULE, p, pillP)
-                x += pw + 8f * u
-            }
-            y += pillH + 7f * u
-        }
+        val scan = if (age < 800) age / 800f else if (phase < SWEEP_MS) phase / SWEEP_MS else -1f
+        val alert = hot || Hud.head(head).alert
+        Hud.frameTop(c, w, h, u, head, alert, working, t, boot, scan, p, tp, techFace)
+        Hud.drawDock(c, w, u, dock(), alert, t, Hud.ease((age - 150f) / 500f), p, tp)
     }
 
     companion object {
-        private const val SWEEP_EVERY = 6000L
-        private const val SWEEP_MS = 900L
+        private const val SWEEP_EVERY = 8000L
+        private const val SWEEP_MS = 1000L
     }
 }

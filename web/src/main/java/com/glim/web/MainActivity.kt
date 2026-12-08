@@ -73,6 +73,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(saved)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContentView(R.layout.lens)
+        com.glim.kit.HudWrap.attach(this)
 
         vHead = findViewById(R.id.head); vTitle = findViewById(R.id.title)
         vBody = findViewById(R.id.body); vFoot = findViewById(R.id.foot); vAddr = findViewById(R.id.addr)

@@ -9,7 +9,7 @@ object Check : Checks() {
 
     fun run(): Int {
         start()
-        lens(); pose(); nod(); flick(); aim(); fix(); json(); model(); serve(); sky(); world(); deed(); spots(); clip()
+        lens(); pose(); nod(); flick(); aim(); fix(); json(); model(); serve(); sky(); world(); deed(); spots(); clip(); hud()
         return done()
     }
 
@@ -527,6 +527,25 @@ object Check : Checks() {
         same("찾아가는 말", Spots.toward(0.0, 0.0, tv), "오른쪽 90°")
         same("왼쪽 위", Spots.toward(40.0, -10.0, door), "왼쪽 50° · 위 12°")
         same("다 왔을 때", Spots.toward(30.0, -4.0, lamp), "바로 여기")
+    }
+
+    private fun hud() {
+        part("Hud · 손짓 표식과 머리줄")
+        same("탭", HudText.chip("탭: 찍고 묻기"), HudText.Chip(HudText.Gesture.TAP, "찍고 묻기"))
+        same("앞으로 쓸기", HudText.chip("앞으로 쓸기: 지난 답"), HudText.Chip(HudText.Gesture.FWD, "지난 답"))
+        same("길게 누르기", HudText.chip("길게 누르기: 메뉴"), HudText.Chip(HudText.Gesture.HOLD, "메뉴"))
+        same("길게 짧게", HudText.chip("길게: 모두 끄기"), HudText.Chip(HudText.Gesture.HOLD, "모두 끄기"))
+        same("뒤로만", HudText.chip("뒤로"), HudText.Chip(HudText.Gesture.BACK, "뒤로"))
+        same("뒤로: 그만", HudText.chip("뒤로: 그만"), HudText.Chip(HudText.Gesture.BACK, "그만"))
+        same("끝에 톡", HudText.chip("다 말했으면 톡"), HudText.Chip(HudText.Gesture.TAP, "다 말했으면"))
+        same("짧은 표기", HudText.chip("› 보고 묻기"), HudText.Chip(HudText.Gesture.FWD, "보고 묻기"))
+        same("쓸기", HudText.chip("쓸기: 옮기기"), HudText.Chip(HudText.Gesture.SWIPE, "옮기기"))
+        same("안내는 단추가 아님", HudText.chip("잠시만요").g, HudText.Gesture.NONE)
+        same("여럿", HudText.chips("탭: 확인 · 뒤로").map { it.g }, listOf(HudText.Gesture.TAP, HudText.Gesture.BACK))
+        same("머리 경고", HudText.head("▲ 소리 알림"), HudText.Head("소리 알림", alert = true, live = false))
+        same("머리 점", HudText.head("● 기본 대화").text, "기본 대화")
+        same("머리 그림 글자", HudText.head("🎬 집의 영상 부탁").text, "집의 영상 부탁")
+        same("머리 마름모", HudText.head("◆ 보고 묻기").text, "보고 묻기")
     }
 
     private fun clip() {

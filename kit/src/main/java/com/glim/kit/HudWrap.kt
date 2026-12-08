@@ -1,0 +1,94 @@
+package com.glim.kit
+
+import android.app.Activity
+import android.graphics.Typeface
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.TextView
+
+/**
+ * 자기 레이아웃을 쓰는 앱(LensActivity 를 잇지 않는 앱)에 같은 HUD 를 입힙니다. setContentView 다음에 한 줄:
+ *
+ *     HudWrap.attach(this)
+ *
+ * 하는 일:
+ *  - 레이아웃 뒤에 [HudFrame] 을 깔고, id 가 head·foot·clock 인 글자와 1dp 가로줄은 감춥니다.
+ *  - head·foot 글자가 바뀌면 HUD 머리줄과 아래 독으로 옮깁니다("▲ " 로 시작하면 경고 모양).
+ *  - id 가 title 인 글자는 굵은 산세리프에 빛을 줍니다.
+ *  - 나머지 글자는 줄을 맞춘 표(빈칸 둘 이상·탭·선 글자)일 때만 고정폭, 아니면 산세리프로 바꿉니다.
+ *  - 글자 자리의 위아래 여백을 HUD 테두리에 맞춥니다.
+ */
+object HudWrap {
+
+    private val ALIGNED = Regex("  |\\t|[│┃─━]")
+
+    fun attach(a: Activity): HudFrame? {
+        val content = a.findViewById<FrameLayout>(android.R.id.content) ?: return null
+        val root = content.getChildAt(0) ?: return null
+        fun id(name: String): View? {
+            val i = a.resources.getIdentifier(name, "id", a.packageName)
+            return if (i != 0) root.findViewById(i) else null
+        }
+        val head = id("head") as? TextView
+        val foot = id("foot") as? TextView
+        val title = id("title") as? TextView
+        val clock = id("clock")
+
+        content.setBackgroundColor(0xFF000000.toInt())
+        root.setBackgroundColor(0)
+        val frame = HudFrame(a)
+        content.addView(frame, 0, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+
+        val label = try { a.packageManager.getApplicationLabel(a.applicationInfo).toString() } catch (_: Throwable) { "" }
+        frame.head = head?.text?.toString()?.ifBlank { null } ?: label
+        frame.foot = foot?.text?.toString().orEmpty()
+
+        head?.let { v -> v.visibility = View.GONE; v.addTextChangedListener(watch { frame.head = it.ifBlank { label }; frame.hot = it.trimStart().startsWith("▲") }) }
+        foot?.let { v -> v.visibility = View.GONE; v.addTextChangedListener(watch { frame.foot = it }) }
+        clock?.visibility = View.GONE
+        // 감춘 글자를 앱이 다시 보이게 하더라도 HUD 가 그리므로 계속 감춥니다.
+        for (v in listOfNotNull(head, foot, clock)) v.viewTreeObserver.addOnGlobalLayoutListener { if (v.visibility != View.GONE) v.visibility = View.GONE }
+
+        val density = a.resources.displayMetrics.density
+        walk(root) { v ->
+            val lp = v.layoutParams
+            if (v.javaClass == View::class.java && lp != null && lp.height in 1..(4 * density).toInt()) v.visibility = View.GONE
+            if (v is TextView && v !== head && v !== foot && v !== clock) {
+                if (v === title) {
+                    v.typeface = Hud.bold
+                    v.setShadowLayer(10f, 0f, 0f, 0x666EF7A0)
+                } else {
+                    face(v)
+                    v.addTextChangedListener(watch { face(v) })
+                }
+            }
+        }
+
+        val side0 = root.paddingLeft
+        frame.onInsets = { t, b ->
+            val side = maxOf(side0, (Hud.unit(frame.width, frame.height) * 24f).toInt())
+            root.setPadding(side, t, side, b)
+        }
+        return frame
+    }
+
+    private fun face(v: TextView) {
+        val mono = ALIGNED.containsMatchIn(v.text ?: "")
+        val want = if (mono) Typeface.MONOSPACE else Hud.sans
+        if (v.typeface != want) v.typeface = want
+    }
+
+    private fun walk(v: View, f: (View) -> Unit) {
+        f(v)
+        if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i), f)
+    }
+
+    private fun watch(f: (String) -> Unit) = object : TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+        override fun afterTextChanged(s: Editable?) { f(s?.toString().orEmpty()) }
+    }
+}
