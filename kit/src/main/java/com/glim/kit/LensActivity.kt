@@ -1,6 +1,7 @@
 package com.glim.kit
 
 import android.app.Activity
+import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Typeface
 import android.os.Bundle
@@ -37,6 +38,43 @@ abstract class LensActivity : Activity() {
         const val HOT = 0xFFFFF0AD.toInt()
         const val RULE = 0xFF1E4F34.toInt()
         const val HOLD_MS = 550L
+
+        @Volatile private var guarded = false
+        /** 지금 떠 있는 렌즈 화면. 뒷일에서 난 문제를 렌즈에 알립니다. */
+        @Volatile private var onBackground: ((String) -> Unit)? = null
+
+        /**
+         * 앱이 멈추면 그 까닭을 적어 두고(다음에 열 때 렌즈에 한 번 보여 줌), 화면 밖 일에서 난 문제는 앱을 끄지 않습니다.
+         */
+        fun guard(ctx: Context) {
+            if (guarded) return
+            guarded = true
+            val app = ctx.applicationContext
+            val prev = Thread.getDefaultUncaughtExceptionHandler()
+            Thread.setDefaultUncaughtExceptionHandler { t, e ->
+                try {
+                    val top = e.stackTrace.firstOrNull { it.className.startsWith("com.glim") }?.let { " @ ${it.fileName}:${it.lineNumber}" }.orEmpty()
+                    app.getSharedPreferences("glim.crash", Context.MODE_PRIVATE).edit()
+                        .putString("last", "${e.javaClass.simpleName}: ${(e.message ?: "").take(90)}$top (${t.name})").commit()
+                } catch (_: Throwable) {}
+                // 화면 스레드가 아닌 곳(받아 오기·녹음 같은)에서 난 문제는 그 일만 멈추고 앱은 둡니다.
+                if (t !== android.os.Looper.getMainLooper().thread) {
+                    android.util.Log.e("glim", "뒷일 ${t.name} 멈춤", e)
+                    try { app.getSharedPreferences("glim.crash", Context.MODE_PRIVATE).edit().remove("last").apply() } catch (_: Throwable) {}
+                    val say = onBackground
+                    if (say != null) android.os.Handler(android.os.Looper.getMainLooper()).post { say("${e.javaClass.simpleName}: ${(e.message ?: "").take(80)}") }
+                    return@setDefaultUncaughtExceptionHandler
+                }
+                prev?.uncaughtException(t, e)
+            }
+        }
+
+        fun crashNote(ctx: Context): String {
+            val sp = ctx.getSharedPreferences("glim.crash", Context.MODE_PRIVATE)
+            val s = sp.getString("last", "").orEmpty()
+            if (s.isNotEmpty()) sp.edit().remove("last").apply()
+            return s
+        }
         private val ALIGNED = Regex("  |\t|[│┃─━]")
         private const val SWIPE_PX = 60f
         private const val SWIPE_MS = 700L
@@ -69,9 +107,39 @@ abstract class LensActivity : Activity() {
 
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
+        guard(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContentView(build())
+        onBackground = { d -> if (!isFinishing) oops("하던 일이 멈췄습니다", "$d\n뒤로 가서 다시 해 보세요.") }
+        Nod.onSign = { s -> ui.post { Hud.Touch.fire(if (s == Nod.Sign.YES) HudText.Gesture.NOD else HudText.Gesture.SHAKE) } }
+        // 지난번에 앱이 멈췄다면 까닭을 한 번 보여 줍니다(사진으로 알려 주면 바로 고칠 수 있게).
+        val last = crashNote(this)
+        if (last.isNotEmpty()) ui.postDelayed({ if (modal == null) oops("지난번에 앱이 멈췄습니다", last) }, 900)
     }
+
+    // ---- 문제가 생겼을 때 ----
+
+    /** 손짓·되풀이 일에서 생긴 문제를 받아 앱이 꺼지지 않게 합니다. 렌즈에 까닭을 띄우고, 톡 하면 원래 화면으로. */
+    protected fun safe(where: String, run: () -> Unit) {
+        try { run() } catch (e: Throwable) {
+            android.util.Log.e("glim", "$where 에서 문제", e)
+            oopsN++
+            if (oopsN > 6) throw e
+            oops("잠깐 문제가 생겼습니다", "${e.javaClass.simpleName}: ${(e.message ?: "").take(80)}\n($where)")
+        }
+    }
+    private var oopsN = 0
+
+    private fun oops(title: String, detail: String) {
+        try {
+            open(object : Modal {
+                override fun draw() = paint("▲ ${appName()}", title, detail + "\n\n앱은 계속 씁니다.", "탭: 계속하기 · 뒤로: 닫기", hot = true)
+                override fun tap() { close() }
+            })
+        } catch (_: Throwable) {}
+    }
+
+    private fun appName(): String = try { packageManager.getApplicationLabel(applicationInfo).toString() } catch (_: Throwable) { "Glim" }
 
     private fun dp(v: Float): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
@@ -176,6 +244,8 @@ abstract class LensActivity : Activity() {
         big: String = "", hot: Boolean = false,
     ) {
         val screenChanged = vTitle.text.toString() != title || frame.head != head
+        // 아래 단추가 하나도 없는 화면에도 나가는 길은 늘 보입니다.
+        val foot = foot.ifBlank { "뒤로: 닫기" }
         put(vHead, head); put(vTitle, title); put(vFoot, foot)
         if (vBody.text.toString() != body) {
             // 줄을 맞춘 표(빈칸 둘 이상, 탭, 선 글자)는 고정폭으로, 나머지 글은 읽기 쉬운 산세리프로.
@@ -327,11 +397,13 @@ abstract class LensActivity : Activity() {
     private fun fire(a: Int) {
         if (learning) return
         val m = modal
-        when (a) {
-            0 -> if (m != null) m.tap() else tap()
-            1 -> if (m != null) m.next() else next()
-            2 -> if (m != null) m.prev() else prev()
-            3 -> if (m != null) m.hold() else hold()
+        safe("손짓") {
+            when (a) {
+                0 -> if (m != null) m.tap() else tap()
+                1 -> if (m != null) m.next() else next()
+                2 -> if (m != null) m.prev() else prev()
+                3 -> if (m != null) m.hold() else hold()
+            }
         }
     }
 
@@ -356,7 +428,7 @@ abstract class LensActivity : Activity() {
             Hud.Touch.fire(HudText.Gesture.BACK)
             when {
                 modal != null -> close()
-                !back() -> finish()
+                else -> { var done = false; safe("뒤로") { done = back() }; if (!done) finish() }
             }
             return true
         }
@@ -433,11 +505,11 @@ abstract class LensActivity : Activity() {
 
     /** [ms] 마다 되풀이합니다. 앱이 닫히면 저절로 멈춥니다. 돌려준 것을 [stop] 에 주면 그만둡니다. */
     protected fun every(ms: Long, run: () -> Unit): Runnable {
-        val r = object : Runnable { override fun run() { run(); ui.postDelayed(this, ms) } }
+        val r = object : Runnable { override fun run() { safe("되풀이") { run() }; ui.postDelayed(this, ms) } }
         ui.postDelayed(r, ms)
         return r
     }
-    protected fun later(ms: Long, run: () -> Unit): Runnable { val r = Runnable { run() }; ui.postDelayed(r, ms); return r }
+    protected fun later(ms: Long, run: () -> Unit): Runnable { val r = Runnable { safe("기다린 뒤") { run() } }; ui.postDelayed(r, ms); return r }
     protected fun stop(r: Runnable?) { if (r != null) ui.removeCallbacks(r) }
 
     // ---- 권한 ----
@@ -464,6 +536,7 @@ abstract class LensActivity : Activity() {
 
     override fun onDestroy() {
         ui.removeCallbacksAndMessages(null)
+        onBackground = null
         super.onDestroy()
     }
 }

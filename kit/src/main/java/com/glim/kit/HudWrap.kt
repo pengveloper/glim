@@ -26,6 +26,7 @@ object HudWrap {
     private val ALIGNED = Regex("  |\\t|[│┃─━]")
 
     fun attach(a: Activity): HudFrame? {
+        LensActivity.guard(a)
         val content = a.findViewById<FrameLayout>(android.R.id.content) ?: return null
         val root = content.getChildAt(0) ?: return null
         fun id(name: String): View? {
@@ -57,9 +58,15 @@ object HudWrap {
             val lp = v.layoutParams
             if (v.javaClass == View::class.java && lp != null && lp.height in 1..(4 * density).toInt()) v.visibility = View.GONE
             if (v is TextView && v !== head && v !== foot && v !== clock) {
+                val sp = v.textSize / a.resources.displayMetrics.scaledDensity
                 if (v === title) {
                     v.typeface = Hud.bold
+                    if (sp < 20f) v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 20f)
                     v.setShadowLayer(10f, 0f, 0f, 0x666EF7A0)
+                } else if (sp >= 28f) {
+                    // 큰 숫자(거리·시각 같은)는 기술 글꼴로 빛나게
+                    v.typeface = Hud.tech(a); v.letterSpacing = 0.04f
+                    v.setShadowLayer(14f, 0f, 0f, 0x996EF7A0.toInt())
                 } else {
                     face(v)
                     frame.track(v)

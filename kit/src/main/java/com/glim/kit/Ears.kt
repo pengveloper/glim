@@ -50,8 +50,15 @@ class Ears(private val ctx: Context) {
     fun once(lang: String = "ko-KR", to: To) = begin(lang, to, false)
     fun keep(lang: String = "ko-KR", to: To) = begin(lang, to, true)
 
-    private fun begin(lang: String, to: To, keep: Boolean) {
+    private fun begin(lang: String, to0: To, keep: Boolean) {
         stop()
+        // 화면의 표지 고리가 소리에 맞춰 커지게, 소리 크기를 함께 알립니다.
+        val to = object : To by to0 {
+            override fun level(v: Float) { Hud.Work.hear(v); to0.level(v) }
+            override fun heard(said: String) { Hud.Work.quiet(); to0.heard(said) }
+            override fun failed(reason: String) { Hud.Work.quiet(); to0.failed(reason) }
+        }
+        Hud.Work.hear(0f)
         this.lang = lang; this.to = to; going = keep; fails = 0
         if (native) { listen(); return }
         val c = fallback()
@@ -172,6 +179,7 @@ class Ears(private val ctx: Context) {
     val listening: Boolean get() = sr != null || mic != null
 
     fun stop() {
+        if (to != null) Hud.Work.quiet()
         going = false
         take++
         try { mic?.stop() } catch (e: Exception) {}

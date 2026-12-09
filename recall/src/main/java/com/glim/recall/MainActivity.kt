@@ -272,7 +272,7 @@ class MainActivity : LensActivity() {
             }
             Stage.FIND -> {
                 val t = Mem.findTarget.orEmpty(); val s = Mem.findSeen
-                if (s != null) paint("▲ 찾았습니다 · $t", if (s.where == "가운데") "바로 앞" else s.where, s.note, "탭: 닫기 · 앞으로 쓸기: 이게 아님, 계속 찾기", hot = true, big = s.arrow)
+                if (s != null) paint("▲ 찾았습니다 · $t", if (s.where == "가운데") "바로 앞" else s.where, s.note, "탭: 닫기 · 앞으로 쓸기: 다른 곳 찾기", hot = true, big = s.arrow)
                 else paint("◆ 찾는 중 · $t", Mem.status.ifEmpty { "천천히 둘러보세요" }, "고개가 멈출 때마다 한 장씩 봅니다.\n지금까지 ${Mem.findLooks}번 봤습니다.", "탭: 그만")
             }
             Stage.BROWSE -> {

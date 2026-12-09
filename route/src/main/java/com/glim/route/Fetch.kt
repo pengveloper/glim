@@ -38,7 +38,7 @@ class Fetch(private val setup: Setup.Conf) {
      */
     fun go(from: Geo.At, query: String, w: Watcher) {
         dropped = false
-        thread(name = "glim-route") {
+        thread(name = "glim-route") { com.glim.kit.Hud.Work.job {
             try {
                 val dest = coords(query) ?: find(query)
                 if (dropped) return@thread
@@ -55,7 +55,7 @@ class Fetch(private val setup: Setup.Conf) {
             } catch (e: Throwable) {
                 if (!dropped) done { w.failed(why(e)) }
             }
-        }
+        }}
     }
 
     private fun done(run: () -> Unit) = ui.post { if (!dropped) run() }

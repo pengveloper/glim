@@ -110,7 +110,7 @@ class MainActivity : LensActivity() {
         val shot = Switches.next(sw)
         beep(ToneGenerator.TONE_PROP_BEEP)
         say("${sw.name} · ${shot.verb}…")
-        Thread({
+        Thread({ com.glim.kit.Hud.Work.job {
             var status = 0
             try {
                 val c = URL(shot.call.url).openConnection() as HttpURLConnection
@@ -132,7 +132,7 @@ class MainActivity : LensActivity() {
                 beep(if (status in 200..299) ToneGenerator.TONE_PROP_ACK else ToneGenerator.TONE_PROP_NACK)
                 say(text); then?.invoke(text)
             }
-        }, "flip-send").start()
+        }}, "flip-send").start()
     }
 
     override fun tap() {
@@ -162,7 +162,7 @@ class MainActivity : LensActivity() {
         if (spots.isNotEmpty()) items.add("기준 맞추기" to {
             choose("무엇을 보고 맞출까요?", spots.map { s -> name(s.id) to { target = s.id; mode = Mode.ALIGN; sketch.invalidate() } })
         })
-        items.add("휴대폰에서 스위치 넣기" to { phone() })
+        items.add("스위치 넣기 (휴대폰)" to { phone() })
         if (spots.isNotEmpty()) items.add("붙인 것 떼기" to {
             choose("무엇을 뗄까요?", spots.map { s -> name(s.id) to { spots = Spots.drop(spots, s.id); store(); sketch.invalidate() } })
         })

@@ -541,6 +541,8 @@ object Check : Checks() {
         same("짧은 표기", HudText.chip("› 보고 묻기"), HudText.Chip(HudText.Gesture.FWD, "보고 묻기"))
         same("쓸기", HudText.chip("쓸기: 옮기기"), HudText.Chip(HudText.Gesture.SWIPE, "옮기기"))
         same("안내는 단추가 아님", HudText.chip("잠시만요").g, HudText.Gesture.NONE)
+        same("끄덕", HudText.chip("끄덕: 한다"), HudText.Chip(HudText.Gesture.NOD, "한다"))
+        same("가로젓기", HudText.chip("가로젓기: 그만"), HudText.Chip(HudText.Gesture.SHAKE, "그만"))
         same("여럿", HudText.chips("탭: 확인 · 뒤로").map { it.g }, listOf(HudText.Gesture.TAP, HudText.Gesture.BACK))
         same("머리 경고", HudText.head("▲ 소리 알림"), HudText.Head("소리 알림", alert = true, live = false))
         same("머리 점", HudText.head("● 기본 대화").text, "기본 대화")

@@ -48,7 +48,7 @@ class MainActivity : LensActivity() {
 
     /** 환율은 열쇠 없이 받을 수 있는 공개 표에서. 원을 기준으로 받아 뒤집어 씁니다. */
     private fun fetch() {
-        thread(isDaemon = true) {
+        thread(isDaemon = true) { com.glim.kit.Hud.Work.job {
             val body = try {
                 val c = URL("https://open.er-api.com/v6/latest/KRW").openConnection() as HttpURLConnection
                 c.connectTimeout = 6000; c.readTimeout = 8000
@@ -60,7 +60,7 @@ class MainActivity : LensActivity() {
                 keep.edit().putString("rates", body).putLong("ratesAt", ratesAt).apply()
                 redraw()
             }
-        }
+        }}
     }
 
     override fun onResume() {

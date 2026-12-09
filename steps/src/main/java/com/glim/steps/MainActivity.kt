@@ -161,7 +161,7 @@ class MainActivity : LensActivity() {
         if (why.isNotEmpty()) { paint("▲ 단계 안내", why, "", "탭: 다시 말하기", hot = true); return }
         val s = st.now
         if (s == null) {
-            paint("◆ 단계 안내", "탭하고 무엇을 할지 말하세요", "\"라면 끓이기\"\n\"자전거 펑크 때우기\"\n\"셔츠 다리기\"", url ?: "길게: 휴대폰에서 글로 넣기")
+            paint("◆ 단계 안내", "탭하고 무엇을 할지 말하세요", "\"라면 끓이기\"\n\"자전거 펑크 때우기\"\n\"셔츠 다리기\"", url ?: "길게: 휴대폰으로 넣기")
             return
         }
         val left = Guide.left(st, now())

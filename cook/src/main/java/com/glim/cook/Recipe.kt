@@ -72,9 +72,9 @@ object Recipe {
     fun secFrom(text: String): Int? {
         if (!Regex("끓|굽|익히|익힌|볶|찌|삶|재우|재워|기다|두세요|둔다|둡니다|졸이|조리|식히|불리|데치|튀기").containsMatchIn(text)) return null
         var total = 0
-        Regex("(\\d+)\\s*시간").find(text)?.let { total += it.groupValues[1].toInt() * 3600 }
-        Regex("(\\d+)\\s*분").find(text)?.let { total += it.groupValues[1].toInt() * 60 }
-        Regex("(\\d+)\\s*초").find(text)?.let { total += it.groupValues[1].toInt() }
+        Regex("(\\d+)\\s*시간").find(text)?.let { total += (it.groupValues[1].toIntOrNull() ?: 0) * 3600 }
+        Regex("(\\d+)\\s*분").find(text)?.let { total += (it.groupValues[1].toIntOrNull() ?: 0) * 60 }
+        Regex("(\\d+)\\s*초").find(text)?.let { total += it.groupValues[1].toIntOrNull() ?: 0 }
         return if (total > 0) total else null
     }
 

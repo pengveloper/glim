@@ -69,7 +69,7 @@ object Act {
                         .putExtra(AlarmClock.EXTRA_MESSAGE, d["label"]).putExtra(AlarmClock.EXTRA_SKIP_UI, true),
                         "알람 ${d["time"]}", d["label"], "알람을 맞췄습니다")
                 }
-                Deed.Kind.TIMER -> open(ctx, Intent(AlarmClock.ACTION_SET_TIMER).putExtra(AlarmClock.EXTRA_LENGTH, d["seconds"].toInt())
+                Deed.Kind.TIMER -> open(ctx, Intent(AlarmClock.ACTION_SET_TIMER).putExtra(AlarmClock.EXTRA_LENGTH, d["seconds"].toIntOrNull()?.coerceIn(1, 86_400) ?: 60)
                     .putExtra(AlarmClock.EXTRA_MESSAGE, d["label"]).putExtra(AlarmClock.EXTRA_SKIP_UI, true),
                     "타이머", d["label"], "타이머를 켰습니다")
                 Deed.Kind.MAP -> open(ctx, Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(d["place"]))), "길 찾기", d["place"], "지도를 열었습니다")

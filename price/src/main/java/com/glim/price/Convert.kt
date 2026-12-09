@@ -127,7 +127,7 @@ object Convert {
         for (hit in Regex("(\\d)'\\s?(\\d{1,2})\"?").findAll(text)) {
             if (!free(hit.range)) continue
             used.add(hit.range)
-            out.add(Found(hit.value, "%.0fcm".format(hit.groupValues[1].toInt() * 30.48 + hit.groupValues[2].toInt() * 2.54)))
+            out.add(Found(hit.value, "%.0fcm".format((hit.groupValues[1].toIntOrNull() ?: 0) * 30.48 + (hit.groupValues[2].toIntOrNull() ?: 0) * 2.54)))
         }
         for (u in UNITS) for (name in u.names) {
             val q = Regex.escape(name)

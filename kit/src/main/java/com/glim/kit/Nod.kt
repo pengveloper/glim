@@ -73,6 +73,9 @@ object Nod {
     }
 
     /** 끄덕임·가로젓기 알아채기. */
+    /** 끄덕·가로젓기를 알아챌 때마다(화면이 그 단추를 번쩍이게). LensActivity 가 겁니다. */
+    @Volatile var onSign: ((Sign) -> Unit)? = null
+
     class Watch {
         private val pitch = Axis(PITCH_MIN)
         private val yaw = Axis(YAW_MIN)
@@ -94,6 +97,7 @@ object Nod {
                 else -> null
             } ?: return null
             pitch.clear(); yaw.clear(); rest = t + REST_MS
+            onSign?.invoke(sign)
             return sign
         }
     }

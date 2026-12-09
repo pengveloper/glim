@@ -88,7 +88,9 @@ class Mind(private val ctx: Context) {
         cancel()
         val stop = AtomicBoolean(false)
         live = stop
+        Hud.Work.begin()
         Thread({
+          try {
             val conf = conf()
             if (conf == null) { tell(stop) { to.failed(NEED) }; return@Thread }
             val b64 = jpeg?.let { java.util.Base64.getEncoder().encodeToString(it) }
@@ -99,6 +101,9 @@ class Mind(private val ctx: Context) {
                 if (one(conf, road, body, i < roads.size - 1, max, stop, to)) break
             }
             if (live === stop) live = null
+          } catch (e: Throwable) {
+            tell(stop) { to.failed("답을 받다가 문제가 생겼습니다") }
+          } finally { Hud.Work.end() }
         }, "glim-mind").apply { isDaemon = true; start() }
     }
 

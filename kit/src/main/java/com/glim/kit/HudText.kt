@@ -22,7 +22,7 @@ object HudText {
 
     // ---- 손짓 표식 ----
 
-    enum class Gesture { TAP, HOLD, FWD, PREV, SWIPE, BACK, NONE }
+    enum class Gesture { TAP, HOLD, FWD, PREV, SWIPE, BACK, NOD, SHAKE, NONE }
     data class Chip(val g: Gesture, val label: String)
 
     private val RULES = listOf(
@@ -30,6 +30,7 @@ object HudText {
         "길게 누르기: " to Gesture.HOLD, "길게: " to Gesture.HOLD, "길게 " to Gesture.HOLD,
         "뒤로 가기: " to Gesture.BACK, "뒤로: " to Gesture.BACK, "뒤로 " to Gesture.BACK,
         "탭: " to Gesture.TAP, "탭 " to Gesture.TAP, "톡: " to Gesture.TAP, "톡 " to Gesture.TAP,
+        "끄덕: " to Gesture.NOD, "끄덕 " to Gesture.NOD, "가로젓기: " to Gesture.SHAKE, "가로젓기 " to Gesture.SHAKE, "도리: " to Gesture.SHAKE,
         "쓸기: " to Gesture.SWIPE, "쓸기 " to Gesture.SWIPE, "› " to Gesture.FWD, "‹ " to Gesture.PREV,
     )
     private val TAIL = Regex("^(.*\\S)\\s+(톡|탭)$")

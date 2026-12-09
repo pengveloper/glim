@@ -39,14 +39,14 @@ class Turn(private val conf: Setup.Conf) {
 
     fun go(text: String, from: Talk.Tongue, to: Talk.Tongue, w: Watcher) {
         dropped = false
-        thread(name = "glim-turn") {
+        thread(name = "glim-turn") { com.glim.kit.Hud.Work.job {
             val roads = conf.order()
             for ((i, road) in roads.withIndex()) {
                 if (dropped) return@thread
                 val last = i == roads.size - 1
                 if (one(text, from, to, road, !last, w)) return@thread
             }
-        }
+        }}
     }
 
     /** @return 답을 하나라도 받았으면 true. false 면 다음 길로 넘어갑니다. */

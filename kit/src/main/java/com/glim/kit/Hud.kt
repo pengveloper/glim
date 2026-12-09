@@ -105,8 +105,30 @@ object Hud {
         }
         fun busy(now: Long) = holdFrom != 0L || now - at < FLASH_MS + 40
 
+        /** 다른 스레드에서 불러도 됩니다. 지켜보는 화면을 깨워 빠르게 다시 그리게 합니다. */
+        fun nudge() { android.os.Handler(android.os.Looper.getMainLooper()).post { ping() } }
+
         private fun ping() { for (v in views.keys.toList()) { v.invalidate(); (v as? Live)?.kick() } }
         private const val FLASH_MS = 380L
+    }
+
+    /**
+     * 앱이 무엇을 하는 중인지: 모델에 묻는 중이면 머리줄에 '일하는 중' 움직임, 듣는 중이면 표지 둘레 고리가 소리에 맞춰 커집니다.
+     * kit 의 [Mind] 와 [Ears] 가 알리므로 앱은 따로 할 일이 없습니다.
+     */
+    object Work {
+        @Volatile private var jobs = 0
+        @Volatile var level = 0f; private set
+        @Volatile private var heardAt = 0L
+        fun begin() { jobs++; Touch.nudge() }
+        /** 오래 걸리는 일(받아 오기 같은)을 감쌉니다. 그동안 머리줄에 '일하는 중' 움직임이 돕니다. */
+        inline fun <T> job(block: () -> T): T { begin(); try { return block() } finally { end() } }
+        fun end() { jobs = (jobs - 1).coerceAtLeast(0); Touch.nudge() }
+        val busy get() = jobs > 0
+        fun hear(v: Float) { level = v; val first = heardAt == 0L; heardAt = System.currentTimeMillis(); if (first) Touch.nudge() }
+        fun quiet() { heardAt = 0L; level = 0f; Touch.nudge() }
+        /** 듣는 중이면 0..1 소리 크기, 아니면 -1. */
+        fun live(now: Long): Float = if (heardAt != 0L && now - heardAt < 1500) level else -1f
     }
 
     /** 화면 양옆의 옅은 눈금 레일. */
@@ -221,6 +243,18 @@ object Hud {
                 }
                 c.drawPath(a, p)
                 c.drawPath(Path().apply { moveTo(cx - k * 0.4f, cy - k * 0.85f); lineTo(cx - k * 0.8f, cy - k * 0.45f); lineTo(cx - k * 0.4f, cy - k * 0.05f) }, p)
+            }
+            HudText.Gesture.NOD -> {
+                // 위아래로 까딱: 머리(고리) 위아래에 꺾쇠
+                p.style = Paint.Style.STROKE; c.drawCircle(cx, cy, k * 0.32f, p)
+                c.drawPath(Path().apply { moveTo(cx - k * 0.45f, cy - k * 0.55f); lineTo(cx, cy - k * 0.9f); lineTo(cx + k * 0.45f, cy - k * 0.55f) }, p)
+                c.drawPath(Path().apply { moveTo(cx - k * 0.45f, cy + k * 0.55f); lineTo(cx, cy + k * 0.9f); lineTo(cx + k * 0.45f, cy + k * 0.55f) }, p)
+            }
+            HudText.Gesture.SHAKE -> {
+                // 좌우로 가로젓기: 머리(고리) 양옆에 꺾쇠
+                p.style = Paint.Style.STROKE; c.drawCircle(cx, cy, k * 0.32f, p)
+                c.drawPath(Path().apply { moveTo(cx - k * 0.55f, cy - k * 0.45f); lineTo(cx - k * 0.9f, cy); lineTo(cx - k * 0.55f, cy + k * 0.45f) }, p)
+                c.drawPath(Path().apply { moveTo(cx + k * 0.55f, cy - k * 0.45f); lineTo(cx + k * 0.9f, cy); lineTo(cx + k * 0.55f, cy + k * 0.45f) }, p)
             }
             HudText.Gesture.NONE -> {}
         }
@@ -833,7 +867,8 @@ class HudFrame(ctx: Context) : View(ctx), Hud.Live {
     private fun animating(): Boolean {
         val now = System.currentTimeMillis()
         val t = now - born
-        return t < 900 || working || hot || Hud.head(head).alert || (t % SWEEP_EVERY) < SWEEP_MS || Hud.Touch.busy(now) || moving()
+        return t < 900 || working || Hud.Work.busy || Hud.Work.live(now) >= 0f || hot || Hud.head(head).alert ||
+            (t % SWEEP_EVERY) < SWEEP_MS || Hud.Touch.busy(now) || moving()
     }
 
     override fun onAttachedToWindow() { super.onAttachedToWindow(); Hud.Status.update(context, force = true); Hud.Touch.watch(this); post(tick) }
@@ -895,7 +930,7 @@ class HudFrame(ctx: Context) : View(ctx), Hud.Live {
         val scan = if (age < 800) age / 800f else if (phase < SWEEP_MS) phase / SWEEP_MS else -1f
         val alert = hot || Hud.head(head).alert
         val d = dock()
-        Hud.frameTop(c, w, h, u, head, alert, working, t, boot, scan, p, tp, techFace)
+        Hud.frameTop(c, w, h, u, head, alert, working || Hud.Work.busy, t, boot, scan, p, tp, techFace, live = Hud.Work.live(now))
         Hud.rails(c, w, u, Hud.topH(u), d.contentBottom, p)
         drawBands(c, u)
         Hud.drawDock(c, w, u, d, alert, t, Hud.ease((age - 150f) / 500f), p, tp)

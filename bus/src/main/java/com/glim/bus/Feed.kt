@@ -40,7 +40,7 @@ class Feed(private val conf: Setup.Conf) {
 
     fun near(lat: Double, lon: Double, w: Stops) {
         dropped = false
-        thread(name = "glim-bus-stops") {
+        thread(name = "glim-bus-stops") { com.glim.kit.Hud.Work.job {
             try {
                 val got = if (conf.where == Setup.Where.SEOUL) seoulStops(lat, lon) else tagoStops(lat, lon)
                 if (dropped) return@thread
@@ -49,7 +49,7 @@ class Feed(private val conf: Setup.Conf) {
             } catch (e: Throwable) {
                 if (!dropped) post { w.failed(why(e)) }
             }
-        }
+        }}
     }
 
     private fun seoulStops(lat: Double, lon: Double): List<Bus.Stop> {
@@ -88,7 +88,7 @@ class Feed(private val conf: Setup.Conf) {
 
     fun times(stop: Bus.Stop, w: Times) {
         dropped = false
-        thread(name = "glim-bus-times") {
+        thread(name = "glim-bus-times") { com.glim.kit.Hud.Work.job {
             try {
                 val got = if (conf.where == Setup.Where.SEOUL) seoulTimes(stop) else tagoTimes(stop)
                 if (dropped) return@thread
@@ -97,7 +97,7 @@ class Feed(private val conf: Setup.Conf) {
             } catch (e: Throwable) {
                 if (!dropped) post { w.failed(why(e)) }
             }
-        }
+        }}
     }
 
     private fun seoulTimes(stop: Bus.Stop): List<Bus.Line> {

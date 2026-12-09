@@ -212,7 +212,7 @@ class MainActivity : LensActivity() {
                 rows.add((if (near != null) "가까운 쪽지: " + Spots.toward(az, pitch + fit.pitch0, near) else "") to LENS)
             }
         }
-        if (f == null) rows.add("탭: 여기에 붙이기 · 길게: 곳 바꾸기·기준 맞추기" to DIM)
+        if (f == null) rows.add("탭: 여기에 붙이기 · 길게: 곳·기준" to DIM)
         pen.foot(c, w, h, rows)
     }
 }
