@@ -1179,6 +1179,16 @@ class MainActivity : LensActivity() {
 
     // ---- 손짓 ----
 
+    // 실제 안경이 손짓을 어떤 신호로 보내는지 서버 기록에 남깁니다(터치패드 쓸기가 안 먹힐 때 까닭을 보려고).
+    private val rawLines = ArrayList<String>()
+    private val rawSend = Runnable {
+        if (rawLines.isNotEmpty()) { note("info", "손짓 신호 · " + rawLines.joinToString(" | ")); rawLines.clear() }
+    }
+    override fun rawInput(desc: String) {
+        rawLines.add(SimpleDateFormat("HH:mm:ss", Locale.KOREA).format(Date()) + " " + desc)
+        ui.removeCallbacks(rawSend); ui.postDelayed(rawSend, if (rawLines.size >= 12) 0L else 4000L)
+    }
+
     override fun tap() {
         when (stage) {
             Stage.INTRO -> nextIntro()

@@ -97,16 +97,50 @@ object HudWrap {
         val w = a.window ?: return
         val inner = w.callback ?: return
         var downAt = 0L
+        var px = 0f; var py = 0f; var pt = 0L
+        // 화면 밖 패드(터치패드·터치 내비게이션)의 움직임을 앱이 알아듣는 방향키로 바꿔 넘깁니다.
+        fun key(code: Int) {
+            val t = android.os.SystemClock.uptimeMillis()
+            inner.dispatchKeyEvent(android.view.KeyEvent(t, t, android.view.KeyEvent.ACTION_DOWN, code, 0))
+            inner.dispatchKeyEvent(android.view.KeyEvent(t, t, android.view.KeyEvent.ACTION_UP, code, 0))
+        }
+        fun pad(e: android.view.MotionEvent): Boolean {
+            val src = e.source
+            val isPad = (src and android.view.InputDevice.SOURCE_TOUCHPAD) == android.view.InputDevice.SOURCE_TOUCHPAD ||
+                (src and android.view.InputDevice.SOURCE_TOUCH_NAVIGATION) == android.view.InputDevice.SOURCE_TOUCH_NAVIGATION
+            if (!isPad) return false
+            fun min(axis: Int): Float { val r = try { e.device?.getMotionRange(axis, src)?.range ?: 0f } catch (_: Throwable) { 0f }; return if (r > 0f) r * 0.14f else 60f }
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> { px = e.x; py = e.y; pt = e.eventTime; Hud.Touch.press() }
+                android.view.MotionEvent.ACTION_UP -> {
+                    val dx = e.x - px; val dy = e.y - py
+                    val horiz = kotlin.math.abs(dx) / min(android.view.MotionEvent.AXIS_X) >= kotlin.math.abs(dy) / min(android.view.MotionEvent.AXIS_Y)
+                    val d = if (horiz) dx else dy; val m = min(if (horiz) android.view.MotionEvent.AXIS_X else android.view.MotionEvent.AXIS_Y)
+                    val quick = e.eventTime - pt < 700
+                    when {
+                        quick && d > m -> { Hud.Touch.fire(HudText.Gesture.FWD); key(android.view.KeyEvent.KEYCODE_DPAD_RIGHT) }
+                        quick && d < -m -> { Hud.Touch.fire(HudText.Gesture.PREV); key(android.view.KeyEvent.KEYCODE_DPAD_LEFT) }
+                        else -> { Hud.Touch.fire(HudText.Gesture.TAP); key(android.view.KeyEvent.KEYCODE_DPAD_CENTER) }
+                    }
+                }
+                android.view.MotionEvent.ACTION_CANCEL -> Hud.Touch.release()
+            }
+            return true
+        }
         w.callback = java.lang.reflect.Proxy.newProxyInstance(
             android.view.Window.Callback::class.java.classLoader, arrayOf(android.view.Window.Callback::class.java)
         ) { _, m, args ->
+            if (m.name == "dispatchGenericMotionEvent" && args != null && args[0] is android.view.MotionEvent) {
+                val handled = try { pad(args[0] as android.view.MotionEvent) } catch (_: Throwable) { false }
+                if (handled) return@newProxyInstance true
+            }
             if (m.name == "dispatchKeyEvent" && args != null && args[0] is android.view.KeyEvent) {
                 val e = args[0] as android.view.KeyEvent
                 val down = e.action == android.view.KeyEvent.ACTION_DOWN && e.repeatCount == 0
                 val up = e.action == android.view.KeyEvent.ACTION_UP
                 try {
                     if (e.keyCode == android.view.KeyEvent.KEYCODE_BACK) { if (up) Hud.Touch.fire(HudText.Gesture.BACK) }
-                    else when (Keys.meaning(e.keyCode)) {
+                    else when (Keys.meaning(e)) {
                         Keys.Act.TAP -> {
                             if (down) { downAt = e.eventTime; Hud.Touch.press() }
                             if (up) Hud.Touch.fire(if (e.eventTime - downAt >= Hud.Touch.holdMs) HudText.Gesture.HOLD else HudText.Gesture.TAP)

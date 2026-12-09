@@ -78,6 +78,7 @@ abstract class LensActivity : Activity() {
         private val ALIGNED = Regex("  |\t|[│┃─━]")
         private const val SWIPE_PX = 60f
         private const val SWIPE_MS = 700L
+        private const val RAW_MAX = 60
         private const val ASK_PERMS = 4711
     }
 
@@ -416,7 +417,8 @@ abstract class LensActivity : Activity() {
         val code = e.keyCode
         val down = e.action == KeyEvent.ACTION_DOWN
         val first = down && e.repeatCount == 0
-        val act = Keys.meaning(code)
+        val act = Keys.meaning(e)
+        if (first || e.action == KeyEvent.ACTION_UP) raw("키 ${KeyEvent.keyCodeToString(code)}(${code}) ${if (first) "누름" else "뗌"}" + if (e.repeatCount > 0) " 반복" else "")
         val name = when (act) {
             Keys.Act.TAP -> "✓ 톡 (누르기)"
             Keys.Act.NEXT -> "✓ 앞으로 쓸기"
@@ -460,7 +462,20 @@ abstract class LensActivity : Activity() {
     private var touchT = 0L
     private val touchHold = Runnable { held = true; note("✓ 길게 누르기", true); Hud.Touch.fire(HudText.Gesture.HOLD); fire(3) }
 
+    /**
+     * 쓸기로 칠 거리. 화면에 붙은 터치는 화면 픽셀로, 화면 밖 패드(터치 내비게이션 같은)는 그 패드 크기에 비례해서 셉니다.
+     * 패드 좌표는 기기마다 단위가 달라 픽셀로 고정하면 쓸어도 톡으로 읽히거나 아예 안 읽힙니다.
+     */
+    private fun swipeMin(e: MotionEvent, axis: Int): Float {
+        if (e.isFromSource(InputDevice.SOURCE_TOUCHSCREEN)) return SWIPE_PX
+        val r = try { e.device?.getMotionRange(axis, e.source)?.range ?: 0f } catch (_: Throwable) { 0f }
+        return if (r > 0f) r * 0.14f else SWIPE_PX
+    }
+
     private fun motion(e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_DOWN || e.actionMasked == MotionEvent.ACTION_UP)
+            raw("움직임 ${srcName(e.source)} ${MotionEvent.actionToString(e.actionMasked)} x=${e.x.toInt()} y=${e.y.toInt()}" +
+                (if (e.actionMasked == MotionEvent.ACTION_UP) " dx=${(e.x - touchX).toInt()} dy=${(e.y - touchY).toInt()} ${e.eventTime - touchT}ms 기준=${swipeMin(e, MotionEvent.AXIS_X).toInt()}" else ""))
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 touchX = e.x; touchY = e.y; touchT = e.eventTime; held = false
@@ -468,7 +483,7 @@ abstract class LensActivity : Activity() {
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
-                if (abs(e.x - touchX) > SWIPE_PX / 2 || abs(e.y - touchY) > SWIPE_PX / 2) { ui.removeCallbacks(touchHold); Hud.Touch.release() }
+                if (abs(e.x - touchX) > swipeMin(e, MotionEvent.AXIS_X) / 2 || abs(e.y - touchY) > swipeMin(e, MotionEvent.AXIS_Y) / 2) { ui.removeCallbacks(touchHold); Hud.Touch.release() }
                 return true
             }
             MotionEvent.ACTION_CANCEL -> { ui.removeCallbacks(touchHold); held = false; Hud.Touch.release(); return true }
@@ -478,10 +493,12 @@ abstract class LensActivity : Activity() {
                 val dx = e.x - touchX; val dy = e.y - touchY
                 val quick = e.eventTime - touchT < SWIPE_MS
                 // 관자놀이 패드는 앞뒤로 쓸지만, 위아래로 오는 기기도 있어 큰 쪽을 봅니다.
-                val d = if (abs(dx) >= abs(dy)) dx else dy
+                val horiz = abs(dx) / swipeMin(e, MotionEvent.AXIS_X) >= abs(dy) / swipeMin(e, MotionEvent.AXIS_Y)
+                val d = if (horiz) dx else dy
+                val min = swipeMin(e, if (horiz) MotionEvent.AXIS_X else MotionEvent.AXIS_Y)
                 when {
-                    quick && d > SWIPE_PX -> { note("✓ 앞으로 쓸기", true); Hud.Touch.fire(HudText.Gesture.FWD); fire(1) }
-                    quick && d < -SWIPE_PX -> { note("✓ 뒤로 쓸기", true); Hud.Touch.fire(HudText.Gesture.PREV); fire(2) }
+                    quick && d > min -> { note("✓ 앞으로 쓸기", true); Hud.Touch.fire(HudText.Gesture.FWD); fire(1) }
+                    quick && d < -min -> { note("✓ 뒤로 쓸기", true); Hud.Touch.fire(HudText.Gesture.PREV); fire(2) }
                     else -> { note("✓ 톡 (누르기)", true); Hud.Touch.fire(HudText.Gesture.TAP); fire(0) }
                 }
                 return true
@@ -495,12 +512,30 @@ abstract class LensActivity : Activity() {
     /** 화면에 붙지 않은 터치패드와 휠은 이 길로 옵니다. */
     override fun onGenericMotionEvent(e: MotionEvent): Boolean {
         if (e.actionMasked == MotionEvent.ACTION_SCROLL) {
+            raw("굴림 ${srcName(e.source)} h=${e.getAxisValue(MotionEvent.AXIS_HSCROLL)} v=${e.getAxisValue(MotionEvent.AXIS_VSCROLL)} s=${e.getAxisValue(MotionEvent.AXIS_SCROLL)}")
             val v = e.getAxisValue(MotionEvent.AXIS_HSCROLL).let { if (it != 0f) it else -e.getAxisValue(MotionEvent.AXIS_VSCROLL) }
+                .let { if (it != 0f) it else e.getAxisValue(MotionEvent.AXIS_SCROLL) }
             if (v != 0f) { note(if (v > 0) "굴림 앞" else "굴림 뒤", true); Hud.Touch.fire(if (v > 0) HudText.Gesture.FWD else HudText.Gesture.PREV); fire(if (v > 0) 1 else 2); return true }
         }
-        if (e.isFromSource(InputDevice.SOURCE_TOUCHPAD) && motion(e)) return true
+        // 관자놀이 패드는 기기에 따라 '터치패드'나 '터치 내비게이션'으로 옵니다(화면에 붙지 않은 패드).
+        if ((e.isFromSource(InputDevice.SOURCE_TOUCHPAD) || e.isFromSource(InputDevice.SOURCE_TOUCH_NAVIGATION)) && motion(e)) return true
+        if (e.actionMasked != MotionEvent.ACTION_HOVER_MOVE) raw("모르는 움직임 ${srcName(e.source)} ${MotionEvent.actionToString(e.actionMasked)}")
         return super.onGenericMotionEvent(e)
     }
+
+    private fun srcName(src: Int): String = when {
+        src and InputDevice.SOURCE_TOUCHSCREEN == InputDevice.SOURCE_TOUCHSCREEN -> "화면터치"
+        src and InputDevice.SOURCE_TOUCH_NAVIGATION == InputDevice.SOURCE_TOUCH_NAVIGATION -> "터치내비"
+        src and InputDevice.SOURCE_TOUCHPAD == InputDevice.SOURCE_TOUCHPAD -> "터치패드"
+        src and InputDevice.SOURCE_MOUSE == InputDevice.SOURCE_MOUSE -> "마우스"
+        src and InputDevice.SOURCE_ROTARY_ENCODER == InputDevice.SOURCE_ROTARY_ENCODER -> "휠"
+        else -> "src=0x" + Integer.toHexString(src)
+    }
+
+    private var rawN = 0
+    /** 들어온 손짓 신호(키 코드·움직임)를 앱에 알려 줍니다. 처음 [RAW_MAX] 개만. 이음은 서버 기록에 남깁니다. */
+    private fun raw(s: String) { if (rawN++ < RAW_MAX) try { rawInput(s) } catch (_: Throwable) {} }
+    protected open fun rawInput(desc: String) {}
 
     // ---- 시간 ----
 

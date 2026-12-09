@@ -20,11 +20,19 @@ object Keys {
     val NEXT = setOf(
         KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_PAGE_DOWN,
         KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_MEDIA_NEXT,
+        // 안경·손목 기기의 쓸기가 이 코드들로 오기도 합니다.
+        KeyEvent.KEYCODE_TAB, KeyEvent.KEYCODE_NAVIGATE_NEXT, KeyEvent.KEYCODE_SYSTEM_NAVIGATION_DOWN,
+        KeyEvent.KEYCODE_SYSTEM_NAVIGATION_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, KeyEvent.KEYCODE_FORWARD,
     )
     val BACK = setOf(
         KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_PAGE_UP,
         KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_MEDIA_PREVIOUS,
+        KeyEvent.KEYCODE_NAVIGATE_PREVIOUS, KeyEvent.KEYCODE_SYSTEM_NAVIGATION_UP,
+        KeyEvent.KEYCODE_SYSTEM_NAVIGATION_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND,
     )
+
+    /** Shift+Tab 은 뒤로. */
+    fun meaning(e: KeyEvent): Act? = if (e.keyCode == KeyEvent.KEYCODE_TAB && e.isShiftPressed) Act.PREV else meaning(e.keyCode)
 
     fun meaning(code: Int): Act? = when (code) {
         in TAP -> Act.TAP

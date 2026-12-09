@@ -15,6 +15,13 @@ import android.speech.SpeechRecognizer
  */
 class Ears(private val ctx: Context) {
 
+    private companion object {
+        /** 이보다 작은 소리(VAD 가장 큰 값)면 마이크 자리가 먼 것으로 봅니다. */
+        const val QUIET_PEAK = 400.0
+        const val TARGET_PEAK = 14000
+        const val MAX_GAIN = 12f
+    }
+
     interface To {
         /** 말하는 도중의 임시 글. */
         fun hearing(said: String) {}
@@ -72,7 +79,7 @@ class Ears(private val ctx: Context) {
     @Volatile private var take = 0
 
     @Volatile private var finishNow = false
-    private var srcAt = 0
+    private var srcAt = try { ctx.getSharedPreferences("glim.mic", Context.MODE_PRIVATE).getInt("src", 0) } catch (_: Exception) { 0 }
 
     /** "다 말했어요": 지금까지 들은 것을 바로 보냅니다. */
     fun finish() {
@@ -109,16 +116,22 @@ class Ears(private val ctx: Context) {
                 over = true; m.stop()
                 // 말로 치지 못했어도 무언가 소리가 있었으면 받아 적기에 한 번 맡겨 봅니다(마이크가 작은 기기).
                 val send = st == Clip.Vad.State.DONE || vad.hadSound()
+                // 소리가 작게 들어오는 마이크(안경의 먼 마이크 같은)는 받아 적기 전에 키웁니다. 작은 소리는 빈 글로 돌아옵니다.
+                val gain = if (send && n > 0) boost(pcm, n) else 1f
                 val wav = if (send && n > 0) Clip.wav(pcm, n, rate) else null
-                val why = vad.stats() + " src=$src" + if (finishNow) " 톡으로 끝냄" else ""
+                val quiet = vad.peak < QUIET_PEAK
+                val why = vad.stats() + " src=$src" + (if (gain > 1.01f) " 키움×${"%.1f".format(gain)}" else "") + if (finishNow) " 톡으로 끝냄" else ""
                 ui.post {
                     if (mine != take) return@post
-                    if (wav == null) { to.note("들린 말 없음 · $why"); to.heard(""); again(c); return@post }
+                    if (wav == null) { to.note("들린 말 없음 · $why"); if (quiet) nextSource(src, sources.size, to); to.heard(""); again(c); return@post }
                     to.hearing("받아 적는 중…")
                     c.hear(wav, lang) { text, err ->
                         ui.post {
                             if (mine != take) return@post
-                            if (text != null) { if (text.isBlank()) to.note("받아 적은 글이 빔 · $why"); to.heard(text.trim()); again(c) }
+                            if (text != null) {
+                                if (text.isBlank()) { to.note("받아 적은 글이 빔 · $why"); if (quiet) nextSource(src, sources.size, to) }
+                                to.heard(text.trim()); again(c)
+                            }
                             else { going = false; to.failed(err ?: "받아 적지 못했습니다") }
                         }
                     }
@@ -126,6 +139,24 @@ class Ears(private val ctx: Context) {
             }
         }
         if (!ok) { going = false; to.failed("마이크를 열지 못했습니다") }
+    }
+
+    /** 소리가 작은데 빈 글이었으면 다음 번엔 다른 마이크 자리로 듣고, 그 자리를 기억해 둡니다. */
+    private fun nextSource(src: Int, count: Int, to: To) {
+        val nx = (src + 1) % count
+        to.note("마이크 자리 $src 소리가 작음 → 다음엔 $nx")
+        srcAt = nx
+        try { ctx.getSharedPreferences("glim.mic", Context.MODE_PRIVATE).edit().putInt("src", nx).apply() } catch (_: Exception) {}
+    }
+
+    /** 가장 큰 소리가 목표에 오도록 키웁니다(최대 [MAX_GAIN] 배). 돌려준 값은 키운 배수. */
+    private fun boost(pcm: ShortArray, n: Int): Float {
+        var peak = 0
+        for (i in 0 until n) { val a = kotlin.math.abs(pcm[i].toInt()); if (a > peak) peak = a }
+        if (peak <= 0 || peak >= TARGET_PEAK) return 1f
+        val g = (TARGET_PEAK.toFloat() / peak).coerceAtMost(MAX_GAIN)
+        for (i in 0 until n) pcm[i] = (pcm[i] * g).toInt().coerceIn(-32767, 32767).toShort()
+        return g
     }
 
     private fun again(c: Cloud) { if (going) ui.postDelayed({ if (going) record(c) }, 150) }
