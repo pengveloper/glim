@@ -98,16 +98,18 @@ class Ears(private val ctx: Context) {
         val m = Mic()
         mic = m
         val sources = m.speechSources
-        val ok = m.startFrom(sources.drop(src.coerceIn(0, sources.size - 1))) { buf, rate ->
-            if (mine != take || over) return@startFrom
+        // 마이크 맞추기로 골라 둔 방법이 있으면 그것으로만 듣습니다.
+        val tuned = MicTune.saved(ctx)
+        val cb = cb@{ buf: ShortArray, rate: Int ->
+            if (mine != take || over) return@cb
             val lv = Clip.rms(buf)
             var st = vad.feed(lv, buf.size * 1000L / rate)
             if (n + buf.size <= pcm.size) { System.arraycopy(buf, 0, pcm, n, buf.size); n += buf.size }
             // 1.5초가 지나도록 0 만 오면 이 마이크 자리는 막힌 것입니다. 다음 자리로 다시 엽니다.
-            if (vad.frames * buf.size >= rate * 3 / 2 && vad.zeros == vad.frames && src + 1 < sources.size) {
+            if (tuned == null && vad.frames * buf.size >= rate * 3 / 2 && vad.zeros == vad.frames && src + 1 < sources.size) {
                 over = true; m.stop()
                 ui.post { if (mine == take) { to.note("마이크 자리 ${src} 소리 없음 → ${src + 1}"); srcAt = src + 1; record(c, src + 1) } }
-                return@startFrom
+                return@cb
             }
             if (finishNow) st = if (n > rate / 4) Clip.Vad.State.DONE else Clip.Vad.State.EMPTY
             val l01 = vad.level01(lv)
@@ -119,8 +121,8 @@ class Ears(private val ctx: Context) {
                 // 소리가 작게 들어오는 마이크(안경의 먼 마이크 같은)는 받아 적기 전에 키웁니다. 작은 소리는 빈 글로 돌아옵니다.
                 val gain = if (send && n > 0) boost(pcm, n) else 1f
                 val wav = if (send && n > 0) Clip.wav(pcm, n, rate) else null
-                val quiet = vad.peak < QUIET_PEAK
-                val why = vad.stats() + " src=$src" + (if (gain > 1.01f) " 키움×${"%.1f".format(gain)}" else "") + if (finishNow) " 톡으로 끝냄" else ""
+                val quiet = tuned == null && vad.peak < QUIET_PEAK
+                val why = vad.stats() + (if (tuned != null) " 맞춤=${tuned.name}" else " src=$src") + (if (gain > 1.01f) " 키움×${"%.1f".format(gain)}" else "") + if (finishNow) " 톡으로 끝냄" else ""
                 ui.post {
                     if (mine != take) return@post
                     if (wav == null) { to.note("들린 말 없음 · $why"); if (quiet) nextSource(src, sources.size, to); to.heard(""); again(c); return@post }
@@ -138,6 +140,7 @@ class Ears(private val ctx: Context) {
                 }
             }
         }
+        val ok = if (tuned != null) m.startWay(tuned, cb) else m.startFrom(sources.drop(src.coerceIn(0, sources.size - 1)), cb)
         if (!ok) { going = false; to.failed("마이크를 열지 못했습니다") }
     }
 

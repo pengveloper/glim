@@ -23,7 +23,7 @@ const model = http.createServer((req, res) => {
     if (req.url === '/release') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end('{"assets":[{"name":"glim-room.apk"},{"name":"glim-room-0.9.0.apk"},{"name":"glim-ask-1.0.0.apk"}]}'); }
     if (req.url.endsWith('/audio/transcriptions')) {
       const ct = req.headers['content-type'] || '';
-      const fine = ct.startsWith('multipart/form-data') && raw.includes('gpt-4o-mini-transcribe') && raw.includes('name="language"') && raw.includes('filename="say.wav"') && raw.includes('RIFF');
+      const fine = ct.startsWith('multipart/form-data') && raw.includes('gpt-4o-mini-transcribe') && raw.includes('filename="say.wav"') && raw.includes('RIFF');
       seen.push({ url: req.url, auth: req.headers.authorization || '', hear: fine, lang: (raw.match(/name="language"\r\n\r\n([a-z]+)/) || [])[1] });
       res.writeHead(fine ? 200 : 400, { 'content-type': 'application/json' });
       return res.end(fine ? '{"text":" 제주 날씨 어때 "}' : '{"error":{"message":"bad form"}}');
@@ -44,7 +44,9 @@ const model = http.createServer((req, res) => {
     seen.push({ url: req.url, auth: req.headers.authorization || req.headers['x-api-key'] || '', system, msgs, lastText, hasImage, max: body.max_tokens });
     if ((req.headers.authorization || '') === 'Bearer BAD') { res.writeHead(401, { 'content-type': 'application/json' }); return res.end('{"error":{"message":"Incorrect API key provided"}}'); }
     let reply;
-    if (system.includes('어느 방 이야기인지')) {
+    if (system.includes('사진 속에 보이는 글자를 읽어')) reply = hasImage ? '1. EXIT ⇒ 출구\n**PUSH** => 미세요\n비상구' : '없음';
+    else if (system.includes('방금 들린 말을')) reply = '제주 날씨는 어때요?';
+    else if (system.includes('어느 방 이야기인지')) {
       const said = lastText.split('사용자의 말:\n')[1] || '';
       const lines = lastText.split('\n').filter((l) => /^\d+\. /.test(l));
       const find = (w) => { const l = lines.find((x) => x.includes(w)); return l ? l.split('.')[0] : null; };
@@ -478,6 +480,35 @@ try {
     eq('너무 짧으면 빈 글', (await hear(new Uint8Array(10))).data, { text: '' });
     eq('너무 길면 거절', (await hear(new Uint8Array(4 * 1024 * 1024 + 10))).status, 413);
     eq('GET 은 받지 않는다', (await fetch(BASE + '/agent/hear', { headers: { authorization: 'Bearer ' + got.key } })).status, 405);
+    // 보면서 번역: 카메라 한 장에서 글자를 읽어 옮긴다
+    const readIt = async (body, k = got.key) => { const r = await fetch(BASE + '/agent/read', { method: 'POST', headers: { authorization: 'Bearer ' + k, 'content-type': 'application/json' }, body: JSON.stringify(body) }); return { status: r.status, data: await r.json() }; };
+    const jpg = 'data:image/jpeg;base64,' + Buffer.from('fakejpeg').toString('base64');
+    const rd = await readIt({ image: jpg });
+    ok('사진 글자를 읽어 옮긴다', rd.status === 200 && rd.data.lines.length === 3 && rd.data.lines[0].src === 'EXIT' && rd.data.lines[0].to === '출구' && rd.data.lines[1].to === '미세요' && rd.data.lines[2].to === '' && typeof rd.data.ms === 'number', JSON.stringify(rd));
+    ok('모델에 사진을 넘긴다', seen.at(-1).hasImage && seen.at(-1).system.includes('한국어 번역'), JSON.stringify(seen.at(-1)).slice(0, 200));
+    eq('열쇠 없이는 못 읽힌다', (await readIt({ image: jpg }, 'gla_wrong')).status, 401);
+    eq('사진 꼴이 아니면 거절', (await readIt({ image: 'http://x/y.jpg' })).status, 400);
+    eq('너무 큰 사진은 거절', (await readIt({ image: 'data:image/jpeg;base64,' + 'A'.repeat(1_700_000) })).status, 413);
+    // 휴대폰 소리 번역: 휴대폰이 열쇠를 받아 소리를 보내면 안경이 옮긴 글을 받는다
+    eq('소리 번역은 들어와야 켠다', (await call('POST', '/api/live/start', {}, { noCookie: true, keepJar: true })).status, 401);
+    const ls = await call('POST', '/api/live/start', { to: 'ko' });
+    ok('소리 번역 열쇠를 준다', ls.status === 200 && ls.data.key.startsWith('glv_') && ls.data.base === BASE && ls.data.hours === 6, JSON.stringify(ls.data));
+    const chunk = async (body, k = ls.data.key, extra = {}) => { const r = await fetch(BASE + '/live/chunk', { method: 'POST', headers: { authorization: 'Bearer ' + k, 'content-type': 'audio/wav', ...extra }, body }); return { status: r.status, data: await r.json() }; };
+    const ck1 = await chunk(wav);
+    eq('소리를 받아 적고 옮긴다', ck1, { status: 200, data: { text: '제주 날씨 어때', to: '제주 날씨는 어때요?' } });
+    const lh = seen.filter((x) => x.url && x.url.endsWith('/audio/transcriptions')).at(-1);
+    ok('들리는 말을 모르면 알아서 듣게 한다', lh && lh.hear && lh.lang === undefined, JSON.stringify(lh));
+    eq('안경 열쇠로는 소리를 못 보낸다', (await chunk(wav, got.key)).status, 401);
+    eq('짧은 토막은 그냥 넘긴다', (await chunk(new Uint8Array(10))).data, { text: '', to: '' });
+    const lv = (await view('/agent/live')).data;
+    ok('안경이 옮긴 글을 받는다', lv.on && lv.fresh && lv.n === 1 && lv.lines.length === 1 && lv.lines[0].to === '제주 날씨는 어때요?' && lv.lines[0].src === '제주 날씨 어때', JSON.stringify(lv));
+    eq('본 줄 뒤만 받는다', (await view('/agent/live?since=1')).data.lines, []);
+    eq('휴대폰 열쇠로는 안경 쪽을 못 본다', (await view('/agent/live', ls.data.key)).status, 401);
+    ok('받은 편지함이 소리 번역을 알린다', (await view('/agent/inbox')).data.live === true);
+    ok('휴대폰에서도 본다', (await call('GET', '/api/live')).data.lines.length === 1);
+    eq('휴대폰 앱이 끈다', (await fetch(BASE + '/live/stop', { method: 'POST', headers: { authorization: 'Bearer ' + ls.data.key } })).status, 200);
+    ok('끄면 편지함에서 사라진다', (await view('/agent/inbox')).data.live === false && (await view('/agent/live')).data.on === false);
+    ok('휴대폰 화면에서도 끈다', (await call('POST', '/api/live/stop', {})).data.ok === true);
     // 한국어 목소리가 없는 안경: 서버가 답을 소리로 만들어 준다
     const sayIt = async (body, k = got.key) => { const r = await fetch(BASE + '/agent/say', { method: 'POST', headers: { authorization: 'Bearer ' + k, 'content-type': 'application/json' }, body: JSON.stringify(body) }); return { status: r.status, type: r.headers.get('content-type'), bytes: new Uint8Array(await r.arrayBuffer()) }; };
     const sv = await sayIt({ text: '**제주는** 맑아요.' });

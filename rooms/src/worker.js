@@ -10,6 +10,7 @@
 import ui from './ui.html';
 import * as C from './core.js';
 import * as M from './model.js';
+import * as L from './look.js';
 import * as B from './inbox.js';
 import { Store, TRASH_DAYS } from './store.js';
 
@@ -465,6 +466,84 @@ async function glassCheck(req, env, store, url) {
   return json(out);
 }
 
+/**
+ * 보면서 번역: 안경 카메라 한 장(data URL)에서 글자를 읽어 옮깁니다. 안경 열쇠로만 받습니다.
+ * 사진은 남기지 않습니다.
+ */
+async function readIt(req, env, store) {
+  if (req.method !== 'POST') return bad(405, 'POST 로만 받습니다');
+  const token = bearer(req);
+  const key = token ? await store.keyFind(await sha(token)) : null;
+  if (!key || key.kind !== 'agent') return bad(401, '열쇠가 맞지 않습니다');
+  if (Number(req.headers.get('content-length') || 0) > L.READ_IMG_MAX + 2000) return bad(413, '사진이 너무 큽니다');
+  let b = {};
+  try { b = await req.json(); } catch { return bad(400, '본문은 {"image": "data:image/jpeg;base64,…"} 꼴이어야 합니다'); }
+  const img = String(b.image || '');
+  const d = img.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+  if (!d) return bad(400, '사진 꼴이 맞지 않습니다');
+  if (img.length > L.READ_IMG_MAX) return bad(413, '사진이 너무 큽니다');
+  const conf = await modelOf(store, env);
+  if (!conf) return bad(400, '휴대폰 대화방 설정에서 모델을 먼저 넣어 주세요');
+  const to = ['ko', 'en', 'ja', 'zh'].includes(b.to) ? b.to : 'ko';
+  const t0 = Date.now();
+  try {
+    const text = await M.ask(conf, { system: L.readSystem(to), messages: [{ role: 'user', content: [{ type: 'image', data: d[2], mime: d[1] }, { type: 'text', text: '보이는 글자를 읽어 옮겨 줘.' }] }], maxTokens: 500, timeoutMs: 25000 });
+    return json({ lines: L.readLines(text), ms: Date.now() - t0 });
+  } catch (e) {
+    return bad(e.status === 401 ? 401 : 502, String(e.message || e));
+  }
+}
+
+/** 소리 번역 열쇠(휴대폰 앱이 씀)로 들어온 요청인지. */
+async function liveKey(req, store) {
+  const token = bearer(req);
+  const key = token ? await store.keyFind(await sha(token)) : null;
+  return key && key.kind === 'live' ? key : null;
+}
+
+/**
+ * 휴대폰 소리 번역: 휴대폰 앱이 몇 초씩 잘라 보낸 소리(wav)를 받아 적고 옮겨, 안경이 볼 수 있게 남깁니다.
+ * x-lang: 들리는 말(비우면 알아서), x-to: 옮길 말.
+ */
+async function liveChunk(req, env, store) {
+  if (req.method !== 'POST') return bad(405, 'POST 로만 받습니다');
+  if (!(await liveKey(req, store))) return bad(401, '열쇠가 맞지 않거나 시간이 지났습니다. 휴대폰 화면에서 다시 켜 주세요');
+  const len = Number(req.headers.get('content-length') || 0);
+  if (len > M.HEAR_MAX) return bad(413, '소리 토막이 너무 깁니다');
+  const audio = await req.arrayBuffer();
+  if (audio.byteLength > M.HEAR_MAX) return bad(413, '소리 토막이 너무 깁니다');
+  const state = await store.getJson('live', {});
+  const to = ['ko', 'en', 'ja', 'zh'].includes(req.headers.get('x-to')) ? req.headers.get('x-to') : (state.to || 'ko');
+  if (audio.byteLength < 100) { await store.setJson('live', { ...state, on: true, at: Date.now(), to }); return json({ text: '', to: '' }); }
+  const conf = await modelOf(store, env);
+  if (!conf) return bad(400, '휴대폰 대화방 설정에서 모델을 먼저 넣어 주세요');
+  try {
+    const src = await M.hear(conf, audio, req.headers.get('x-lang') || '');
+    if (!L.worth(src)) { await store.setJson('live', { ...state, on: true, at: Date.now(), to }); return json({ text: src, to: '' }); }
+    const out = C.clip(String(await M.ask(fastOf(conf), { system: L.liveSystem(to), messages: [{ role: 'user', content: src }], maxTokens: 300, timeoutMs: 15000 })).trim(), 300);
+    await store.setJson('live', L.liveAdd({ ...state, to }, { src, to: out }));
+    return json({ text: src, to: out });
+  } catch (e) {
+    return bad(e.status || 502, String(e.message || e));
+  }
+}
+
+async function liveStop(req, store) {
+  if (req.method !== 'POST') return bad(405, 'POST 로만 받습니다');
+  if (!(await liveKey(req, store))) return bad(401, '열쇠가 맞지 않습니다');
+  const state = await store.getJson('live', {});
+  await store.setJson('live', { ...state, on: false, at: Date.now() });
+  return json({ ok: true });
+}
+
+/** 안경이 소리 번역을 받아 갑니다. ?since= 뒤의 줄만. */
+async function liveLens(req, store, url) {
+  const token = bearer(req);
+  const key = token ? await store.keyFind(await sha(token)) : null;
+  if (!key || key.kind !== 'agent') return bad(401, '열쇠가 맞지 않습니다');
+  return json(L.liveView(await store.getJson('live', {}), Number(url.searchParams.get('since') || 0)));
+}
+
 /** 안경 받은 편지함: 부탁 목록 보기, 사진 올리기, 넘기기·확인. */
 async function inbox(req, env, store, url) {
   const token = bearer(req);
@@ -476,7 +555,8 @@ async function inbox(req, env, store, url) {
     const seen = await store.getJson('seen:' + key.id, { at: 0 });
     if (Date.now() - seen.at > 60000) await store.setJson('seen:' + key.id, { at: Date.now(), app: C.clip(String(req.headers.get('x-app') || ''), 40) });
     const jc = await store.getJson('jascode', null);
-    return json({ items: await B.waiting(store), latest: await latest(store, env), apk: ROOM_APK, jasynq: !!(jc && Date.now() - jc.at < 5 * 60000) });
+    const lv = L.liveView(await store.getJson('live', {}));
+    return json({ items: await B.waiting(store), latest: await latest(store, env), apk: ROOM_APK, jasynq: !!(jc && Date.now() - jc.at < 5 * 60000), live: lv.on && lv.fresh });
   }
   if (req.method !== 'POST') return bad(405, 'POST 로만 받습니다');
   const id = url.pathname.slice('/agent/inbox/'.length);
@@ -1007,6 +1087,22 @@ async function api(req, env, ctx, store, url) {
     const item = await B.add(store, { kind: 'note', text: C.clip(text, 2000), from: '휴대폰' });
     return json({ ok: true, id: item.id });
   }
+  // 휴대폰 소리 번역 켜기: 휴대폰 앱(Glim 연결)이 쓸 열쇠를 6시간짜리로 만들어 줍니다.
+  if (path === '/live/start' && method === 'POST') {
+    // 켜 둔 열쇠는 하나만: 예전 것은 지웁니다.
+    for (const k of (await store.keyList()).filter((x) => x.kind === 'live')) await store.keyDelete(k.id);
+    const secret = mint('glv');
+    await store.keyAdd('live', await sha(secret), '소리 번역', Date.now() + L.LIVE_HOURS * 3600000);
+    const to = ['ko', 'en', 'ja', 'zh'].includes(body.to) ? body.to : 'ko';
+    await store.setJson('live', { ...(await store.getJson('live', {})), on: true, at: Date.now(), to });
+    return json({ ok: true, base: origin, key: secret, to, hours: L.LIVE_HOURS });
+  }
+  if (path === '/live' && method === 'GET') return json(L.liveView(await store.getJson('live', {}), Number(url.searchParams.get('since') || 0)));
+  if (path === '/live/stop' && method === 'POST') {
+    for (const k of (await store.keyList()).filter((x) => x.kind === 'live')) await store.keyDelete(k.id);
+    await store.setJson('live', { ...(await store.getJson('live', {})), on: false, at: Date.now() });
+    return json({ ok: true });
+  }
   if (path === '/keys' && method === 'POST') {
     const kind = body.kind === 'mcp' ? 'mcp' : body.kind === 'agent' ? 'agent' : '';
     if (!kind) return bad(400, '어떤 연결인지 알 수 없습니다');
@@ -1086,6 +1182,10 @@ export default {
       if (p === '/agent/sse' || p === '/api/sse' || p === '/sse') return await agent(req, env, ctx, store);
       if (p === '/agent/rooms' || p === '/agent/recent') return await lensView(req, store, url);
       if (p === '/agent/hear') return await hearIt(req, env, store);
+      if (p === '/agent/read') return await readIt(req, env, store);
+      if (p === '/agent/live') return await liveLens(req, store, url);
+      if (p === '/live/chunk') return await liveChunk(req, env, store);
+      if (p === '/live/stop') return await liveStop(req, store);
       if (p === '/agent/jasynq') return await jasClaim(req, store);
       if (p === '/agent/say') return await sayIt(req, env, ctx, store);
       if (p === '/agent/log') return await glassLog(req, store);

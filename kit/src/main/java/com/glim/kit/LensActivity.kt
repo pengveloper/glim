@@ -362,9 +362,82 @@ abstract class LensActivity : Activity() {
         })
     }
 
+    /** 이 앱이 마이크를 쓰는지(매니페스트에 녹음 권한이 있는지). */
+    private val usesMic: Boolean by lazy {
+        try {
+            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS).requestedPermissions?.contains(android.Manifest.permission.RECORD_AUDIO) == true
+        } catch (_: Throwable) { false }
+    }
+
+    /**
+     * 마이크 맞추기: 사용자가 숫자를 세는 동안 마이크 여는 방법마다 잠깐씩 들어 보고, 말소리가 가장 크고 또렷한 것을 골라 둡니다.
+     * 이 앱의 받아 적기가 그 방법을 씁니다. 결과는 [micTuned] 로도 알립니다(이음은 서버 기록에 남깁니다).
+     */
+    protected fun tuneMic() {
+        need(android.Manifest.permission.RECORD_AUDIO) { ok ->
+            if (!ok) { oops("마이크 권한이 없습니다", "설정에서 이 앱의 마이크를 허용해 주세요."); return@need }
+            val ways = MicTune.WAYS
+            val scores = ArrayList<MicTune.Score>()
+            var at = -1
+            var done = false
+            var stopped = false
+            var mic: Mic? = null
+            lateinit var step: () -> Unit
+            val m = object : Modal {
+                override fun draw() {
+                    if (done) {
+                        val best = MicTune.best(scores)
+                        val lines = scores.sortedByDescending { it.points }.take(6).map { (if (it === best) "▸ " else "  ") + it.line }
+                        paint("◆ 마이크 맞추기", if (best != null) "골랐습니다: ${best.way.name}" else "쓸 만한 방법이 없었습니다", lines,
+                            "탭: 닫기 · 길게: 처음 값으로")
+                    } else {
+                        val w = ways.getOrNull(at)
+                        paint("◆ 마이크 맞추기 · ${(at + 1).coerceAtLeast(0)}/${ways.size}",
+                            "\"하나, 둘, 셋…\" 천천히 세어 주세요",
+                            "평소 목소리로 계속 세면 됩니다.\n방법마다 ${MicTune.LISTEN_MS / 1000.0}초씩 들어 봅니다." + (w?.let { "\n\n지금: ${it.name}" } ?: ""),
+                            "뒤로: 그만")
+                    }
+                }
+                override fun tap() { if (done) close() }
+                override fun hold() { if (done) { MicTune.save(this@LensActivity, null); close() } }
+                override fun gone() { stopped = true; mic?.stop() }
+            }
+            step = {
+                at++
+                if (stopped) Unit
+                else if (at >= ways.size) {
+                    done = true
+                    val best = MicTune.best(scores)
+                    MicTune.save(this, best?.way)
+                    try { micTuned(scores.joinToString(" | ") { it.line } + " → " + (best?.way?.name ?: "없음")) } catch (_: Throwable) {}
+                    m.draw()
+                } else {
+                    m.draw()
+                    val w = ways[at]
+                    val levels = java.util.Collections.synchronizedList(ArrayList<Double>())
+                    val mm = Mic(); mic = mm
+                    val opened = mm.startWay(w) { buf, _ -> levels.add(Clip.rms(buf)) }
+                    later(if (opened) MicTune.LISTEN_MS else 50L) {
+                        mm.stop()
+                        // 처음 0.3초는 마이크가 깨어나는 동안이라 뺍니다.
+                        val got = synchronized(levels) { levels.drop(2) }
+                        scores.add(if (opened) MicTune.score(w, got) else MicTune.Score(w, false, -99.0, -99.0))
+                        later(150) { step() }
+                    }
+                }
+            }
+            open(m)
+            later(600) { step() }
+        }
+    }
+
+    /** 마이크 맞추기 결과(한 줄). 서버에 기록을 남기는 앱이 받습니다. */
+    protected open fun micTuned(summary: String) {}
+
     /** 어느 앱에나 있는 도구 차림. 앱이 자기 것을 앞에 더합니다. */
     protected fun tools(title: String, head: Head? = null, extra: List<Pair<String, () -> Unit>> = emptyList()) {
         val items = ArrayList(extra)
+        if (usesMic) items.add("마이크 맞추기" to { tuneMic() })
         if (head != null) items.add("머리 맞추기" to { fitHead(head) })
         items.add("손짓 확인" to { learn() })
         choose(title, items)

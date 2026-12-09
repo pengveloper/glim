@@ -55,6 +55,9 @@ class Eye(private val ctx: Context) {
 
     val ready: Boolean get() = session != null
 
+    /** 이미 켜 둔 카메라에서 장면 지문 받기를 켜거나 끕니다(다시 열지 않고). */
+    fun watch(f: ((Frame) -> Unit)?) { onFrame = f }
+
     private fun pick(sizes: Array<Size>?, area: Int): Size =
         sizes?.minByOrNull { abs(it.width * it.height - area) } ?: Size(640, 480)
 

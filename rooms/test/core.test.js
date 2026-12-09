@@ -1,5 +1,6 @@
 // node test/core.test.js — 규칙만 봅니다. 저장소도 네트워크도 없습니다.
 import * as C from '../src/core.js';
+import * as L from '../src/look.js';
 
 let pass = 0, fail = 0;
 function eq(name, got, want) {
@@ -204,6 +205,22 @@ for (const s of ['오늘 뭐 먹지', '아까 말한 거 다시 설명해 줘', 
   eq('기본이라는 이름으로 찾기', C.matchRoom('처음', [{ id: 'x', title: '여행' }, { id: 'm', title: C.MAIN }]).id, 'm');
   const cx = C.context({ room: { title: C.MAIN }, turns: [], ask: '안경 모델?', recall: '[안경 · 2026-12-01] 나: Rokid', others: '- 안경' });
   ok('맥락에 다른 방 말', cx.system.includes('다른 방에서 찾은 말') && cx.system.includes('다른 방들:'));
+}
+
+// ── 보면서 번역 · 소리 번역
+eq('글자 없음', L.readLines('없음'), []);
+eq('빈 답', L.readLines(''), []);
+eq('줄 나누기', L.readLines('1. "OPEN" ⇒ 영업 중\n- 출구\n**Sale** -> 할인'), [{ src: 'OPEN', to: '영업 중' }, { src: '출구', to: '' }, { src: 'Sale', to: '할인' }]);
+eq('화살표 꼴들', L.readLines('A => 가\nB → 나').map((x) => x.to), ['가', '나']);
+eq('여덟 줄까지', L.readLines(Array.from({ length: 12 }, (_, i) => `w${i} ⇒ ${i}`).join('\n')).length, 8);
+ok('읽기 지시에 옮길 말', L.readSystem('en').includes('영어 번역'));
+ok('헛들림은 버림', !L.worth('시청해 주셔서 감사합니다.') && !L.worth('.') && !L.worth('') && L.worth('Where is the station?'));
+{
+  let st = {};
+  for (let i = 0; i < 25; i++) st = L.liveAdd(st, { src: 's' + i, to: 't' + i }, 1000 + i);
+  eq('최근 스무 줄만', [st.lines.length, st.lines[0].n, st.n, st.on], [20, 6, 25, true]);
+  eq('본 뒤만', L.liveView(st, 23, 1030).lines.map((l) => l.n), [24, 25]);
+  ok('오래되면 신선하지 않음', L.liveView(st, 0, 1024 + L.LIVE_FRESH_MS + 1).fresh === false && L.liveView(st, 0, 1030).fresh === true);
 }
 
 console.log(`core: 통과 ${pass}, 실패 ${fail}`);

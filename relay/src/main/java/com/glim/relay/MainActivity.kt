@@ -57,6 +57,11 @@ class MainActivity : AppCompatActivity() {
         bForget = findViewById(R.id.forget)
         bLoc = findViewById(R.id.loc); vLoc = findViewById(R.id.locState)
         bAct = findViewById(R.id.act); bDirect = findViewById(R.id.direct); vAct = findViewById(R.id.actState)
+        // 소리 번역 화면으로 가는 단추(화면 배치 파일을 건드리지 않고 덧붙입니다).
+        (vHow.parent as? android.widget.LinearLayout)?.addView(Button(this).apply {
+            text = "휴대폰 소리 → 안경 자막"
+            setOnClickListener { startActivity(Intent(this@MainActivity, Hear::class.java)) }
+        })
 
         bPair.setOnClickListener { startScan() }
         bAccess.setOnClickListener { openAccess() }

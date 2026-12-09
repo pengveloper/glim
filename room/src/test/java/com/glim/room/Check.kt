@@ -144,6 +144,35 @@ object Check : Checks() {
         same("빈 글", Talk.sentences("  "), emptyList<String>())
         same("읽어 달라는 글", Talk.sayBody("제주 \"맑음\""), "{\"text\":\"제주 \\\"맑음\\\"\"}")
         ok("모델 없음", Talk.checkLines(200, "{\"ok\":true,\"model\":{\"set\":false},\"hear\":false}", true, true, false, "0.5.0").any { it.startsWith("✗ 모델 없음") })
+
+        part("Look · 보면서 번역")
+        same("읽은 줄", Look.lines("{\"lines\":[{\"src\":\"EXIT\",\"to\":\"출구\"},{\"src\":\"비상구\",\"to\":\"\"},{\"src\":\"\",\"to\":\"\"}],\"ms\":900}"),
+            listOf(Look.Line("EXIT", "출구"), Look.Line("비상구", "")))
+        same("글자 없음", Look.lines("{\"lines\":[]}"), emptyList<Look.Line>())
+        same("오류 답", Look.lines("{\"error\":\"x\"}"), null)
+        same("옮긴 글이 위", Look.show(Look.Line("EXIT", "출구")), "출구" to "EXIT")
+        same("원문만", Look.show(Look.Line("비상구", "")), "비상구" to "")
+        val still = IntArray(48) { 100 }; val other = IntArray(48) { if (it < 24) 40 else 160 }
+        val pace = Look.Pace()
+        ok("처음 장면은 잠깐 기다림", !pace.frame(still, 1000) && !pace.frame(still, 1300))
+        ok("가만히 있으면 찍음", pace.frame(still, 1700) && pace.busy)
+        ok("읽는 동안은 안 찍음", !pace.frame(still, 4000))
+        pace.done()
+        ok("같은 장면은 다시 안 찍음", !pace.frame(still, 5000) && !pace.frame(still, 9000))
+        ok("고개 돌리는 동안은 안 찍음", !pace.frame(other, 9100) && !pace.frame(IntArray(48) { 200 }, 9200) && !pace.frame(other, 9300))
+        ok("새 장면에 멈추면 찍음", !pace.frame(other, 9600) && pace.frame(other, 9950))
+        pace.done(); pace.paused = true
+        ok("멈춤이면 안 찍음", !pace.frame(still, 20000) && !pace.frame(still, 21000))
+        pace.paused = false; pace.again()
+        ok("다시 읽기", pace.frame(still, 22000))
+
+        part("Look · 소리 자막")
+        val lv = Look.live("{\"on\":true,\"fresh\":true,\"n\":3,\"lines\":[{\"n\":2,\"src\":\"hello\",\"to\":\"안녕\"},{\"n\":3,\"src\":\"bye\",\"to\":\"잘 가\"}]}")
+        same("받은 자막", lv?.let { Triple(it.on, it.fresh, it.lines.map { l -> l.to }) }, Triple(true, true, listOf("안녕", "잘 가")))
+        same("꺼짐", Look.live("{\"on\":false,\"fresh\":false,\"lines\":[]}")?.on, false)
+        same("이상한 답", Look.live("{}"), null)
+        same("겹친 줄은 한 번", Look.keep(listOf(Look.Heard(1, "a", "가"), Look.Heard(2, "b", "나")), listOf(Look.Heard(2, "b", "나"), Look.Heard(3, "c", "다"))).map { it.n }, listOf(1, 2, 3))
+        same("최근 것만", Look.keep(emptyList(), (1..20).map { Look.Heard(it, "", "$it") }, 5).map { it.n }, listOf(16, 17, 18, 19, 20))
         return done()
     }
 }
