@@ -41,6 +41,38 @@ object Keys {
         else -> null
     }
 
+    /** 로키드 안경은 손가락이 닿을 때마다 이 키를 먼저 보냅니다(손짓의 시작 표시). 뜻은 없습니다. */
+    const val TOUCH_MARK = KeyEvent.KEYCODE_NOTIFICATION
+
+    /**
+     * 쓸기 한 번에 방향 키가 여러 개 오는 기기를 한 번으로 줄입니다.
+     * 로키드 글래스 2(실기기 기록): 앞으로 쓸기 = 알림, →, →, ↓ / 뒤로 쓸기 = 알림, ←, ←, ↑ / 톡 = 알림, Enter.
+     * 그래서 알림 키 하나부터 다음 알림 키 전까지 온 방향 키는 처음 것만 씁니다. 표시가 없는 기기는 짧은 시간 안의 같은 방향을 묶습니다.
+     * 안드로이드에 기대지 않아 시험할 수 있습니다.
+     */
+    class Burst(private val windowMs: Long = 260L, private val markMs: Long = 1500L) {
+        private var touch = 0
+        private var markAt = -1L
+        private var usedTouch = -1
+        private var lastAt = -1L
+        private var lastAct: Act? = null
+        private val dropped = HashSet<Int>()
+
+        /** @return false 면 이 키는 버립니다(앱에 넘기지 않음). */
+        fun accept(code: Int, down: Boolean, repeat: Int, time: Long): Boolean {
+            if (code == TOUCH_MARK) { if (down && repeat == 0) { touch++; markAt = time }; return false }
+            val act = meaning(code)
+            if (act != Act.NEXT && act != Act.PREV) return true
+            if (!down) return !dropped.remove(code)
+            if (repeat > 0) return false
+            val marked = markAt >= 0 && time - markAt <= markMs
+            val dup = if (marked) usedTouch == touch else (act == lastAct && lastAt >= 0 && time - lastAt <= windowMs)
+            if (dup) { dropped.add(code); return false }
+            usedTouch = touch; lastAt = time; lastAct = act
+            return true
+        }
+    }
+
     fun digit(code: Int): Int? = when (code) {
         in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 -> code - KeyEvent.KEYCODE_0
         in KeyEvent.KEYCODE_NUMPAD_0..KeyEvent.KEYCODE_NUMPAD_9 -> code - KeyEvent.KEYCODE_NUMPAD_0

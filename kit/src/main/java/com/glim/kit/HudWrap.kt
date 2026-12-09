@@ -97,6 +97,7 @@ object HudWrap {
         val w = a.window ?: return
         val inner = w.callback ?: return
         var downAt = 0L
+        val burst = Keys.Burst()
         var px = 0f; var py = 0f; var pt = 0L
         // 화면 밖 패드(터치패드·터치 내비게이션)의 움직임을 앱이 알아듣는 방향키로 바꿔 넘깁니다.
         fun key(code: Int) {
@@ -136,6 +137,8 @@ object HudWrap {
             }
             if (m.name == "dispatchKeyEvent" && args != null && args[0] is android.view.KeyEvent) {
                 val e = args[0] as android.view.KeyEvent
+                // 쓸기 한 번에 오는 여러 방향 키는 한 번만 앱에 넘깁니다(로키드).
+                if (!burst.accept(e.keyCode, e.action == android.view.KeyEvent.ACTION_DOWN, e.repeatCount, e.eventTime)) return@newProxyInstance true
                 val down = e.action == android.view.KeyEvent.ACTION_DOWN && e.repeatCount == 0
                 val up = e.action == android.view.KeyEvent.ACTION_UP
                 try {

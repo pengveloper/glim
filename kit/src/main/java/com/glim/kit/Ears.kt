@@ -19,7 +19,7 @@ class Ears(private val ctx: Context) {
         /** 이보다 작은 소리(VAD 가장 큰 값)면 마이크 자리가 먼 것으로 봅니다. */
         const val QUIET_PEAK = 400.0
         const val TARGET_PEAK = 14000
-        const val MAX_GAIN = 12f
+        const val MAX_GAIN = 20f
     }
 
     interface To {

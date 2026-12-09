@@ -9,7 +9,7 @@ object Check : Checks() {
 
     fun run(): Int {
         start()
-        lens(); pose(); nod(); flick(); aim(); fix(); json(); model(); serve(); sky(); world(); deed(); spots(); clip(); hud(); order()
+        lens(); pose(); nod(); flick(); aim(); fix(); json(); model(); serve(); sky(); world(); deed(); spots(); clip(); hud(); order(); burst()
         return done()
     }
 
@@ -541,6 +541,32 @@ object Check : Checks() {
             val used = Regex("(?<![\\w.])$v[.)]").find(build)?.range?.first ?: -1
             same("$v 를 만든 뒤에 씀", used < 0 || made < 0 || used > made, true)
         }
+    }
+
+    /** 로키드 글래스 2 실기기에서 기록한 순서 그대로. */
+    private fun burst() {
+        part("Keys.Burst · 쓸기 한 번 = 한 칸")
+        val b = Keys.Burst()
+        val M = Keys.TOUCH_MARK; val R = android.view.KeyEvent.KEYCODE_DPAD_RIGHT; val D = android.view.KeyEvent.KEYCODE_DPAD_DOWN
+        val L = android.view.KeyEvent.KEYCODE_DPAD_LEFT; val U = android.view.KeyEvent.KEYCODE_DPAD_UP; val E = android.view.KeyEvent.KEYCODE_ENTER
+        fun press(code: Int, t: Long) = b.accept(code, true, 0, t).also { b.accept(code, false, 0, t + 5) }
+        same("시작 표시는 버림", press(M, 0), false)
+        same("앞으로 쓸기 첫 → 는 씀", press(R, 20), true)
+        same("둘째 → 는 버림", press(R, 40), false)
+        same("뒤따른 ↓ 도 버림", press(D, 60), false)
+        press(M, 800)
+        same("다음 쓸기 ← 는 씀", press(L, 820), true)
+        same("뒤따른 ← 버림", press(L, 840), false)
+        same("뒤따른 ↑ 버림", press(U, 860), false)
+        press(M, 1500)
+        same("톡 Enter 는 그대로", press(E, 1520), true)
+        press(M, 2200)
+        same("바로 이어 쓸어도 새 손짓이면 씀", press(R, 2210), true)
+        same("버린 키의 뗌도 버림", b.accept(R, true, 0, 2230) || b.accept(R, false, 0, 2235), false)
+        val c = Keys.Burst()
+        same("표시 없는 기기: 첫 키", c.accept(R, true, 0, 10_000), true)
+        same("표시 없는 기기: 바로 뒤 같은 방향 버림", c.accept(R, true, 0, 10_100), false)
+        same("표시 없는 기기: 한참 뒤엔 씀", c.accept(R, true, 0, 10_600), true)
     }
 
     private fun hud() {

@@ -411,12 +411,18 @@ abstract class LensActivity : Activity() {
 
     private var held = false
     private var holdKey = 0
+    private val burst = Keys.Burst()
     private val holdRun = Runnable { held = true; note("✓ 길게 누르기", true); Hud.Touch.fire(HudText.Gesture.HOLD); fire(3) }
 
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         val code = e.keyCode
         val down = e.action == KeyEvent.ACTION_DOWN
         val first = down && e.repeatCount == 0
+        // 쓸기 한 번에 방향 키가 여러 개 오는 기기(로키드)는 한 번으로. 손짓 시작 표시 키는 조용히 버립니다.
+        if (!burst.accept(code, down, e.repeatCount, e.eventTime)) {
+            if (first && code != Keys.TOUCH_MARK) raw("키 ${KeyEvent.keyCodeToString(code)}(${code}) 겹침 버림")
+            return true
+        }
         val act = Keys.meaning(e)
         if (first || e.action == KeyEvent.ACTION_UP) raw("키 ${KeyEvent.keyCodeToString(code)}(${code}) ${if (first) "누름" else "뗌"}" + if (e.repeatCount > 0) " 반복" else "")
         val name = when (act) {
