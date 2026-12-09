@@ -62,10 +62,13 @@ object HudWrap {
                     v.setShadowLayer(10f, 0f, 0f, 0x666EF7A0)
                 } else {
                     face(v)
-                    v.addTextChangedListener(watch { face(v) })
+                    frame.track(v)
+                    v.addTextChangedListener(watch { face(v); frame.invalidate() })
                 }
             }
         }
+
+        try { feel(a) } catch (_: Throwable) {}
 
         val side0 = root.paddingLeft
         frame.onInsets = { t, b ->
@@ -73,6 +76,40 @@ object HudWrap {
             root.setPadding(side, t, side, b)
         }
         return frame
+    }
+
+    /**
+     * 손짓 반응: 앱의 손짓 처리는 그대로 두고, 창으로 들어오는 키만 엿봐 아래 단추를 번쩍이게 합니다.
+     * 길게 누르기는 앱마다 기준이 달라 차오름만 보이고, 뗄 때 길었으면 메뉴 단추를 번쩍입니다.
+     */
+    private fun feel(a: Activity) {
+        val w = a.window ?: return
+        val inner = w.callback ?: return
+        var downAt = 0L
+        w.callback = java.lang.reflect.Proxy.newProxyInstance(
+            android.view.Window.Callback::class.java.classLoader, arrayOf(android.view.Window.Callback::class.java)
+        ) { _, m, args ->
+            if (m.name == "dispatchKeyEvent" && args != null && args[0] is android.view.KeyEvent) {
+                val e = args[0] as android.view.KeyEvent
+                val down = e.action == android.view.KeyEvent.ACTION_DOWN && e.repeatCount == 0
+                val up = e.action == android.view.KeyEvent.ACTION_UP
+                try {
+                    if (e.keyCode == android.view.KeyEvent.KEYCODE_BACK) { if (up) Hud.Touch.fire(HudText.Gesture.BACK) }
+                    else when (Keys.meaning(e.keyCode)) {
+                        Keys.Act.TAP -> {
+                            if (down) { downAt = e.eventTime; Hud.Touch.press() }
+                            if (up) Hud.Touch.fire(if (e.eventTime - downAt >= Hud.Touch.holdMs) HudText.Gesture.HOLD else HudText.Gesture.TAP)
+                        }
+                        Keys.Act.NEXT -> if (down) Hud.Touch.fire(HudText.Gesture.FWD)
+                        Keys.Act.PREV -> if (down) Hud.Touch.fire(HudText.Gesture.PREV)
+                        null -> {}
+                    }
+                } catch (_: Throwable) {}
+            }
+            try {
+                if (args == null) m.invoke(inner) else m.invoke(inner, *args)
+            } catch (e: java.lang.reflect.InvocationTargetException) { throw e.targetException ?: e }
+        } as android.view.Window.Callback
     }
 
     private fun face(v: TextView) {

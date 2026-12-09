@@ -28,7 +28,7 @@ import kotlin.math.min
  *
  * 긴 글은 [pages] 가 실제 글자 크기와 화면 높이로 재어 쪽을 나눕니다. 글자를 줄여 우겨넣지 않습니다.
  */
-class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
+class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx), Hud.Live {
 
     enum class Mode { IDLE, LISTEN, THINK, ALERT }
 
@@ -54,15 +54,31 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
 
     var scene = Scene()
         set(v) {
-            val changed = v.key != field.key
+            val old = field
+            val changed = v.key != old.key
+            val now = System.currentTimeMillis()
+            if (v.mode != old.mode) modeAt = now
             field = v
             if (changed) {
-                keyAt = System.currentTimeMillis()
-                if (isAttachedToWindow) { animate().cancel(); alpha = 0.4f; animate().alpha(1f).setDuration(150).start() }
+                // 같은 글의 쪽만 바뀌면 그 방향으로 미끄러지고, 새 화면이면 제목이 훑으며·본문이 위에서부터 나타납니다.
+                val turn = v.of > 1 && v.of == old.of && v.at != old.at && base(v.key) == base(old.key)
+                if (turn) { slideDir = if (v.at > old.at) 1 else -1; slideAt = now }
+                else {
+                    keyAt = now; printAt = now; listY = Float.NaN
+                    if (isAttachedToWindow) { animate().cancel(); alpha = 0.4f; animate().alpha(1f).setDuration(150).start() }
+                }
             }
             kick()
             invalidate()
         }
+
+    private fun base(k: String) = k.trimEnd { it.isDigit() || it == '-' }
+    private var modeAt = System.currentTimeMillis()
+    private var slideAt = 0L
+    private var slideDir = 0
+    private var printAt = 0L
+    private var listY = Float.NaN
+    private var listFrom = -1
 
     /** 마이크 소리 크기 0..1 (듣는 중일 때). */
     var level = 0f
@@ -97,15 +113,17 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
             val sweeping = age < 900 || (age % SWEEP_EVERY) < SWEEP_MS
             val s = scene
             val hero = s.orb && (s.mode == Mode.LISTEN || s.mode == Mode.THINK)
-            val fast = sweeping || hero || s.mode == Mode.ALERT || now - keyAt < 400
+            val fast = sweeping || hero || s.mode == Mode.ALERT || now - keyAt < 450 || now - printAt < 450 ||
+                now - slideAt < 260 || Hud.Touch.busy(now) || listMoving
             if (!b) invalidate()
             postDelayed(this, when { fast -> 33L; s.orb -> 66L; s.mode == Mode.LISTEN -> 66L; else -> 1000L })
         }
     }
 
-    private fun kick() { removeCallbacks(tick); if (isAttachedToWindow) post(tick) }
+    override fun kick() { removeCallbacks(tick); if (isAttachedToWindow) post(tick) }
+    private var listMoving = false
 
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); Hud.Status.update(context, force = true); post(tick) }
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); Hud.Status.update(context, force = true); Hud.Touch.watch(this); post(tick) }
     override fun onDetachedFromWindow() { removeCallbacks(tick); super.onDetachedFromWindow() }
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { super.onSizeChanged(w, h, ow, oh); cache = null }
 
@@ -213,8 +231,23 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
         Hud.drawDock(c, w, u, d, alert, t, Hud.ease((age - 150f) / 500f), p, dockP)
         val top = Hud.topH(u)
         val bottom = d.contentBottom
+        Hud.rails(c, w, u, top, bottom, p)
 
         if (hero) { heroScreen(c, s, top, bottom, t); return }
+
+        // 쪽 넘김: 글이 넘긴 방향에서 미끄러져 들어옵니다.
+        val sl = (now - slideAt) / 220f
+        val sliding = sl in 0f..1f && slideDir != 0
+        if (sliding) {
+            val e = Hud.ease(sl)
+            c.saveLayerAlpha(0f, top, w, bottom + 4f * u, (90 + 165 * e).toInt())
+            c.translate(slideDir * (1f - e) * 30f * u, 0f)
+        }
+        content(c, s, w, u, pad, top, bottom, t, now)
+        if (sliding) c.restore()
+    }
+
+    private fun content(c: Canvas, s: Scene, w: Float, u: Float, pad: Float, top: Float, bottom: Float, t: Float, now: Long) {
 
         var y = top
         var right = textRight(s)
@@ -279,7 +312,14 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
                 bodyP.textSize = bodySize(s)
                 bodyP.color = when { s.orb -> g(Hud.L2 + 50); s.title.isEmpty() && s.lead.isEmpty() -> g(Hud.L4); else -> g(Hud.L3) }
                 val lay = flowLayout(s, s.body, textW)
-                c.save(); c.clipRect(0f, y, w, bottom + 4f * u); c.translate(pad, y)
+                // 새 글은 위에서부터 인쇄되듯 나타납니다(빛나는 선이 내려가며).
+                val pr = Hud.ease((now - printAt) / 380f)
+                val shown = y + (bottom + 4f * u - y) * pr
+                if (pr < 1f) {
+                    p.style = Paint.Style.FILL; p.color = g(Hud.L3); Hud.glow(p, 7f * u)
+                    c.drawRect(pad - 4f * u, shown - 1f * u, pad + textW, shown + 1f * u, p); Hud.noGlow(p)
+                }
+                c.save(); c.clipRect(0f, y, w, min(shown, bottom + 4f * u)); c.translate(pad, y)
                 // "◆ JASYNQ …" 처럼 표지로 시작하는 줄은 밝게
                 if (s.body.startsWith("◆")) {
                     val end = lay.getLineEnd(0)
@@ -311,7 +351,9 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
         val gh = r * kk + ex + textH
         val y0 = top + max(0f, (room - gh) / 2f)
         val cy = y0 + (r * kk + ex) / 2f
-        Hud.core(c, w / 2f, cy, r, u, if (listen) Hud.CoreMode.LISTEN else Hud.CoreMode.THINK, t, level, p)
+        val cm = if (listen) Hud.CoreMode.LISTEN else Hud.CoreMode.THINK
+        Hud.core(c, w / 2f, cy, r, u, cm, t, level, p)
+        Hud.readouts(c, w / 2f, cy, r, u, cm, (System.currentTimeMillis() - modeAt) / 1000f, level, t, p, tp, techFace)
         var y = y0 + r * kk + ex
         Hud.kicker(c, w / 2f, y + 6f * u, s.kick.ifEmpty { if (listen) "LISTENING" else "THINKING" }, u, true, tp, techFace)
         y += 16f * u
@@ -361,10 +403,15 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx) {
         val from = (sel - fit / 2).coerceIn(0, (items.size - fit).coerceAtLeast(0))
         var y = top
         tp.clearShadowLayer()
+        // 고른 줄의 띠는 옮길 때 미끄러져 따라갑니다(창이 넘어가면 바로).
+        val target = top + (sel - from) * rowH
+        listY = if (listY.isNaN() || from != listFrom) target else listY + (target - listY) * 0.4f
+        listFrom = from
+        listMoving = kotlin.math.abs(listY - target) > 0.5f
+        if (items.getOrNull(sel)?.on == true) Hud.band(c, RectF(x - 4f * u, listY + 3f * u, x + width, listY + rowH - 3f * u), u, p)
         for (i in from until min(items.size, from + fit)) {
             val it = items[i]
             val cy = y + rowH / 2f
-            if (it.on) Hud.band(c, RectF(x - 4f * u, y + 3f * u, x + width, y + rowH - 3f * u), u, p)
             tp.typeface = techFace; tp.textSize = ts * 0.72f; tp.color = g(if (it.on) Hud.L4 else Hud.L2)
             c.drawText("%02d".format(i + 1), x + 6f * u, cy + ts * 0.26f, tp)
             val nx = x + 6f * u + tp.measureText("00") + 8f * u

@@ -1,0 +1,17 @@
+#!/bin/sh
+# 커밋 메시지에 AI 도구 표기가 들어가면 커밋을 멈춥니다. 규칙: CONTRIBUTING.md
+# 켜기: git config core.hooksPath tools/hooks
+msg_file="$1"
+body=$(grep -v '^#' "$msg_file")
+
+if printf '%s\n' "$body" | grep -i -E -q \
+  '^(co-authored-by|generated-by|assisted-by|signed-off-by):.*(claude|anthropic|openai|chatgpt|codex|copilot|gemini|cursor|noreply@anthropic)' ; then
+  echo "commit-msg: AI 공동작성자·생성 표기 줄이 있습니다. 지우고 다시 커밋하세요 (CONTRIBUTING.md)." >&2
+  exit 1
+fi
+if printf '%s\n' "$body" | grep -i -E -q \
+  '(claude-session:|claude\.ai/code|generated with|made (by|with) (claude|chatgpt|codex|copilot)|🤖)' ; then
+  echo "commit-msg: AI 도구로 만들었다는 문구가 있습니다. 지우고 다시 커밋하세요 (CONTRIBUTING.md)." >&2
+  exit 1
+fi
+exit 0

@@ -124,6 +124,8 @@ abstract class LensActivity : Activity() {
             isFocusable = true; isFocusableInTouchMode = true
         }
         frame.onInsets = { t, b -> insetTop = t; insetBottom = b; pad(wantBare && modal == null) }
+        frame.track(vBody)
+        Hud.Touch.holdMs = HOLD_MS
         val wrap = LinearLayout.LayoutParams.WRAP_CONTENT
         val fill = LinearLayout.LayoutParams.MATCH_PARENT
 
@@ -182,6 +184,7 @@ abstract class LensActivity : Activity() {
             vBody.text = body
         }
         frame.head = head; frame.foot = foot; frame.hot = hot
+        frame.invalidate()
         if (screenChanged && root.isAttachedToWindow && !(wantBare && modal == null)) {
             // 화면이 바뀌면 글자가 살짝 아래에서 떠오릅니다(숫자만 바뀌는 매초 갱신에는 움직이지 않음).
             root.animate().cancel(); root.alpha = 0.25f; root.translationY = dp(6f).toFloat()
@@ -334,7 +337,7 @@ abstract class LensActivity : Activity() {
 
     private var held = false
     private var holdKey = 0
-    private val holdRun = Runnable { held = true; note("✓ 길게 누르기", true); fire(3) }
+    private val holdRun = Runnable { held = true; note("✓ 길게 누르기", true); Hud.Touch.fire(HudText.Gesture.HOLD); fire(3) }
 
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         val code = e.keyCode
@@ -350,6 +353,7 @@ abstract class LensActivity : Activity() {
 
         if (code == KeyEvent.KEYCODE_BACK) {
             if (e.action != KeyEvent.ACTION_UP) return true
+            Hud.Touch.fire(HudText.Gesture.BACK)
             when {
                 modal != null -> close()
                 !back() -> finish()
@@ -357,16 +361,16 @@ abstract class LensActivity : Activity() {
             return true
         }
         if (act == Keys.Act.TAP) {
-            if (first) { held = false; holdKey = code; ui.removeCallbacks(holdRun); ui.postDelayed(holdRun, HOLD_MS) }
+            if (first) { held = false; holdKey = code; ui.removeCallbacks(holdRun); ui.postDelayed(holdRun, HOLD_MS); Hud.Touch.press() }
             if (e.action == KeyEvent.ACTION_UP) {
                 ui.removeCallbacks(holdRun)
-                if (!held) { note(name, true); fire(0) }
+                if (!held) { note(name, true); Hud.Touch.fire(HudText.Gesture.TAP); fire(0) }
                 held = false
             }
             return true
         }
         if (act != null) {
-            if (first) { note(name, true); fire(if (act == Keys.Act.NEXT) 1 else 2) }
+            if (first) { note(name, true); Hud.Touch.fire(if (act == Keys.Act.NEXT) HudText.Gesture.FWD else HudText.Gesture.PREV); fire(if (act == Keys.Act.NEXT) 1 else 2) }
             return true
         }
         val d = Keys.digit(code)
@@ -381,20 +385,20 @@ abstract class LensActivity : Activity() {
     private var touchX = 0f
     private var touchY = 0f
     private var touchT = 0L
-    private val touchHold = Runnable { held = true; note("✓ 길게 누르기", true); fire(3) }
+    private val touchHold = Runnable { held = true; note("✓ 길게 누르기", true); Hud.Touch.fire(HudText.Gesture.HOLD); fire(3) }
 
     private fun motion(e: MotionEvent): Boolean {
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 touchX = e.x; touchY = e.y; touchT = e.eventTime; held = false
-                ui.removeCallbacks(touchHold); ui.postDelayed(touchHold, HOLD_MS)
+                ui.removeCallbacks(touchHold); ui.postDelayed(touchHold, HOLD_MS); Hud.Touch.press()
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
-                if (abs(e.x - touchX) > SWIPE_PX / 2 || abs(e.y - touchY) > SWIPE_PX / 2) ui.removeCallbacks(touchHold)
+                if (abs(e.x - touchX) > SWIPE_PX / 2 || abs(e.y - touchY) > SWIPE_PX / 2) { ui.removeCallbacks(touchHold); Hud.Touch.release() }
                 return true
             }
-            MotionEvent.ACTION_CANCEL -> { ui.removeCallbacks(touchHold); held = false; return true }
+            MotionEvent.ACTION_CANCEL -> { ui.removeCallbacks(touchHold); held = false; Hud.Touch.release(); return true }
             MotionEvent.ACTION_UP -> {
                 ui.removeCallbacks(touchHold)
                 if (held) { held = false; return true }
@@ -403,9 +407,9 @@ abstract class LensActivity : Activity() {
                 // 관자놀이 패드는 앞뒤로 쓸지만, 위아래로 오는 기기도 있어 큰 쪽을 봅니다.
                 val d = if (abs(dx) >= abs(dy)) dx else dy
                 when {
-                    quick && d > SWIPE_PX -> { note("✓ 앞으로 쓸기", true); fire(1) }
-                    quick && d < -SWIPE_PX -> { note("✓ 뒤로 쓸기", true); fire(2) }
-                    else -> { note("✓ 톡 (누르기)", true); fire(0) }
+                    quick && d > SWIPE_PX -> { note("✓ 앞으로 쓸기", true); Hud.Touch.fire(HudText.Gesture.FWD); fire(1) }
+                    quick && d < -SWIPE_PX -> { note("✓ 뒤로 쓸기", true); Hud.Touch.fire(HudText.Gesture.PREV); fire(2) }
+                    else -> { note("✓ 톡 (누르기)", true); Hud.Touch.fire(HudText.Gesture.TAP); fire(0) }
                 }
                 return true
             }
@@ -419,7 +423,7 @@ abstract class LensActivity : Activity() {
     override fun onGenericMotionEvent(e: MotionEvent): Boolean {
         if (e.actionMasked == MotionEvent.ACTION_SCROLL) {
             val v = e.getAxisValue(MotionEvent.AXIS_HSCROLL).let { if (it != 0f) it else -e.getAxisValue(MotionEvent.AXIS_VSCROLL) }
-            if (v != 0f) { note(if (v > 0) "굴림 앞" else "굴림 뒤", true); fire(if (v > 0) 1 else 2); return true }
+            if (v != 0f) { note(if (v > 0) "굴림 앞" else "굴림 뒤", true); Hud.Touch.fire(if (v > 0) HudText.Gesture.FWD else HudText.Gesture.PREV); fire(if (v > 0) 1 else 2); return true }
         }
         if (e.isFromSource(InputDevice.SOURCE_TOUCHPAD) && motion(e)) return true
         return super.onGenericMotionEvent(e)

@@ -71,6 +71,91 @@ object Hud {
     /** 렌즈 크기에 맞춘 단위. 480×380(로키드 2)·480×398(로키드 1) 모두 1 입니다. */
     fun unit(w: Int, h: Int): Float = min(w / 480f, h / 360f).coerceAtLeast(0.6f)
 
+    // ---- 손짓 반응 ----
+
+    /** 화면이 손짓에 바로 반응하게 하는 공용 상태. 손짓을 받는 쪽이 알리고, 그리는 쪽이 읽습니다. */
+    interface Live { fun kick() }
+
+    object Touch {
+        var holdMs = 550L
+        private var g = HudText.Gesture.NONE
+        private var at = 0L
+        private var holdFrom = 0L
+        private val views = java.util.WeakHashMap<View, Boolean>()
+
+        fun watch(v: View) { views[v] = true }
+        /** 누르기 시작(길게 누르기 차오름이 시작됩니다). */
+        fun press() { holdFrom = System.currentTimeMillis(); ping() }
+        fun release() { holdFrom = 0L; ping() }
+        /** 손짓 하나가 들어왔습니다. 맞는 단추가 번쩍입니다. */
+        fun fire(gesture: HudText.Gesture) { g = gesture; at = System.currentTimeMillis(); holdFrom = 0L; ping() }
+
+        /** 이 표식의 단추가 번쩍일 세기 0..1. 앞·뒤 쓸기는 "쓸기" 단추에도 맞습니다. */
+        fun flash(chip: HudText.Gesture, now: Long): Float {
+            val d = now - at
+            if (d !in 0..FLASH_MS) return 0f
+            val hit = chip == g || (chip == HudText.Gesture.SWIPE && (g == HudText.Gesture.FWD || g == HudText.Gesture.PREV))
+            return if (hit) 1f - d / FLASH_MS.toFloat() else 0f
+        }
+        /** 길게 누르기가 얼마나 찼는지 0..1. 짧은 톡에 깜박이지 않게 잠깐 기다렸다 보입니다. */
+        fun hold(now: Long): Float {
+            val f = holdFrom; if (f == 0L) return 0f
+            val d = now - f
+            return if (d < 110) 0f else (d / holdMs.toFloat()).coerceIn(0f, 1f)
+        }
+        fun busy(now: Long) = holdFrom != 0L || now - at < FLASH_MS + 40
+
+        private fun ping() { for (v in views.keys.toList()) { v.invalidate(); (v as? Live)?.kick() } }
+        private const val FLASH_MS = 380L
+    }
+
+    /** 화면 양옆의 옅은 눈금 레일. */
+    fun rails(c: Canvas, w: Float, u: Float, top: Float, bottom: Float, p: Paint) {
+        val m = 8f * u
+        p.shader = null; noGlow(p); p.style = Paint.Style.FILL; p.color = g(34)
+        for (left in booleanArrayOf(true, false)) {
+            var y = top + 6f * u; var i = 0
+            while (y < bottom - 4f * u) {
+                val ln = if (i % 4 == 0) 4f * u else 2f * u
+                val x = if (left) m + u else w - m - u - ln
+                c.drawRect(x, y, x + ln, y + max(1f, 0.8f * u), p)
+                y += 10f * u; i++
+            }
+        }
+    }
+
+    /** 듣기·생각 고리 양옆의 읽음표: 왼쪽 경과 시간, 오른쪽 마이크 막대(듣기)·연결 표시(생각). */
+    fun readouts(c: Canvas, cx: Float, cy: Float, r: Float, u: Float, mode: CoreMode, seconds: Float, level: Float, t: Float, p: Paint, tp: TextPaint, techFace: Typeface) {
+        val listen = mode == CoreMode.LISTEN
+        val ext = if (listen) r * 1.51f + 10f * u else r * 1.32f + 4f * u
+        val lx = cx - ext - 16f * u; val rx = cx + ext + 16f * u
+        if (lx < 50f * u) return
+        tp.clearShadowLayer(); tp.shader = null; tp.typeface = techFace
+        tp.textSize = 9.5f * u; tp.letterSpacing = 0.2f; tp.color = g(L2)
+        val l1 = if (listen) "TIME" else "SEC"
+        c.drawText(l1, lx - tp.measureText(l1), cy - 10f * u, tp)
+        c.drawText(if (listen) "MIC" else "LINK", rx, cy - 10f * u, tp)
+        tp.letterSpacing = 0f; tp.textSize = 17f * u; tp.color = g(L3)
+        val s = seconds.coerceAtLeast(0f)
+        val v = if (listen) "%02d:%02d".format((s / 60).toInt(), (s % 60).toInt()) else "%.1f".format(s)
+        c.drawText(v, lx - tp.measureText(v), cy + 9f * u, tp)
+        p.shader = null; noGlow(p); p.style = Paint.Style.STROKE; p.strokeWidth = 1f; p.color = g(L1)
+        c.drawLine(lx - 44f * u, cy + 15f * u, lx, cy + 15f * u, p)
+        c.drawLine(rx, cy + 15f * u, rx + 44f * u, cy + 15f * u, p)
+        p.style = Paint.Style.FILL
+        if (listen) {
+            for (i in 0 until 7) {
+                val on = level.coerceIn(0f, 1f) * 7f > i
+                val hh = (4f + i * 1.6f) * u
+                p.color = g(if (on) L4 else L1 + 10)
+                c.drawRect(rx + i * 5f * u, cy + 10f * u - hh, rx + i * 5f * u + 3f * u, cy + 10f * u, p)
+            }
+        } else {
+            val k = floor(t * 5f).toInt() % 4
+            for (i in 0 until 4) { p.color = g(if (i == k) L4 else L1 + 10); c.drawRect(rx + i * 8f * u, cy + 2f * u, rx + i * 8f * u + 5f * u, cy + 8f * u, p) }
+        }
+    }
+
     // ---- 기기 상태(배터리·연결) ----
 
     object Status {
@@ -276,8 +361,19 @@ object Hud {
         rx -= 7f * u
         if (Status.battery >= 0f) {
             val bw = 21f * u
-            battery(c, rx - bw, cy, u, Status.battery, Status.charging, g(if (Status.battery < 0.15f && !Status.charging) (L4 * pulse).toInt() else L2 + 40), p)
-            rx -= bw + 9f * u
+            val low = Status.battery < 0.2f && !Status.charging
+            val lp = if (low) 0.6f + 0.4f * abs(sin(t * PI.toFloat())) else 1f
+            battery(c, rx - bw, cy, u, Status.battery, Status.charging, g(if (low) (L4 * lp).toInt() else L2 + 40), p)
+            rx -= bw + 5f * u
+            if (low) {
+                // 배터리가 적으면 숫자로도 알립니다.
+                tp.typeface = techFace; tp.textSize = 13f * u; tp.color = g(L4)
+                val pt = "${(Status.battery * 100).toInt()}%"
+                val pw = tp.measureText(pt)
+                c.drawText(pt, rx - pw, cy + 4.5f * u, tp)
+                rx -= pw + 4f * u
+            }
+            rx -= 4f * u
         }
         Status.net?.let { wifi(c, rx - 6f * u, cy, u, it, g(L2 + 40), p); rx -= 16f * u }
 
@@ -359,6 +455,7 @@ object Hud {
 
     fun drawDock(c: Canvas, w: Float, u: Float, d: Dock, alert: Boolean, t: Float, boot: Float, p: Paint, tp: TextPaint) {
         if (d.rows.isEmpty()) return
+        val now = System.currentTimeMillis()
         val m = 8f * u; val hh = DOCK_H * u; val gap = 8f * u
         val pulse = if (alert) 0.6f + 0.4f * abs(sin(t * PI.toFloat() * 1.2f)) else 1f
         var y = d.top + (1f - boot.coerceIn(0f, 1f)) * 14f * u
@@ -386,6 +483,21 @@ object Hud {
                 val pt = 7f * u
                 val shape = Path().apply {
                     moveTo(x + pt, y); lineTo(x + cw - pt, y); lineTo(x + cw, cy); lineTo(x + cw - pt, y + hh); lineTo(x + pt, y + hh); lineTo(x, cy); close()
+                }
+                // 길게 누르는 동안: 이 단추가 왼쪽부터 차오릅니다.
+                val hp = if (ch.g == HudText.Gesture.HOLD) Touch.hold(now) else 0f
+                if (hp > 0f) {
+                    c.save(); c.clipPath(shape)
+                    p.style = Paint.Style.FILL; p.color = g(55); c.drawRect(x, y, x + cw * hp, y + hh, p)
+                    p.color = g(L4); glow(p, 8f * u); c.drawRect(x + cw * hp - 1.5f * u, y, x + cw * hp + 1.5f * u, y + hh, p); noGlow(p)
+                    c.restore()
+                }
+                // 손짓이 들어오면: 맞는 단추가 번쩍입니다.
+                val fl = Touch.flash(ch.g, now)
+                if (fl > 0f) {
+                    p.style = Paint.Style.FILL; p.color = g((90 * fl).toInt()); c.drawPath(shape, p)
+                    p.style = Paint.Style.STROKE; p.strokeWidth = 2f * u; p.color = g(L4); glow(p, 14f * u * fl, 230)
+                    c.drawPath(shape, p); noGlow(p)
                 }
                 if (prim) {
                     p.style = Paint.Style.FILL; p.color = g((30 * pulse).toInt()); c.drawPath(shape, p)
@@ -419,6 +531,25 @@ object Hud {
         p.strokeCap = Paint.Cap.BUTT
         val breathe = 0.5f + 0.5f * sin(t * 2f * PI.toFloat() / 3.6f)
         val lv = level.coerceIn(0f, 1f)
+        // 기다릴 때는 레이더가 훑고, 생각할 때는 점 셋이 궤도를 돕니다.
+        if (mode != CoreMode.LISTEN) {
+            val rr = r * 1.32f
+            p.style = Paint.Style.STROKE; p.strokeWidth = max(1f, u); p.color = g(40)
+            p.pathEffect = DashPathEffect(floatArrayOf(2f * u, 4f * u), 0f); c.drawCircle(cx, cy, rr, p); p.pathEffect = null
+            if (mode == CoreMode.IDLE) {
+                val a = (t * 360f / 4.5f) % 360f
+                val sg = android.graphics.SweepGradient(cx, cy, intArrayOf(g(0), g(0), g(46), g(0)), floatArrayOf(0f, 0.86f, 0.995f, 1f))
+                val mx = android.graphics.Matrix(); mx.setRotate(a, cx, cy); sg.setLocalMatrix(mx)
+                p.style = Paint.Style.FILL; p.shader = sg; c.drawCircle(cx, cy, rr, p); p.shader = null
+                val ar = Math.toRadians(a.toDouble())
+                p.style = Paint.Style.STROKE; p.color = g(150)
+                c.drawLine(cx + cos(ar).toFloat() * r * 1.02f, cy + sin(ar).toFloat() * r * 1.02f, cx + cos(ar).toFloat() * rr, cy + sin(ar).toFloat() * rr, p)
+            } else {
+                p.style = Paint.Style.FILL; p.color = g(L4); glow(p, 6f * u)
+                for (k in 0 until 3) { val a = t * 2.2f + k * 2f * PI.toFloat() / 3f; c.drawCircle(cx + cos(a) * rr, cy + sin(a) * rr, 2.2f * u, p) }
+                noGlow(p)
+            }
+        }
         p.style = Paint.Style.STROKE; p.strokeWidth = max(1f, 1.2f * u); p.color = g(L2)
         c.drawCircle(cx, cy, r, p)
         val out = (if (mode == CoreMode.LISTEN) 3f else 8f) * u
@@ -500,7 +631,7 @@ object Hud {
     }
 
     /** 고리가 그려지는 반지름(바깥 막대·호까지). 자리 셈에 씁니다. */
-    fun coreExtent(r: Float, u: Float, mode: CoreMode) = if (mode == CoreMode.LISTEN) r * 1.51f + 10f * u else r + 8f * u
+    fun coreExtent(r: Float, u: Float, mode: CoreMode) = if (mode == CoreMode.LISTEN) r * 1.51f + 10f * u else r * 1.32f + 3f * u
 
     /** 작은 영문 표지(READY, LISTENING …). */
     fun kicker(c: Canvas, x: Float, y: Float, text: String, u: Float, center: Boolean, tp: TextPaint, techFace: Typeface) {
@@ -526,7 +657,7 @@ object Hud {
     }
 
     /** 가로 그라데이션 띠(고른 줄). */
-    fun band(c: Canvas, r: RectF, u: Float, p: Paint) {
+    fun band(c: Canvas, r: RectF, u: Float, p: Paint, marker: Boolean = true) {
         val cut = r.height() * 0.32f
         val path = Path().apply { moveTo(r.left + cut, r.top); lineTo(r.right, r.top); lineTo(r.right, r.bottom - cut); lineTo(r.right - cut, r.bottom); lineTo(r.left, r.bottom); lineTo(r.left, r.top + cut); close() }
         p.style = Paint.Style.FILL
@@ -534,6 +665,7 @@ object Hud {
         c.drawPath(path, p); p.shader = null
         p.style = Paint.Style.STROKE; p.strokeWidth = max(1.2f, 1.5f * u); p.color = g(L4); glow(p, 7f * u, 130)
         c.drawPath(path, p); noGlow(p)
+        if (!marker) return
         p.style = Paint.Style.FILL
         val cy = r.centerY()
         c.drawPath(Path().apply { moveTo(r.left - 12f * u, cy - 5f * u); lineTo(r.left - 5f * u, cy); lineTo(r.left - 12f * u, cy + 5f * u); close() }, p)
@@ -546,9 +678,10 @@ object Hud {
 }
 
 /**
- * 모든 Glim 앱의 렌즈 테두리. 머리줄·괄호·아래 독을 그리고, 글자 자리는 [LensActivity] 의 글자들이 씁니다.
+ * 모든 Glim 앱의 렌즈 테두리. 머리줄·괄호·옆 레일·아래 독을 그리고, 글자 자리는 [LensActivity] 의 글자들이 씁니다.
+ * [track] 한 글자에 "▸ 고른 줄"이 있으면 그 줄 뒤에 빛 띠를 깔고, 고른 줄이 바뀌면 띠가 미끄러져 따라갑니다.
  */
-class HudFrame(ctx: Context) : View(ctx) {
+class HudFrame(ctx: Context) : View(ctx), Hud.Live {
 
     var head = ""; set(v) { if (field != v) { field = v; invalidate() } }
     var foot = ""; set(v) { if (field != v) { field = v; relayout(); invalidate() } }
@@ -566,6 +699,11 @@ class HudFrame(ctx: Context) : View(ctx) {
     private val born = System.currentTimeMillis()
     private var lastInsets = -1 to -1
 
+    private class Band(val tv: android.widget.TextView) { var y = Float.NaN; var h = 0f; var target = Float.NaN }
+    private val bands = ArrayList<Band>()
+    private val here = IntArray(2)
+    private val there = IntArray(2)
+
     private val u get() = Hud.unit(width, height)
 
     private val tick = object : Runnable {
@@ -576,14 +714,20 @@ class HudFrame(ctx: Context) : View(ctx) {
         }
     }
 
-    private fun kick() { removeCallbacks(tick); if (isAttachedToWindow) post(tick) }
+    override fun kick() { removeCallbacks(tick); if (isAttachedToWindow) post(tick) }
+
+    /** 이 글자에 "▸ " 로 시작하는 고른 줄이 있으면 그 줄에 빛 띠를 깝니다. */
+    fun track(tv: android.widget.TextView) { if (bands.none { it.tv === tv }) bands.add(Band(tv)) }
+
+    private fun moving() = bands.any { !it.y.isNaN() && !it.target.isNaN() && abs(it.y - it.target) > 0.5f }
 
     private fun animating(): Boolean {
-        val t = System.currentTimeMillis() - born
-        return t < 900 || working || hot || Hud.head(head).alert || (t % SWEEP_EVERY) < SWEEP_MS
+        val now = System.currentTimeMillis()
+        val t = now - born
+        return t < 900 || working || hot || Hud.head(head).alert || (t % SWEEP_EVERY) < SWEEP_MS || Hud.Touch.busy(now) || moving()
     }
 
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); Hud.Status.update(context, force = true); post(tick) }
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); Hud.Status.update(context, force = true); Hud.Touch.watch(this); post(tick) }
     override fun onDetachedFromWindow() { removeCallbacks(tick); super.onDetachedFromWindow() }
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { super.onSizeChanged(w, h, ow, oh); relayout() }
 
@@ -594,6 +738,40 @@ class HudFrame(ctx: Context) : View(ctx) {
         val top = Hud.topH(u).toInt()
         val bottom = (height - dock().contentBottom).toInt().coerceAtLeast((14f * u).toInt())
         if (lastInsets != top to bottom) { lastInsets = top to bottom; onInsets?.invoke(top, bottom) }
+    }
+
+    /** 고른 줄의 글자 위치. 목록 꼴(고른 줄 하나 + 빈칸 두 개로 시작하는 줄)일 때만. */
+    private fun picked(text: String): Int {
+        var at = -1; var marks = 0; var plain = false; var start = 0
+        for (line in text.split('\n')) {
+            if (line.startsWith("▸ ")) { marks++; at = start }
+            else if (line.startsWith("  ")) plain = true
+            start += line.length + 1
+        }
+        return if (marks == 1 && plain) at else -1
+    }
+
+    private fun drawBands(c: Canvas, u: Float) {
+        if (bands.isEmpty()) return
+        getLocationInWindow(here)
+        for (b in bands) {
+            val tv = b.tv
+            val lay = tv.layout
+            val at = if (tv.isShown && lay != null) picked(tv.text.toString()) else -1
+            if (at < 0 || lay == null) { b.y = Float.NaN; b.target = Float.NaN; continue }
+            tv.getLocationInWindow(there)
+            val ox = (there[0] - here[0]).toFloat() + tv.totalPaddingLeft
+            val oy = (there[1] - here[1]).toFloat() + tv.totalPaddingTop
+            val ln = lay.getLineForOffset(at)
+            val base = lay.getLineBaseline(ln).toFloat()
+            val ts = tv.textSize
+            val top = oy + base - ts * 1.02f
+            b.h = ts * 1.42f
+            b.target = top
+            b.y = if (b.y.isNaN()) top else b.y + (top - b.y) * 0.38f
+            val right = min(ox + tv.width - tv.totalPaddingLeft - tv.totalPaddingRight + 6f * u, width - 12f * u)
+            Hud.band(c, RectF(ox - 6f * u, b.y, right, b.y + b.h), u, p, marker = false)
+        }
     }
 
     override fun onDraw(c: Canvas) {
@@ -607,8 +785,11 @@ class HudFrame(ctx: Context) : View(ctx) {
         val phase = (now % SWEEP_EVERY).toFloat()
         val scan = if (age < 800) age / 800f else if (phase < SWEEP_MS) phase / SWEEP_MS else -1f
         val alert = hot || Hud.head(head).alert
+        val d = dock()
         Hud.frameTop(c, w, h, u, head, alert, working, t, boot, scan, p, tp, techFace)
-        Hud.drawDock(c, w, u, dock(), alert, t, Hud.ease((age - 150f) / 500f), p, tp)
+        Hud.rails(c, w, u, Hud.topH(u), d.contentBottom, p)
+        drawBands(c, u)
+        Hud.drawDock(c, w, u, d, alert, t, Hud.ease((age - 150f) / 500f), p, tp)
     }
 
     companion object {
