@@ -27,6 +27,10 @@ object HudWrap {
 
     fun attach(a: Activity): HudFrame? {
         LensActivity.guard(a)
+        // 지난번에 멈춘 까닭이 있으면 짧게 알립니다.
+        LensActivity.crashNote(a).takeIf { it.isNotEmpty() }?.let { n ->
+            android.widget.Toast.makeText(a, "지난번에 멈췄습니다: $n", android.widget.Toast.LENGTH_LONG).show()
+        }
         val content = a.findViewById<FrameLayout>(android.R.id.content) ?: return null
         val root = content.getChildAt(0) ?: return null
         fun id(name: String): View? {
@@ -58,7 +62,7 @@ object HudWrap {
             val lp = v.layoutParams
             if (v.javaClass == View::class.java && lp != null && lp.height in 1..(4 * density).toInt()) v.visibility = View.GONE
             if (v is TextView && v !== head && v !== foot && v !== clock) {
-                val sp = v.textSize / a.resources.displayMetrics.scaledDensity
+                val sp = v.textSize / (a.resources.displayMetrics.density * a.resources.configuration.fontScale)
                 if (v === title) {
                     v.typeface = Hud.bold
                     if (sp < 20f) v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 20f)
@@ -115,7 +119,18 @@ object HudWrap {
             }
             try {
                 if (args == null) m.invoke(inner) else m.invoke(inner, *args)
-            } catch (e: java.lang.reflect.InvocationTargetException) { throw e.targetException ?: e }
+            } catch (e: java.lang.reflect.InvocationTargetException) {
+                val cause = e.targetException ?: e
+                // 손짓 처리에서 난 문제는 그 한 번만 버리고 앱은 둡니다(까닭은 적어 두어 다음에 열 때 보입니다).
+                if (m.name.startsWith("dispatch") && m.returnType == java.lang.Boolean.TYPE) {
+                    android.util.Log.e("glim", "손짓 처리에서 문제", cause)
+                    try {
+                        a.getSharedPreferences("glim.crash", android.content.Context.MODE_PRIVATE).edit()
+                            .putString("last", "손짓 처리 · ${cause.javaClass.simpleName}: ${(cause.message ?: "").take(90)}").apply()
+                    } catch (_: Throwable) {}
+                    true
+                } else throw cause
+            }
         } as android.view.Window.Callback
     }
 
