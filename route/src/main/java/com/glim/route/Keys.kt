@@ -32,7 +32,7 @@ object Keys {
     )
 
     /** Shift+Tab 은 뒤로. */
-    fun meaning(e: KeyEvent): Act? = if (e.keyCode == KeyEvent.KEYCODE_TAB && e.isShiftPressed) Act.PREV else meaning(e.keyCode)
+    fun meaning(e: KeyEvent): Act? = if (e.keyCode == KeyEvent.KEYCODE_TAB && e.isShiftPressed) Act.BACK else meaning(e.keyCode)
 
     fun meaning(code: Int): Act? = when (code) {
         in TAP -> Act.TAP
