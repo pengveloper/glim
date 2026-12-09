@@ -192,7 +192,6 @@ abstract class LensActivity : Activity() {
             isFocusable = true; isFocusableInTouchMode = true
         }
         frame.onInsets = { t, b -> insetTop = t; insetBottom = b; pad(wantBare && modal == null) }
-        frame.track(vBody)
         Hud.Touch.holdMs = HOLD_MS
         val wrap = LinearLayout.LayoutParams.WRAP_CONTENT
         val fill = LinearLayout.LayoutParams.MATCH_PARENT
@@ -202,6 +201,8 @@ abstract class LensActivity : Activity() {
         vTitle = text(20f, LENS, bold = true).apply { maxLines = 2; typeface = Hud.bold; setShadowLayer(10f, 0f, 0f, 0x666EF7A0) }
         vBig = BigText().apply { gravity = Gravity.CENTER; isSingleLine = true; visibility = View.GONE }
         vBody = text(17f, Hud.alpha(LENS, Hud.L3)).apply { setLineSpacing(0f, 1.32f); typeface = Hud.sans }
+        // 본문을 만든 다음에 띠가 따라가게 겁니다(만들기 전에 걸면 앱이 켜지자마자 멈춥니다).
+        frame.track(vBody)
         vFoot = text(13f, DIM).apply { maxLines = 2; visibility = View.GONE }
         canvas = FrameLayout(this)
         canvas.addView(vBody, FrameLayout.LayoutParams(fill, fill))

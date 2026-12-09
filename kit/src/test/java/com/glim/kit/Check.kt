@@ -9,7 +9,7 @@ object Check : Checks() {
 
     fun run(): Int {
         start()
-        lens(); pose(); nod(); flick(); aim(); fix(); json(); model(); serve(); sky(); world(); deed(); spots(); clip(); hud()
+        lens(); pose(); nod(); flick(); aim(); fix(); json(); model(); serve(); sky(); world(); deed(); spots(); clip(); hud(); order()
         return done()
     }
 
@@ -527,6 +527,20 @@ object Check : Checks() {
         same("찾아가는 말", Spots.toward(0.0, 0.0, tv), "오른쪽 90°")
         same("왼쪽 위", Spots.toward(40.0, -10.0, door), "왼쪽 50° · 위 12°")
         same("다 왔을 때", Spots.toward(30.0, -4.0, lamp), "바로 여기")
+    }
+
+    /** 앱이 켜지자마자 멈추지 않게: 렌즈 화면을 만드는 순서(만들기 전에 쓰지 않기)를 소스에서 확인합니다. */
+    private fun order() {
+        part("LensActivity · 화면 만드는 순서")
+        val f = listOf("src/main/java/com/glim/kit/LensActivity.kt", "kit/src/main/java/com/glim/kit/LensActivity.kt").map { java.io.File(it) }.firstOrNull { it.exists() }
+        if (f == null) { same("소스를 찾음", true, true); return }
+        val src = f.readText()
+        val build = src.substringAfter("private fun build(): View {").substringBefore("\n    }\n")
+        for (v in listOf("vHead", "vTitle", "vBig", "vBody", "vFoot", "canvas", "root", "frame")) {
+            val made = build.indexOf("$v = ")
+            val used = Regex("(?<![\\w.])$v[.)]").find(build)?.range?.first ?: -1
+            same("$v 를 만든 뒤에 씀", used < 0 || made < 0 || used > made, true)
+        }
     }
 
     private fun hud() {
