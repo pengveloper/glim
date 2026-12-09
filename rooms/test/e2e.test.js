@@ -437,10 +437,22 @@ try {
   eq('들어오지 않은 사람은 못 붙인다', (await call('POST', '/api/pair', { code: ps.code }, { noCookie: true, keepJar: true })).status, 401);
   eq('틀린 숫자', (await call('POST', '/api/pair', { code: ps.code === '111111' ? '222222' : '111111' })).status, 404);
   eq('숫자가 아닌 것', (await call('POST', '/api/pair', { code: 'abc' })).status, 400);
-  eq('맞는 숫자', (await call('POST', '/api/pair', { code: ps.code.slice(0, 3) + ' ' + ps.code.slice(3) })).data, { ok: true });
+  const pst = async (pid) => (await call('GET', '/api/pair/state?pid=' + pid)).data;
+  const acc = (await call('POST', '/api/pair', { code: ps.code.slice(0, 3) + ' ' + ps.code.slice(3) })).data;
+  ok('맞는 숫자', acc.ok === true && acc.pid === ps.id, JSON.stringify(acc));
+  eq('휴대폰이 보는 진행: 수락', await pst(acc.pid), { state: 'accepted' });
+  eq('수락한 숫자는 목록에서 빠진다', ((await call('GET', '/api/pairs')).data.pairs || []).some((x) => x.code === ps.code), false);
+  eq('같은 숫자를 또 넣으면 없다', (await call('POST', '/api/pair', { code: ps.code })).status, 404);
   const got = await poll();
   ok('안경이 열쇠를 받는다', got.state === 'ready' && got.key.startsWith('gla_'));
-  eq('열쇠는 한 번만', await poll(), { state: 'gone' });
+  eq('휴대폰이 보는 진행: 안경이 받음', await pst(acc.pid), { state: 'delivered' });
+  eq('응답이 끊겨도 다시 받을 수 있다', (await poll()).key, got.key);
+  eq('받았다는 알림도 비밀이 맞아야', (await (await fetch(BASE + '/pair/done?id=' + ps.id, { method: 'POST', headers: { 'x-pair': 'glq_wrong' } })).json()), { ok: false });
+  eq('받았다고 알림', (await (await fetch(BASE + '/pair/done?id=' + ps.id, { method: 'POST', headers: { 'x-pair': ps.poll } })).json()), { ok: true });
+  eq('휴대폰이 보는 진행: 끝', await pst(acc.pid), { state: 'done' });
+  eq('알린 뒤에는 열쇠를 다시 주지 않는다', await poll(), { state: 'gone' });
+  eq('없는 짝짓기', await pst('nosuchpair00'), { state: 'gone' });
+  eq('들어오지 않은 사람은 진행을 못 본다', (await call('GET', '/api/pair/state?pid=' + acc.pid, undefined, { noCookie: true, keepJar: true })).status, 401);
   const app = await fetch(BASE + '/agent/sse', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + got.key, 'x-glim-client': 'aiui' },
     body: JSON.stringify({ message_id: 'p1', agent_id: 'glim-aiui', user_id: 'U1', message: [{ role: 'user', type: 'text', text: '지금 무슨 방이야' }] }) });
   const appFrames = (await app.text()).split('\n\n').filter((f) => f.startsWith('event:message')).map((f) => JSON.parse(f.split('\ndata:')[1]));
@@ -507,7 +519,7 @@ try {
     page.onLoad();
     ok('처음 열면 숫자를 띄운다', await until(() => /^\d{3} \d{3}$/.test(page.data.code)) && page.data.mode === 'pair', JSON.stringify(page.data));
     eq('짝이 없을 때 탭은 아무 일도 하지 않는다', [key('Enter').prevented, page.data.mode], [true, 'pair']);
-    eq('휴대폰에서 숫자 넣기', (await call('POST', '/api/pair', { code: page.data.code })).data, { ok: true });
+    eq('휴대폰에서 숫자 넣기', (await call('POST', '/api/pair', { code: page.data.code })).data.ok, true);
     ok('열쇠를 받아 말할 준비가 된다', await until(() => page.data.mode === 'talk') && box.get('glim.rooms.key').startsWith('gla_') && page.data.hint.includes('탭: 말하기'));
 
     nextSaid = '렌터카 반납 전에 주유해야 해?';

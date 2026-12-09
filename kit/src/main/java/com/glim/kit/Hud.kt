@@ -671,6 +671,115 @@ object Hud {
         c.drawPath(Path().apply { moveTo(r.left - 12f * u, cy - 5f * u); lineTo(r.left - 5f * u, cy); lineTo(r.left - 12f * u, cy + 5f * u); close() }, p)
     }
 
+
+    // ---- 연결 사슬과 이어짐 ----
+
+    /** 사슬이 차지하는 높이. */
+    fun chainH(u: Float) = 46f * u
+
+    /**
+     * 연결 단계 사슬: 마디마다 육각, 끝난 마디는 채워져 ✓, 지금 마디는 호가 돌고, 막힌 마디는 깜박이며 !.
+     * 지금 마디로 가는 줄 위로는 점이 흘러갑니다(이어 보는 중).
+     */
+    fun chain(c: Canvas, x0: Float, x1: Float, y: Float, labels: List<String>, at: Int, bad: Int, u: Float, t: Float, p: Paint, tp: TextPaint) {
+        val n = labels.size; if (n < 2) return
+        val inset = 26f * u
+        val r = 8.5f * u
+        val cy = y + 12f * u
+        val xs = FloatArray(n) { x0 + inset + (x1 - x0 - 2 * inset) * it / (n - 1) }
+        p.shader = null; noGlow(p); p.pathEffect = null; p.strokeCap = Paint.Cap.ROUND
+        for (i in 1 until n) {
+            val a = xs[i - 1] + r + 3f * u; val b = xs[i] - r - 3f * u
+            p.style = Paint.Style.STROKE
+            when {
+                i < at && (bad < 0 || i <= bad - 1) -> { p.strokeWidth = max(1.2f, 1.6f * u); p.color = g(L3); c.drawLine(a, cy, b, cy, p) }
+                i == at && bad < 0 -> {
+                    p.strokeWidth = max(1f, u); p.color = g(L1); c.drawLine(a, cy, b, cy, p)
+                    p.style = Paint.Style.FILL; p.color = g(L4); glow(p, 5f * u)
+                    for (k in 0 until 3) { val ph = ((t * 0.9f + k / 3f) % 1f); c.drawCircle(a + (b - a) * ph, cy, 1.8f * u, p) }
+                    noGlow(p)
+                }
+                else -> {
+                    p.strokeWidth = max(1f, u); p.color = g(L1)
+                    p.pathEffect = DashPathEffect(floatArrayOf(3f * u, 4f * u), 0f); c.drawLine(a, cy, b, cy, p); p.pathEffect = null
+                }
+            }
+        }
+        val pulse = 0.5f + 0.5f * abs(sin(t * PI.toFloat() * 1.4f))
+        for (i in 0 until n) {
+            val x = xs[i]
+            val hx = hex(x, cy, r)
+            val done = i < at && (bad < 0 || i < bad)
+            val now = i == at && bad < 0
+            val broke = i == bad
+            p.style = Paint.Style.STROKE; p.strokeWidth = max(1.2f, 1.5f * u)
+            when {
+                done -> {
+                    p.style = Paint.Style.FILL; p.color = g(225); c.drawPath(hx, p)
+                    p.style = Paint.Style.STROKE; p.color = 0xFF000000.toInt(); p.strokeWidth = max(1.4f, 1.8f * u)
+                    c.drawPath(Path().apply { moveTo(x - r * 0.42f, cy); lineTo(x - r * 0.1f, cy + r * 0.32f); lineTo(x + r * 0.45f, cy - r * 0.34f) }, p)
+                }
+                now -> {
+                    p.color = g(L4); glow(p, 7f * u, 160); c.drawPath(hx, p); noGlow(p)
+                    p.style = Paint.Style.FILL; c.drawCircle(x, cy, r * 0.28f * (0.7f + 0.5f * pulse), p)
+                    p.style = Paint.Style.STROKE; p.strokeWidth = max(1f, 1.2f * u); p.color = g(200)
+                    val o = RectF(x - r * 1.6f, cy - r * 1.6f, x + r * 1.6f, cy + r * 1.6f)
+                    c.drawArc(o, t * 300f, 80f, false, p); c.drawArc(o, t * 300f + 180f, 80f, false, p)
+                }
+                broke -> {
+                    p.color = g((L4 * (0.45f + 0.55f * pulse)).toInt()); c.drawPath(hx, p)
+                    p.style = Paint.Style.FILL; c.drawRect(x - 0.9f * u, cy - r * 0.5f, x + 0.9f * u, cy + r * 0.12f, p); c.drawCircle(x, cy + r * 0.38f, 1.1f * u, p)
+                    p.style = Paint.Style.STROKE; p.strokeWidth = max(1f, u)
+                    c.drawCircle(x, cy, r * (1.4f + 0.3f * pulse), p)
+                }
+                else -> { p.color = g(L1 + 20); c.drawPath(hx, p) }
+            }
+            tp.clearShadowLayer(); tp.typeface = if (now || broke) medium else sans; tp.textSize = 12.5f * u
+            tp.color = g(when { broke -> L4; now -> L4; done -> L3 - 20; else -> L2 })
+            val lw = tp.measureText(labels[i])
+            c.drawText(labels[i], x - lw / 2f, y + 40f * u, tp)
+        }
+        p.strokeCap = Paint.Cap.BUTT
+    }
+
+    /** 이어짐: 고리 셋이 퍼지고, 육각 안에 ✓ 이 그려집니다. [age] 는 이 화면이 뜬 뒤 지난 밀리초. */
+    fun success(c: Canvas, cx: Float, cy: Float, r: Float, u: Float, age: Float, t: Float, p: Paint) {
+        p.shader = null; noGlow(p); p.pathEffect = null
+        for (k in 0 until 3) {
+            val ph = ((age / 1400f) - k * 0.22f)
+            val e = ((ph % 1f) + 1f) % 1f
+            if (ph < 0f) continue
+            p.style = Paint.Style.STROKE; p.strokeWidth = max(1f, 1.4f * u * (1f - e)); p.color = g((200 * (1f - e)).toInt())
+            c.drawCircle(cx, cy, r * (0.9f + 0.9f * e), p)
+        }
+        p.style = Paint.Style.STROKE; p.strokeWidth = max(1f, 1.2f * u); p.color = g(L2)
+        c.drawCircle(cx, cy, r, p)
+        p.color = g(L1)
+        for (i in 0 until 48) { val a = i * PI.toFloat() / 24f; val co = cos(a); val si = sin(a); c.drawLine(cx + co * r * 0.86f, cy + si * r * 0.86f, cx + co * (r * 0.86f - 3f * u), cy + si * (r * 0.86f - 3f * u), p) }
+        p.color = g(L4); p.strokeWidth = max(1.6f, 2.6f * u); glow(p, 6f * u, 150)
+        val ro = RectF(cx - r - 5f * u, cy - r - 5f * u, cx + r + 5f * u, cy + r + 5f * u)
+        val grow = ease(age / 600f) * 360f
+        c.drawArc(ro, -90f, grow, false, p)
+        noGlow(p)
+        val hr = r * 0.52f
+        p.style = Paint.Style.FILL; p.color = g(36); c.drawPath(hex(cx, cy, hr), p)
+        p.style = Paint.Style.STROKE; p.strokeWidth = max(1.4f, 2f * u); p.color = g(L4); glow(p, 9f * u, 180); c.drawPath(hex(cx, cy, hr), p)
+        // ✓ 를 왼쪽부터 그립니다.
+        val k = ease((age - 250f) / 380f)
+        if (k > 0f) {
+            val ax = cx - hr * 0.42f; val ay = cy + hr * 0.02f; val bx = cx - hr * 0.1f; val by = cy + hr * 0.34f; val ex = cx + hr * 0.46f; val ey = cy - hr * 0.32f
+            val l1 = 0.35f
+            p.strokeWidth = max(2f, 3.2f * u); p.strokeCap = Paint.Cap.ROUND; p.strokeJoin = Paint.Join.ROUND
+            val path = Path().apply {
+                moveTo(ax, ay)
+                if (k < l1) lineTo(ax + (bx - ax) * (k / l1), ay + (by - ay) * (k / l1))
+                else { lineTo(bx, by); val q = (k - l1) / (1f - l1); lineTo(bx + (ex - bx) * q, by + (ey - by) * q) }
+            }
+            c.drawPath(path, p); p.strokeCap = Paint.Cap.BUTT
+        }
+        noGlow(p)
+    }
+
     val clock by lazy { SimpleDateFormat("HH:mm", Locale.KOREA) }
 
     /** 처음 열 때 0→1 로 차오르는 값(감속). */

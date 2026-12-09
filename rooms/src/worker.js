@@ -590,10 +590,30 @@ async function pairStart(req, store) {
 async function pairPoll(req, store, url) {
   const id = url.searchParams.get('id') || '';
   const p = /^[\w-]{8,24}$/.test(id) ? await store.getJson('pair:' + id, null) : null;
-  if (!p || p.expires < Date.now() || p.poll !== await sha(req.headers.get('x-pair') || '')) return json({ state: 'gone' });
+  if (!p || p.done || p.expires < Date.now() || p.poll !== await sha(req.headers.get('x-pair') || '')) return json({ state: 'gone' });
   if (!p.key) return json({ state: 'wait' });
-  await store.del('pair:' + id);
+  // 열쇠는 안경이 받았다고 알릴 때(/pair/done)까지 몇 번이고 다시 줍니다.
+  // 응답이 오는 길에 끊겨도 안경이 열쇠를 잃고 처음부터 다시 잇지 않게 합니다.
+  if (!p.got) await store.setJson('pair:' + id, { ...p, got: Date.now() });
   return json({ state: 'ready', key: p.key });
+}
+
+/** 안경이 열쇠를 잘 받았다고 알립니다. 그때 열쇠를 지우고, 휴대폰은 '이어졌습니다'를 봅니다. */
+async function pairDone(req, store, url) {
+  const id = url.searchParams.get('id') || '';
+  const p = /^[\w-]{8,24}$/.test(id) ? await store.getJson('pair:' + id, null) : null;
+  if (!p || p.poll !== await sha(req.headers.get('x-pair') || '')) return json({ ok: false });
+  if (!p.done) await store.setJson('pair:' + id, { ...p, key: '', done: Date.now(), expires: Date.now() + 3 * 60000 });
+  return json({ ok: true });
+}
+
+/** 휴대폰이 '잇기'를 누른 뒤 지켜보는 진행: 기다림 → 수락 → 안경이 받음 → 끝. */
+async function pairState(store, pid) {
+  const p = /^[\w-]{8,24}$/.test(String(pid || '')) ? await store.getJson('pair:' + pid, null) : null;
+  if (!p) return json({ state: 'gone' });
+  if (p.done) return json({ state: 'done' });
+  if (p.expires < Date.now()) return json({ state: 'gone' });
+  return json({ state: p.got ? 'delivered' : p.key ? 'accepted' : 'waiting' });
 }
 
 async function pairAccept(store, code) {
@@ -602,7 +622,7 @@ async function pairAccept(store, code) {
   for (const row of await store.like('pair:')) {
     let p = null;
     try { p = JSON.parse(row.v); } catch { continue; }
-    if (p.code !== want || p.expires < Date.now() || p.key) continue;
+    if (p.code !== want || p.expires < Date.now() || p.key || p.done) continue;
     const secret = mint('gla');
     const kid = await store.keyAdd('agent', await sha(secret), '안경 앱');
     if (p.dev) {
@@ -611,8 +631,8 @@ async function pairAccept(store, code) {
       if (was && was.key && was.key !== kid) await store.keyDelete(was.key);
       await store.setJson('dev:' + p.dev, { key: kid, label: '안경 앱', at: Date.now() });
     }
-    await store.setJson(row.k, { ...p, key: secret, expires: Date.now() + 2 * 60000 });
-    return json({ ok: true });
+    await store.setJson(row.k, { ...p, key: secret, expires: Date.now() + 3 * 60000 });
+    return json({ ok: true, pid: row.k.slice('pair:'.length) });
   }
   return bad(404, '그 숫자로 기다리는 안경이 없습니다. 안경에 뜬 숫자를 다시 확인해 주세요.');
 }
@@ -825,6 +845,7 @@ async function api(req, env, ctx, store, url) {
   ctx.waitUntil(store.keyTouch(me));
 
   if (path === '/pair' && method === 'POST') return await pairAccept(store, body.code);
+  if (path === '/pair/state' && method === 'GET') return await pairState(store, url.searchParams.get('pid'));
   if (path === '/link' && method === 'POST') {
     const token = mint('gll');
     await store.keyAdd('link', await sha(token), '', Date.now() + 10 * 60000);
@@ -956,7 +977,7 @@ async function api(req, env, ctx, store, url) {
     const out = [];
     for (const row of await store.like('pair:')) {
       let p = null; try { p = JSON.parse(row.v); } catch { continue; }
-      if (p.key || p.expires < Date.now()) continue;
+      if (p.key || p.done || p.expires < Date.now()) continue;
       const was = p.dev ? await store.getJson('dev:' + p.dev, null) : null;
       out.push({ code: p.code, known: !!was, label: was ? (was.label || '안경') : '', left: Math.max(0, Math.round((p.expires - Date.now()) / 1000)) });
     }
@@ -1072,6 +1093,7 @@ export default {
       if (p === '/agent/inbox' || p.startsWith('/agent/inbox/')) return await inbox(req, env, store, url);
       if (p === '/pair/start' && req.method === 'POST') return await pairStart(req, store);
       if (p === '/pair/poll' && req.method === 'GET') return await pairPoll(req, store, url);
+      if (p === '/pair/done' && req.method === 'POST') return await pairDone(req, store, url);
       if (p.startsWith('/mcp/')) return await mcp(req, env, store, p.slice(5));
       if (p.startsWith('/api/')) return await api(req, env, ctx, store, url);
       return bad(404, '없는 주소입니다');

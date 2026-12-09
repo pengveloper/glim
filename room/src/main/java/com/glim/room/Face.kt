@@ -44,12 +44,20 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx), Hud.Live 
      * @param orb 원자로 고리를 그립니다. 듣기·생각이면 가운데 크게, 그 밖에는 오른쪽에.
      * @param kick 제목 위의 작은 영문 표지. 비우면 화면에 맞게 고릅니다.
      */
+    /**
+     * 연결 진행. @param steps 마디 이름, @param at 지금 마디(모두 끝났으면 steps.size), @param bad 막힌 마디(-1 이면 없음),
+     * @param from·until 숫자가 살아 있는 동안(밀리초 시각, 0 이면 안 보임), @param retryAt 저절로 다시 해 보는 시각.
+     */
+    data class Link(val steps: List<String>, val at: Int, val bad: Int = -1, val from: Long = 0, val until: Long = 0, val retryAt: Long = 0) {
+        val done get() = at >= steps.size && bad < 0
+    }
+
     data class Scene(
         val head: String = "", val title: String = "", val body: String = "", val foot: String = "",
         val big: String = "", val hot: Boolean = false, val mode: Mode = Mode.IDLE, val narrow: Boolean = false,
         val lead: String = "", val flow: Boolean = false, val list: List<Item> = emptyList(),
         val at: Int = 0, val of: Int = 0, val key: String = "",
-        val orb: Boolean = false, val kick: String = "",
+        val orb: Boolean = false, val kick: String = "", val link: Link? = null,
     )
 
     var scene = Scene()
@@ -113,10 +121,10 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx), Hud.Live 
             val sweeping = age < 900 || (age % SWEEP_EVERY) < SWEEP_MS
             val s = scene
             val hero = s.orb && (s.mode == Mode.LISTEN || s.mode == Mode.THINK)
-            val fast = sweeping || hero || s.mode == Mode.ALERT || now - keyAt < 450 || now - printAt < 450 ||
+            val fast = sweeping || hero || s.mode == Mode.ALERT || (s.link?.done == true && now - keyAt < 1800) || now - keyAt < 450 || now - printAt < 450 ||
                 now - slideAt < 260 || Hud.Touch.busy(now) || listMoving
             if (!b) invalidate()
-            postDelayed(this, when { fast -> 33L; s.orb -> 66L; s.mode == Mode.LISTEN -> 66L; else -> 1000L })
+            postDelayed(this, when { fast -> 33L; s.orb || s.link != null -> 66L; s.mode == Mode.LISTEN -> 66L; else -> 1000L })
         }
     }
 
@@ -131,7 +139,7 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx), Hud.Live 
 
     private val u get() = Hud.unit(width, height)
     private val pad get() = 26f * u
-    private fun bodySize(s: Scene) = (if (s.orb) 19f else 22.5f) * u * scale
+    private fun bodySize(s: Scene) = (if (s.orb) 19f else if (s.link != null) 18f else 22.5f) * u * scale
     private val bodyStep = 1.38f
     private fun leadH() = 28f * u * min(scale, 1.2f)
     private fun titleSize() = 26f * u * scale
@@ -142,6 +150,7 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx), Hud.Live 
     /** 본문이 들어갈 세로 자리 [위, 아래]. 쪽 나누기와 그리기가 같은 셈을 씁니다. */
     private fun bodyBox(s: Scene, titleH: Float): Pair<Float, Float> {
         var y = Hud.topH(u)
+        if (s.link != null) y += Hud.chainH(u)
         if (kickFor(s).isNotEmpty()) y += 20f * u
         if (s.lead.isNotEmpty()) y += leadH()
         if (titleH > 0) y += titleH + 8f * u
@@ -153,6 +162,7 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx), Hud.Live 
         s.kick.isNotEmpty() -> s.kick
         s.orb && s.mode == Mode.IDLE -> "READY"
         s.orb && s.mode == Mode.ALERT -> "OFFLINE"
+        s.link != null && s.link.bad >= 0 -> "LINK FAILED"
         else -> ""
     }
 
@@ -248,6 +258,8 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx), Hud.Live 
     }
 
     private fun content(c: Canvas, s: Scene, w: Float, u: Float, pad: Float, top: Float, bottom: Float, t: Float, now: Long) {
+        val link = s.link
+        if (link != null && link.done) { linked(c, s, link, w, u, pad, top, bottom, t, now); return }
 
         var y = top
         var right = textRight(s)
@@ -263,6 +275,9 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx), Hud.Live 
             if (s.lead.isNotEmpty()) right = min(right, w - pad - pw - 12f * u)
         }
         val textW = (right - pad).toInt().coerceAtLeast(10)
+
+        // 연결 단계 사슬
+        if (link != null) { Hud.chain(c, pad - 10f * u, right + 10f * u, y, link.steps, link.at, link.bad, u, t, p, tp); y += Hud.chainH(u) }
 
         val k = kickFor(s)
         if (k.isNotEmpty()) { Hud.kicker(c, pad, y + 11f * u, k, u, false, tp, techFace); y += 20f * u }
@@ -304,6 +319,18 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx), Hud.Live 
             c.drawText(s.big, bx, by, bigP)
             Hud.corners(c, RectF(bx - 14f * u, y + 4f * u, bx + bw + 8f * u, by + 12f * u), 10f * u, u, g(Hud.L2 + 40), p)
             y = by + 26f * u
+            // 숫자가 살아 있는 시간: 줄어드는 막대와 남은 시간
+            if (link != null && link.until > link.from && link.from > 0) {
+                val left = ((link.until - now) / (link.until - link.from).toFloat()).coerceIn(0f, 1f)
+                val bl = bx - 14f * u; val br = bx + bw + 8f * u; val byy = y - 8f * u
+                p.style = Paint.Style.FILL; p.color = g(Hud.L1); c.drawRect(bl, byy, br, byy + 2f * u, p)
+                p.color = g(if (left < 0.2f) Hud.L4 else Hud.L3); c.drawRect(bl, byy, bl + (br - bl) * left, byy + 2f * u, p)
+                val sec = ((link.until - now) / 1000L).coerceAtLeast(0L)
+                tp.clearShadowLayer(); tp.typeface = techFace; tp.textSize = 12f * u; tp.color = g(Hud.L2 + 40)
+                val lt = "%d:%02d".format(sec / 60, sec % 60)
+                c.drawText(lt, br - tp.measureText(lt), byy + 14f * u, tp)
+                y += 10f * u
+            }
         }
 
         when {
@@ -329,8 +356,41 @@ class Face(ctx: Context, private val busy: () -> Boolean) : View(ctx), Hud.Live 
                 } else lay.draw(c)
                 c.restore()
             }
-            s.body.isNotEmpty() -> lines(c, s, pad, y, textW, bottom, u)
+            s.body.isNotEmpty() -> lines(c, s, pad, y, textW, bottom - if (link != null && link.retryAt > now) 22f * u else 0f, u)
         }
+        // 저절로 다시 해 보기까지 남은 초
+        if (link != null && link.retryAt > now) {
+            val sec = ((link.retryAt - now + 999) / 1000L)
+            val by = bottom - 6f * u
+            tp.clearShadowLayer(); tp.typeface = Hud.sans; tp.textSize = 14f * u; tp.color = g(Hud.L2 + 50)
+            c.drawText("${sec}초 뒤 저절로 다시 해 봅니다", pad, by - 6f * u, tp)
+            val span = min(textW.toFloat(), 220f * u)
+            val k2 = ((link.retryAt - now) / 15000f).coerceIn(0f, 1f)
+            p.style = Paint.Style.FILL; p.color = g(Hud.L1); c.drawRect(pad, by, pad + span, by + 2f * u, p)
+            p.color = g(Hud.L3); c.drawRect(pad, by, pad + span * k2, by + 2f * u, p)
+        }
+    }
+
+    /** 이어짐: 사슬이 모두 차고, 가운데에서 고리가 퍼지며 ✓ 이 그려집니다. */
+    private fun linked(c: Canvas, s: Scene, link: Link, w: Float, u: Float, pad: Float, top: Float, bottom: Float, t: Float, now: Long) {
+        var y = top
+        Hud.chain(c, pad - 10f * u, w - pad + 10f * u, y, link.steps, link.at, -1, u, t, p, tp)
+        y += Hud.chainH(u)
+        val tw = (w - 2 * pad).toInt()
+        titleP.textSize = 26f * u * scale; titleP.color = g(Hud.L4); titleP.setShadowLayer(9f * u, 0f, 0f, g(120))
+        bodyP.textSize = 17f * u * scale; bodyP.color = g(Hud.L2 + 60)
+        val tl = layoutCenter(s.title, titleP, tw, 1, 1.1f)
+        val bl = if (s.body.isNotEmpty()) layoutCenter(s.body, bodyP, tw, 2, 1.3f) else null
+        val textH = 18f * u + tl.height + (bl?.height ?: 0)
+        val room = bottom - y
+        val r = ((room - textH - 24f * u) / 2.5f).coerceIn(24f * u, 48f * u)
+        val cy = y + 8f * u + r * 1.25f
+        Hud.success(c, w / 2f, cy, r, u, (now - keyAt).toFloat(), t, p)
+        var ty = cy + r * 1.25f + 8f * u
+        Hud.kicker(c, w / 2f, ty + 6f * u, s.kick.ifEmpty { "LINK ESTABLISHED" }, u, true, tp, techFace)
+        ty += 14f * u
+        c.save(); c.translate(pad, ty); tl.draw(c); c.restore(); ty += tl.height
+        if (bl != null) { c.save(); c.translate(pad, ty); bl.draw(c); c.restore() }
     }
 
     /** 듣기·생각: 고리를 가운데 크게, 그 아래 표지와 글. 남는 높이로 고리 크기를 정합니다. */

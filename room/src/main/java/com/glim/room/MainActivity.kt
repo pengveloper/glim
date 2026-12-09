@@ -63,7 +63,10 @@ class MainActivity : LensActivity() {
 
     companion object { @Volatile private var crashHooked = false }
 
-    private enum class Stage { INTRO, SETUP, PAIR, JAS, HOME, HEAR, THINK, SHOT, ANSWER, ROOMS, RECENT, FAIL, BOX, REC, CHECK, MENU }
+    private val LINK_STEPS = listOf("인터넷", "서버", "휴대폰", "완료")
+    private val SETUP_STEPS = listOf("와이파이", "서버 주소", "휴대폰", "완료")
+
+    private enum class Stage { INTRO, SETUP, PAIR, LINKED, JAS, HOME, HEAR, THINK, SHOT, ANSWER, ROOMS, RECENT, FAIL, BOX, REC, CHECK, MENU }
 
     private lateinit var ears: Ears
     private lateinit var eye: Eye
@@ -494,6 +497,8 @@ class MainActivity : LensActivity() {
         return rows
     }
 
+    private fun hostName(): String = try { URL(base).host.removePrefix("www.").let { if (it.length > 30) it.take(29) + "…" else it } } catch (e: Exception) { "" }
+
     private fun wifi() {
         try { startActivity(Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         catch (e: Exception) { try { startActivity(Intent(Settings.ACTION_SETTINGS)) } catch (x: Exception) { why = "설정 화면을 열 수 없습니다"; draw() } }
@@ -708,10 +713,18 @@ class MainActivity : LensActivity() {
 
     private var pairFails = 0
     private var netLines: List<String> = emptyList()
+    /** 지금 렌즈에 띄운 숫자. 메뉴를 열었다 닫아도 같은 숫자로 이어 기다립니다(휴대폰에서 누르는 중일 수 있어서). */
+    private var curPair: Talk.Pair? = null
+    private var curFrom = 0L
+    private var curUntil = 0L
+    private var retryAt = 0L
+    private var pollMiss = 0
+    private var pairSt = 0
+    private var showQr = false
 
     private fun pair() {
         if (base.isEmpty()) { setup(); return }
-        stage = Stage.PAIR; code = ""; why = if (pairFails == 0) "숫자를 받는 중…" else why; draw()
+        stage = Stage.PAIR; code = ""; curPair = null; retryAt = 0L; why = if (pairFails == 0) "숫자를 받는 중…" else why; draw()
         val mine = ++turn
         Thread({
             val (st, body) = http("POST", "$base/pair/start", Talk.devBody(devHash()), mapOf("Content-Type" to "application/json"))
@@ -723,38 +736,80 @@ class MainActivity : LensActivity() {
                 if (mine != turn) return@post
                 if (p == null) {
                     pairFails++
+                    pairSt = st
                     netLines = rows
                     why = if (st > 0) (Json.obj(body)?.let { Json.str(it, "error") }?.takeIf { it.isNotEmpty() } ?: "서버가 숫자를 주지 않았습니다 (응답 $st)") else "서버에 닿지 못했습니다 · $err"
                     if (pairFails == 1 || pairFails % 10 == 0) note("error", "짝짓기 숫자 실패 status=$st · $err\n" + rows.joinToString("\n"))
+                    val wait = if (pairFails < 5) 6000L else 15000L
+                    retryAt = System.currentTimeMillis() + wait
                     draw()
-                    later(if (pairFails < 5) 6000L else 15000L) { if (mine == turn) pair() }
+                    later(wait) { if (mine == turn) pair() }
                     return@post
                 }
-                pairFails = 0; netLines = emptyList()
+                pairFails = 0; netLines = emptyList(); pollMiss = 0
                 code = p.code; why = "휴대폰에서 눌러 주기를 기다리는 중…"
+                curPair = p; curFrom = System.currentTimeMillis(); curUntil = curFrom + p.minutes * 60_000L
                 qr.setImageBitmap(qrBitmap(Talk.pairLink(base, p.code))); qrFor = ""; draw()
-                poll(p, System.currentTimeMillis() + p.minutes * 60_000L, mine)
+                poll(p, curUntil, mine)
             }
         }, "room-pair").start()
     }
 
     private fun poll(p: Talk.Pair, until: Long, mine: Int) {
         Thread({
-            val got = Talk.pairPoll(http("GET", "$base/pair/poll?id=${p.id}", headers = mapOf("x-pair" to p.poll)).second)
+            val (st, body) = http("GET", "$base/pair/poll?id=${p.id}", headers = mapOf("x-pair" to p.poll))
+            val got = Talk.pairPoll(body)
             ui.post {
                 if (mine != turn) return@post
+                // 잠깐 끊겨도 숫자는 그대로 두고 다시 물어봅니다. 세 번 이어 끊기면 렌즈에 알립니다.
+                if (st <= 0) { pollMiss++; if (pollMiss == 3) { why = "서버와 잠깐 끊겼습니다 · 숫자는 그대로, 다시 잇는 중…"; draw() } }
+                else if (pollMiss > 0) { pollMiss = 0; why = "휴대폰에서 눌러 주기를 기다리는 중…"; draw() }
                 when {
                     got == null || System.currentTimeMillis() > until -> pair()
-                    got.isEmpty() -> later(2500) { if (mine == turn) poll(p, until, mine) }
-                    else -> {
-                        key = got; keep.edit().putString("key", got).apply(); stage = Stage.HOME; why = "이어졌습니다! 톡 하고 말해 보세요"; online = true; cue.ok(); draw(); refresh()
-                        // 이은 뒤부터 부탁 받기와 문제 기록을 곧바로 시작합니다(앱을 다시 열지 않아도).
-                        ui.removeCallbacks(boxPoll); ui.postDelayed(boxPoll, 1500)
-                        later(2000) { firstRunNote(); sendNotes() }
-                    }
+                    got.isEmpty() -> later(if (pollMiss > 0) 4000L else 2000L) { if (mine == turn) poll(p, until, mine) }
+                    else -> linked(got, p)
                 }
             }
         }, "room-poll").start()
+    }
+
+    /** 메뉴에서 돌아오면 같은 숫자로 이어 기다립니다. 숫자가 없거나 시간이 지났으면 새로 받습니다. */
+    private fun resumePair() {
+        val p = curPair
+        if (base.isEmpty()) { setup(); return }
+        if (p == null || code.isEmpty() || System.currentTimeMillis() > curUntil - 5000) { pairFails = 0; pair(); return }
+        stage = Stage.PAIR; why = "휴대폰에서 눌러 주기를 기다리는 중…"; draw()
+        poll(p, curUntil, ++turn)
+    }
+
+    /**
+     * 열쇠를 받았습니다: 저장하고, 서버에 잘 받았다고 알리고(그래야 휴대폰에 '이어졌습니다'가 뜹니다),
+     * 그 열쇠로 실제로 들어가지는지 한 번 확인합니다. 렌즈에는 잠깐 '이어졌습니다'를 보여 준 뒤 처음 화면으로.
+     */
+    private fun linked(got: String, p: Talk.Pair) {
+        key = got; keep.edit().putString("key", got).apply()
+        curPair = null; code = ""; showQr = false
+        stage = Stage.LINKED; why = ""; online = true; cue.ok(); draw()
+        val mine = turn
+        Thread({
+            http("POST", "$base/pair/done?id=${p.id}", "", mapOf("x-pair" to p.poll))
+            val (st, _) = http("GET", "$base/agent/recent?${userQ()}", headers = auth())
+            ui.post {
+                if (st == 401) { why = "열쇠가 맞지 않습니다 · 다시 잇습니다"; forget(); return@post }
+                online = st in 200..299
+                if (st <= 0) note("error", "이은 뒤 확인 실패 · $netErr")
+                if (stage == Stage.LINKED && mine == turn) draw()
+            }
+        }, "room-linked").start()
+        later(2600) { if (stage == Stage.LINKED) goHomeLinked() }
+        // 이은 뒤부터 부탁 받기와 문제 기록을 곧바로 시작합니다(앱을 다시 열지 않아도).
+        ui.removeCallbacks(boxPoll); ui.postDelayed(boxPoll, 1500)
+        later(2000) { firstRunNote(); sendNotes() }
+    }
+
+    private fun goHomeLinked() {
+        stage = Stage.HOME; why = if (online == false) "이어졌지만 지금은 서버에 닿지 않습니다" else "이어졌습니다! 톡 하고 말해 보세요"
+        draw(); refresh()
     }
 
     // ---- 듣고 묻기 ----
@@ -1127,7 +1182,8 @@ class MainActivity : LensActivity() {
     override fun tap() {
         when (stage) {
             Stage.INTRO -> nextIntro()
-            Stage.PAIR -> {}
+            Stage.PAIR -> if (code.isEmpty() && pairFails > 0) { why = "다시 해 보는 중…"; pair() }
+            Stage.LINKED -> goHomeLinked()
             // 듣는 중에 톡 = "다 말했어요": 지금까지 들은 것을 바로 보냅니다(그만두기는 뒤로).
             Stage.HEAR -> { ears.finish(); why = "받아 적는 중…"; draw() }
             Stage.THINK, Stage.SHOT -> { turn++; look = null; if (box != null) { stage = Stage.BOX; why = "" } else { stage = Stage.HOME; why = "그만두었습니다" }; draw() }
@@ -1206,6 +1262,7 @@ class MainActivity : LensActivity() {
         Stage.CHECK -> { turn++; voice.hush(); stage = Stage.HOME; why = ""; draw(); true }
         Stage.JAS -> { if (jasOpen) { jasOpen = false; draw() } else { stage = Stage.HOME; why = ""; draw(); showBox() }; true }
         Stage.SETUP -> false
+        Stage.LINKED -> { goHomeLinked(); true }
         Stage.MENU -> { val up = menuUp; if (up != null) up() else { stage = Stage.HOME; why = ""; draw(); showBox() }; true }
         else -> false
     }
@@ -1216,10 +1273,11 @@ class MainActivity : LensActivity() {
             Stage.MENU -> { stage = Stage.HOME; why = ""; draw() }
             Stage.PAIR, Stage.SETUP -> openMenu(Edition.NAME, listOfNotNull(
                 Pick("와이파이 설정 열기") { wifi() },
+                if (stage == Stage.PAIR && code.isNotEmpty()) Pick(if (showQr) "QR 숨기기" else "QR 띄우기", { "휴대폰 카메라로 찍기" }) { showQr = !showQr; resumePair() } else null,
                 if (base.isNotEmpty()) Pick("숫자 새로 받기") { pairFails = 0; pair() } else null,
                 if (!Edition.MINE && base.isNotEmpty()) Pick("서버 주소 바꾸기", { base.removePrefix("https://").take(24) }) { base = ""; keep.edit().remove("base").apply(); setup() } else null,
                 Pick("손짓 확인") { learn() },
-            ), up = { pair() })
+            ), up = { resumePair() })
             Stage.INTRO -> {}
             else -> mainMenu(if (stage == Stage.FAIL) "연결 점검" else "")
         }
@@ -1305,7 +1363,8 @@ class MainActivity : LensActivity() {
 
     /** 렌즈에 한 장면을 올립니다. 단계에 맞춰 움직임(듣는 막대, 생각하는 점)을 고릅니다. */
     private fun show(head: String, title: String = "", body: String = "", foot: String = "", big: String = "", hot: Boolean = false,
-                     lead: String = "", flow: Boolean = false, list: List<Face.Item> = emptyList(), at: Int = 0, of: Int = 0, key: String = stage.name) {
+                     lead: String = "", flow: Boolean = false, list: List<Face.Item> = emptyList(), at: Int = 0, of: Int = 0, key: String = stage.name,
+                     link: Face.Link? = null) {
         val mode = when {
             stage == Stage.HEAR || following -> Face.Mode.LISTEN
             stage == Stage.THINK || stage == Stage.SHOT -> Face.Mode.THINK
@@ -1317,27 +1376,37 @@ class MainActivity : LensActivity() {
             .replace("길게: ", "길게 ").replace("톡: ", "톡 ").replace("뒤로: ", "뒤로 ").replace("쓸기: ", "쓸기 ")
         val clean = title.substringBefore(" · 톡:").substringBefore(" · 길게:")
         face.scene = Face.Scene(head, clean, body, pills, big, hot, mode, narrow = qr.visibility == View.VISIBLE,
-            lead = lead, flow = flow, list = list, at = at, of = of, key = key,
+            lead = lead, flow = flow, list = list, at = at, of = of, key = key, link = link,
             orb = stage == Stage.HEAR || stage == Stage.THINK || stage == Stage.SHOT || stage == Stage.HOME)
     }
 
     override fun draw() {
-        qr.visibility = if (((stage == Stage.PAIR && code.isNotEmpty()) || (stage == Stage.SETUP && serveUrl.isNotEmpty())) && !busy) View.VISIBLE else View.GONE
+        qr.visibility = if (((stage == Stage.PAIR && code.isNotEmpty() && showQr) || (stage == Stage.SETUP && serveUrl.isNotEmpty())) && !busy) View.VISIBLE else View.GONE
         if (stage == Stage.SETUP && serveUrl.isNotEmpty() && qrFor != serveUrl) { qr.setImageBitmap(qrBitmap(serveUrl)); qrFor = serveUrl }
         when (stage) {
             Stage.INTRO -> { val (t, b, f) = Talk.INTRO[intro.coerceIn(0, Talk.INTRO.size - 1)]
                 show("쓰는 법", t, b, f, at = intro, of = Talk.INTRO.size, key = "INTRO$intro") }
             Stage.SETUP -> if (serveUrl.isEmpty())
-                show("이음 시작하기", "와이파이에 이어 주세요", "안경이 와이파이(또는 휴대폰 핫스팟)에 이어지면 QR이 뜹니다.\n휴대폰도 같은 와이파이에 있어야 합니다.", "길게 누르기: 와이파이 설정", hot = true)
-            else show("이음 시작하기", "휴대폰으로 QR을 찍어 내 서버 주소를 넣으세요",
-                "같은 와이파이의 휴대폰으로\n" + serveUrl.removePrefix("http://") + "\n\n서버가 없으면\nglim.oddunit.co.kr/ieum", "휴대폰에서 넣기를 기다리는 중…")
-            Stage.PAIR -> if (code.isEmpty() && pairFails > 0)
-                show("휴대폰과 잇기 · 연결 안 됨", why,
-                    (netLines.ifEmpty { listOf(if (why.startsWith("서버에 닿지")) "· 연결을 살펴보는 중…" else "· 서버에는 닿았습니다. 위의 까닭을 보세요.") }).joinToString("\n"),
-                    "저절로 다시 해 봅니다 · 길게 누르기: 와이파이 설정", hot = true, key = "PAIRFAIL")
-            else if (code.isEmpty()) show("휴대폰과 잇기", "숫자를 받는 중…", "서버에서 여섯 자리 숫자를 받고 있습니다.", "잠시만요")
-            else show("휴대폰과 잇기", "휴대폰 이음 첫 화면에서 '이 안경과 잇기'를 누르세요",
-                Lens.wrap(Talk.PAIR_HOW, 19).joinToString("\n"), why, big = Talk.spaced(code))
+                show("이음 시작하기", "와이파이에 이어 주세요", "안경이 와이파이(또는 휴대폰 핫스팟)에 이어지면 QR이 뜹니다.\n휴대폰도 같은 와이파이에 있어야 합니다.", "길게 누르기: 와이파이 설정", hot = true,
+                    link = Face.Link(SETUP_STEPS, 0, bad = 0))
+            else show("이음 시작하기", "휴대폰으로 QR을 찍어 서버 주소를 넣으세요",
+                "같은 와이파이의 휴대폰으로\n" + serveUrl.removePrefix("http://") + "\n서버가 없으면 glim.oddunit.co.kr/ieum", "휴대폰에서 넣기를 기다리는 중…",
+                link = Face.Link(SETUP_STEPS, 1))
+            Stage.PAIR -> if (code.isEmpty() && pairFails > 0) {
+                val netDown = netLines.any { it.startsWith("✗ 인터넷") || it.startsWith("✗ 네트워크") }
+                show("휴대폰과 잇기 · 연결 안 됨", why.substringBefore(" · "),
+                    (netLines.ifEmpty { listOf(if (pairSt > 0) "· 서버에는 닿았습니다. 위의 까닭을 보세요." else "· 연결을 살펴보는 중…") }).joinToString("\n"),
+                    "톡: 지금 다시 · 길게 누르기: 와이파이 설정", hot = true, key = "PAIRFAIL",
+                    link = Face.Link(LINK_STEPS, if (netDown) 0 else 1, bad = if (netDown) 0 else 1, retryAt = retryAt))
+            }
+            else if (code.isEmpty()) show("휴대폰과 잇기", "숫자를 받는 중…", "서버 ${hostName()} 에 숫자를 청하고 있습니다.", "잠시만요",
+                link = Face.Link(LINK_STEPS, 1))
+            else show("휴대폰과 잇기", "휴대폰 이음에서 '이 안경과 잇기'",
+                Talk.PAIR_HOW + "\n서버 · " + hostName(), why, big = Talk.spaced(code),
+                link = Face.Link(LINK_STEPS, 2, from = curFrom, until = curUntil))
+            Stage.LINKED -> show("휴대폰과 잇기", "이어졌습니다",
+                "서버 · " + hostName() + "\n" + if (online == false) "지금은 서버 확인이 늦습니다. 곧 다시 해 봅니다" else "휴대폰 이음과 같은 방을 씁니다",
+                "톡: 시작하기", key = "LINKED", link = Face.Link(LINK_STEPS, LINK_STEPS.size))
             Stage.HOME -> {
                 val jas = if (Edition.MINE && jasSum != null) "◆ JASYNQ · " + Jas.line(jasSum!!) + "\n" else ""
                 val body = jas + if (lastLine.isNotEmpty()) "지난번: " + lastLine.take(160) else "예: \"제주 3월 날씨 어때?\"\n\"새 방 제주 여행\" · \"기억해 둬 …\""

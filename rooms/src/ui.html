@@ -149,6 +149,34 @@ ol.how b{color:var(--ink);font-weight:600}
 .waitbox .waiting{display:grid;gap:8px;padding:14px;border:1px dashed var(--line-2);border-radius:var(--r)}
 .spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--line-2);border-top-color:var(--accent);animation:spin 1s linear infinite;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
+.lk{position:relative;margin:0 0 12px;padding:18px 16px 16px;border-radius:18px;background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--accent) 16%,var(--surface)) 0%,var(--surface) 70%);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 10%,transparent),0 10px 30px -18px var(--accent);overflow:hidden}
+.lk:before,.lk:after{content:"";position:absolute;width:16px;height:16px;border:2px solid var(--accent);opacity:.7}
+.lk:before{left:8px;top:8px;border-right:0;border-bottom:0}.lk:after{right:8px;bottom:8px;border-left:0;border-top:0}
+.lk .eb{font:600 11px/1 var(--mono);letter-spacing:.22em;color:var(--accent);text-transform:uppercase;text-align:center}
+.lk .tt{text-align:center;font-weight:700;font-size:17px;margin:8px 0 2px}
+.lk .lkcode{font:700 44px/1.1 var(--mono);letter-spacing:.14em;text-align:center;color:var(--accent);margin:6px 0 2px;text-shadow:0 0 18px color-mix(in srgb,var(--accent) 45%,transparent)}
+.lk .left{height:3px;border-radius:2px;background:var(--line);margin:8px auto 4px;max-width:220px;overflow:hidden}.lk .left i{display:block;height:100%;background:var(--accent);transition:width 1s linear}
+.lk .sub{text-align:center;color:var(--ink-3);font-size:13px}
+.lk .go{width:100%;height:54px;font-size:17px;margin-top:14px}
+.lk ol.lsteps{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:16px 0 4px;padding:0;counter-reset:s}
+.lk ol.lsteps li{position:relative;text-align:center;font-size:12px;color:var(--ink-3);padding-top:30px}
+.lk ol.lsteps li:before{content:"";position:absolute;top:13px;left:-50%;right:50%;height:2px;background:var(--line-2)}
+.lk ol.lsteps li:first-child:before{display:none}
+.lk ol.lsteps li i{position:absolute;top:2px;left:50%;transform:translateX(-50%);width:24px;height:24px;border-radius:50%;border:2px solid var(--line-2);background:var(--surface);display:grid;place-items:center;font:700 12px var(--mono);font-style:normal}
+.lk ol.lsteps li.done{color:var(--ink-2)}.lk ol.lsteps li.done i{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.lk ol.lsteps li.done:before,.lk ol.lsteps li.now:before{background:var(--accent)}
+.lk ol.lsteps li.now{color:var(--ink);font-weight:600}.lk ol.lsteps li.now i{border-color:var(--accent);border-top-color:transparent;animation:spin 1s linear infinite}
+.lk ol.lsteps li.bad{color:var(--bad)}.lk ol.lsteps li.bad i{border-color:var(--bad);color:var(--bad)}
+.lk .msg{text-align:center;margin-top:10px;font-size:14.5px}
+.lk.won{border-color:var(--accent);animation:won 1.2s ease-out}
+@keyframes won{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 60%,transparent)}100%{box-shadow:0 0 0 18px transparent}}
+.radar{position:relative;width:120px;height:120px;margin:6px auto 4px}
+.radar span{position:absolute;inset:0;border-radius:50%;border:1.5px solid var(--accent);opacity:0;animation:ping 2.4s ease-out infinite}
+.radar span:nth-child(2){animation-delay:.8s}.radar span:nth-child(3){animation-delay:1.6s}
+.radar b{position:absolute;inset:38px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 18%,var(--surface));border:1.5px solid var(--accent)}
+.radar b svg{width:30px;height:30px;color:var(--accent)}
+.radar:after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 80%,color-mix(in srgb,var(--accent) 35%,transparent) 99%,transparent 100%);animation:spin 3s linear infinite}
+@keyframes ping{0%{transform:scale(.35);opacity:.9}100%{transform:scale(1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.radar span,.radar:after,.lk ol.lsteps li.now i,.lk.won{animation:none}}
 .pairbar{margin:12px 16px 0;padding:14px 16px;border-radius:var(--r);background:color-mix(in srgb,var(--accent) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 40%,transparent)}
 .pairbar b.code{font:700 24px/1.2 var(--mono);letter-spacing:.12em;color:var(--accent)}
 .toolbar{position:sticky;bottom:0;display:flex;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
@@ -411,18 +439,7 @@ async function homeView() {
   } catch (e) { return body.replaceChildren(h('p', { class: 'empty' }, e.message)); }
   const st = S.state;
 
-  function pairBar(p) {
-    const out = h('span', {});
-    const go = h('button', { class: 'btn', style: 'margin-top:10px;width:100%', onclick: async () => {
-      go.disabled = true;
-      try { await api('POST', '/pair', { code: p.code }); out.textContent = ''; toast('이어졌습니다. 안경에서 말해 보세요.'); homeView(); }
-      catch (ex) { go.disabled = false; toast(ex.message); }
-    } }, p.known ? '다시 잇기' : '이 안경과 잇기');
-    return h('div', { class: 'pairbar' },
-      h('div', {}, p.known ? '예전에 이었던 안경이 다시 잇기를 기다립니다' : '안경이 잇기를 기다립니다'),
-      h('div', { style: 'margin-top:6px' }, h('b', { class: 'code' }, p.code.slice(0, 3) + ' ' + p.code.slice(3)), h('span', { class: 'muted', style: 'margin-left:10px;font-size:13px' }, '렌즈의 숫자와 같을 때만 누르세요')),
-      go, out);
-  }
+  function pairBar(p) { return h('div', { style: 'margin:12px 16px 0' }, pairCard(p, homeView)); }
 
   function draw() {
     const kids = [];
@@ -832,6 +849,74 @@ async function settingsView() {
 
 // ───────────── 연결
 
+// ───────────── 안경과 잇기 카드: 숫자 확인 → 서버 수락 → 안경이 열쇠 받음 → 이어짐
+// 누른 뒤에도 안경이 정말 받았는지 끝까지 지켜봅니다. 안경이 인터넷에 없으면 그 자리에서 알려 줍니다.
+
+const GLASS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.5" cy="13" r="3.5"/><circle cx="17.5" cy="13" r="3.5"/><path d="M10 13h4M3 13l1-5h2M21 13l-1-5h-2"/></svg>';
+
+function pairCard(p, onDone) {
+  const code = String(p.code || '');
+  const steps = ['숫자 확인', '서버 수락', '안경이 받음', '이어짐'];
+  const lis = steps.map((t, i) => h('li', {}, h('i', {}, String(i + 1)), t));
+  const ol = h('ol', { class: 'lsteps', 'aria-label': '잇는 단계' }, ...lis);
+  const msg = h('p', { class: 'msg muted' }, '렌즈의 숫자와 같을 때만 누르세요.');
+  const bar = h('i', { style: 'width:100%' });
+  const left = h('div', { class: 'left', 'aria-hidden': 'true' }, bar);
+  const card = h('div', { class: 'lk', role: 'group', 'aria-label': '안경과 잇기' });
+  const set = (at, bad = -1) => lis.forEach((li, i) => { li.className = i === bad ? 'bad' : i < at ? 'done' : i === at ? 'now' : ''; li.querySelector('i').textContent = i === bad ? '!' : i < at ? '✓' : String(i + 1); });
+  set(0);
+  let secs = Number(p.left || 0);
+  const total = Math.max(secs, 1);
+  const tick = setInterval(() => {
+    if (!card.isConnected) return clearInterval(tick);
+    if (secs > 0) secs--;
+    bar.style.width = Math.max(0, secs / total * 100) + '%';
+  }, 1000);
+  bar.style.width = Math.max(0, secs / total * 100) + '%';
+  const go = h('button', { class: 'btn go', onclick: () => run() }, p.known ? '이 안경 다시 잇기' : '이 안경과 잇기');
+  async function run() {
+    go.disabled = true; set(1); msg.className = 'msg'; msg.textContent = '서버에 알리는 중…';
+    let pid = '';
+    try { pid = (await api('POST', '/pair', { code })).pid || ''; }
+    catch (ex) { set(1, 1); msg.className = 'msg bad-t'; msg.textContent = ex.message; go.disabled = false; go.textContent = '다시 해 보기'; return; }
+    set(2); left.remove(); clearInterval(tick);
+    msg.textContent = '안경이 열쇠를 받기를 기다리는 중… 안경은 그대로 두세요.';
+    go.remove();
+    // 예전 서버는 진행을 알려 주지 않습니다. 그때는 수락으로 끝냅니다.
+    if (!pid) return win('이어졌습니다. 안경에서 톡 하고 말해 보세요.');
+    const t0 = Date.now();
+    let seenGot = 0;
+    for (;;) {
+      if (!card.isConnected) return;
+      let st = 'gone';
+      try { st = (await api('GET', '/pair/state?pid=' + encodeURIComponent(pid))).state; } catch { st = 'net'; }
+      if (st === 'done') return win('이어졌습니다! 렌즈에 "이어졌습니다"가 떴을 거예요. 톡 하고 말해 보세요.');
+      if (st === 'delivered') { set(3); seenGot = seenGot || Date.now(); msg.textContent = '안경이 열쇠를 받았습니다. 마무리하는 중…';
+        // 확인을 보내지 않는 예전 안경 앱이면 받은 것으로 끝냅니다.
+        if (Date.now() - seenGot > 8000) return win('이어졌습니다. 안경에서 톡 하고 말해 보세요.'); }
+      if (st === 'gone') return seenGot ? win('이어졌습니다. 안경에서 톡 하고 말해 보세요.') : fail('시간이 지나 숫자가 사라졌습니다. 렌즈의 새 숫자로 다시 해 주세요.');
+      if (Date.now() - t0 > 90000 && !seenGot) return fail('안경이 아직 열쇠를 받아 가지 않았습니다. 안경이 와이파이나 이 휴대폰의 핫스팟에 이어져 있는지 보세요. 렌즈에 뜬 까닭을 알려 주시면 됩니다.');
+      if (Date.now() - t0 > 20000 && !seenGot) msg.textContent = '안경이 아직 받지 않았습니다. 안경이 인터넷에 이어져 있는지 보세요… (계속 기다리는 중)';
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+  }
+  function win(text) { set(4); card.classList.add('won'); msg.className = 'msg okay'; msg.textContent = text; toast('이어졌습니다'); if (onDone) setTimeout(onDone, 2600); }
+  function fail(text) { set(2, 2); msg.className = 'msg bad-t'; msg.textContent = text; }
+  card.append(
+    h('div', { class: 'eb' }, p.known ? 'RE-LINK' : 'LINK REQUEST'),
+    h('div', { class: 'tt' }, p.known ? '예전에 이었던 안경이 다시 잇기를 기다립니다' : '안경이 잇기를 기다립니다'),
+    h('div', { class: 'lkcode', 'aria-label': '안경에 뜬 숫자 ' + code.split('').join(' ') }, code.slice(0, 3) + ' ' + code.slice(3)),
+    left, ol, msg, go);
+  if (p.auto) setTimeout(run, 0);
+  return card;
+}
+
+function radarWait(text, note) {
+  const r = h('div', { class: 'radar', 'aria-hidden': 'true' }, h('span'), h('span'), h('span'), h('b'));
+  r.querySelector('b').innerHTML = GLASS_SVG;
+  return h('div', { class: 'lk', style: 'text-align:center' }, h('div', { class: 'eb' }, 'SCANNING'), r, h('div', { class: 'tt' }, text), ...(note ? [h('p', { class: 'sub' }, note)] : []));
+}
+
 async function linkView() {
   const body = h('div', { class: 'pad' });
   show(bar('연결', { back: true }), body);
@@ -868,12 +953,14 @@ async function linkView() {
   } }, '연결 주소 만들기');
 
   const pairIn = h('input', { class: 'in mono', inputmode: 'numeric', maxlength: '7', placeholder: '○○○○○○', autocomplete: 'off', 'aria-label': '안경에 뜬 숫자', style: 'font-size:22px;letter-spacing:.12em;text-align:center' });
-  const pairOut = h('p', { class: 'note' }, '');
+  const pairOut = h('div', { class: 'note' }, '');
   const pairForm = h('form', { class: 'row', onsubmit: async (e) => {
     e.preventDefault();
     pairOut.className = 'note';
-    try { await api('POST', '/pair', { code: pairIn.value }); pairIn.value = ''; pairOut.className = 'note okay'; pairOut.textContent = '이어졌습니다! 안경에서 관자놀이를 톡 두드리고 말해 보세요.'; setTimeout(linkView, 1800); }
-    catch (ex) { pairOut.className = 'note bad-t'; pairOut.textContent = ex.message; }
+    const c = pairIn.value.replace(/\D/g, '');
+    if (c.length !== 6) { pairOut.className = 'note bad-t'; pairOut.textContent = '여섯 자리 숫자를 넣어 주세요.'; return; }
+    pairIn.value = ''; pairOut.textContent = '';
+    pairOut.replaceChildren(pairCard({ code: c, auto: true }, linkView));
   } }, h('div', { class: 'grow' }, pairIn), h('button', { class: 'btn' }, '잇기'));
 
   // 안경을 기다리는 칸: 안경이 숫자를 받으면 몇 초 안에 여기 단추가 뜹니다(타자 없이 누르기만).
@@ -884,23 +971,14 @@ async function linkView() {
     waitN++;
     let pairs = [];
     try { pairs = (await api('GET', '/pairs')).pairs || []; } catch { /* 다음에 다시 */ }
+    // 이미 누른 카드가 진행 중이면 덮지 않습니다.
+    if (waitBox.querySelector('.lsteps li.done')) { setTimeout(waitTick, 3000); return; }
+    const shown = [...waitBox.querySelectorAll('.lk .lkcode')].map((e) => e.textContent.replace(/\s/g, '')).join(',');
     if (pairs.length) {
-      waitBox.replaceChildren(...pairs.map((p) => {
-        const go = h('button', { class: 'btn', style: 'width:100%;height:52px;font-size:17px', onclick: async () => {
-          go.disabled = true;
-          try { await api('POST', '/pair', { code: p.code }); toast('이어졌습니다. 안경에서 말해 보세요.'); linkView(); }
-          catch (ex) { go.disabled = false; toast(ex.message); }
-        } }, p.known ? '이 안경 다시 잇기' : '이 안경과 잇기');
-        return h('div', { class: 'pairbar', style: 'margin:0 0 10px' },
-          h('div', {}, '안경이 잇기를 기다립니다'),
-          h('p', { class: 'pairbig', style: 'margin:6px 0' }, p.code.slice(0, 3) + ' ' + p.code.slice(3)),
-          h('div', { class: 'note', style: 'margin-bottom:10px' }, '렌즈의 숫자와 같을 때만 누르세요.'), go);
-      }));
-    } else {
-      waitBox.replaceChildren(h('div', { class: 'waiting' },
-        h('div', { class: 'row', style: 'align-items:center;gap:10px' }, h('span', { class: 'spin', 'aria-hidden': 'true' }), h('b', {}, '안경을 기다리는 중…')),
-        h('p', { class: 'note' }, '안경에서 이음을 열면 몇 초 안에 숫자와 "이 안경과 잇기" 단추가 여기 저절로 뜹니다.'),
-        h('p', { class: 'note' }, '렌즈에 숫자 대신 "연결 안 됨"이 보이면 안경이 인터넷에 이어지지 않은 것입니다. 안경을 와이파이나 이 휴대폰의 핫스팟에 잇고(렌즈에서 길게 누르기 › 와이파이 설정 열기), 렌즈에 뜬 까닭을 알려 주세요.')));
+      if (shown !== pairs.map((p) => p.code).join(',')) waitBox.replaceChildren(...pairs.map((p) => pairCard(p, linkView)));
+    } else if (!waitBox.querySelector('.radar')) {
+      waitBox.replaceChildren(radarWait('안경을 찾는 중…', '안경에서 이음을 열면 몇 초 안에 숫자와 "이 안경과 잇기" 단추가 여기 저절로 뜹니다.'),
+        h('p', { class: 'note' }, '렌즈에 숫자 대신 "연결 안 됨"이 보이면 안경이 인터넷에 이어지지 않은 것입니다. 안경을 와이파이나 이 휴대폰의 핫스팟에 잇고(렌즈에서 길게 누르기 › 와이파이 설정 열기), 렌즈에 뜬 까닭을 알려 주세요.'));
     }
     setTimeout(waitTick, 3000);
   }
@@ -908,14 +986,13 @@ async function linkView() {
 
   body.replaceChildren(
     h('p', { class: 'eyebrow' }, '안경과 잇기'),
+    waitBox,
     h('div', { class: 'card' },
       h('ol', { class: 'flow' },
         h('li', {}, h('div', {}, '휴대폰에서 이음 안경 앱 파일을 받습니다. ', h('a', { href: 'https://github.com/pengveloper/glim/releases/download/ask-latest/glim-room.apk', style: 'color:var(--accent);font-weight:600' }, 'glim-room.apk 받기'), h('span', {}, '휴대폰에 설치하는 게 아니라, 안경에 넣을 파일입니다.'))),
         h('li', {}, h('div', {}, h('b', {}, 'Hi Rokid 앱 › 도구상자 › 안경 앱 관리'), '에서 받은 파일을 골라 안경에 넣습니다.')),
         h('li', {}, h('div', {}, '안경의 앱 목록에서 ', h('b', {}, '이음'), '을 엽니다.', h('span', {}, '"Hi Rokid"라고 부르는 기본 비서와는 다른 앱입니다. 앱을 열어서 씁니다.'))),
         h('li', {}, h('div', {}, '렌즈에 여섯 자리 숫자가 뜹니다. 바로 아래에 같은 숫자와 ', h('b', {}, '이 안경과 잇기'), ' 단추가 저절로 뜨면 누르세요.', h('span', {}, '타자는 필요 없습니다. 렌즈의 QR을 휴대폰 카메라로 찍어도 됩니다.')))),
-      h('div', { style: 'height:14px' }),
-      waitBox,
       h('details', { class: 'more', style: 'margin:4px 0 0' }, h('summary', {}, '숫자를 직접 넣기'), h('div', { style: 'padding:0 16px 16px;display:grid;gap:8px' }, pairForm, pairOut)),
       list('agent', '아직 이어진 안경이 없습니다.')),
     h('p', { class: 'eyebrow' }, '안경에서 쓰는 법'),
@@ -967,23 +1044,10 @@ function pairView() {
   const code = S.pairWant || '';
   const clear = () => { S.pairWant = ''; try { sessionStorage.removeItem('glim.pair'); } catch { /* 저장이 막힌 곳 */ } };
   if (!code) { location.hash = '#/link'; return; }
-  const out = h('p', { class: 'note' }, '');
-  const go = h('button', { class: 'btn', style: 'width:100%;height:52px;font-size:17px', onclick: async () => {
-    go.disabled = true;
-    try {
-      await api('POST', '/pair', { code });
-      clear();
-      out.className = 'note okay'; out.textContent = '이어졌습니다! 안경에서 관자놀이를 톡 두드리고 말해 보세요.';
-      go.textContent = '방 목록으로'; go.disabled = false; go.onclick = () => { location.hash = '#/'; };
-    } catch (ex) { go.disabled = false; out.className = 'note bad-t'; out.textContent = ex.message + ' 숫자가 바뀌었다면 렌즈의 새 QR을 찍어 주세요.'; }
-  } }, '이 안경과 잇기');
   show(h('header', { class: 'bar' }, ib('back', '닫기', () => { clear(); location.hash = '#/'; }, 'back'), h('h1', {}, '안경과 잇기'), h('span', { class: 'dot' })),
     h('main', { class: 'pad' },
-      h('div', { class: 'card' },
-        h('p', { class: 'eyebrow' }, '안경에 뜬 숫자'),
-        h('p', { class: 'pairbig' }, code.slice(0, 3) + ' ' + code.slice(3)),
-        h('p', { class: 'note', style: 'text-align:center' }, '안경 렌즈의 숫자와 같은지 보고 눌러 주세요.\n이으면 그 안경이 내 대화방을 쓰고, 방과 기록을 함께 봅니다.'),
-        go, out)));
+      pairCard({ code }, () => { clear(); location.hash = '#/'; }),
+      h('p', { class: 'note', style: 'text-align:center' }, '이으면 그 안경이 내 이음을 쓰고, 방과 기록을 함께 봅니다.')));
 }
 
 boot();
