@@ -176,6 +176,11 @@ section{padding:130px 0}
 .card:hover::before{opacity:1}
 .card .g{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:20px;color:var(--lens);background:color-mix(in srgb,var(--lens) 10%,transparent);border:1px solid color-mix(in srgb,var(--lens) 25%,transparent);margin-bottom:18px;transition:transform .35s}
 .card:hover .g{transform:rotate(-8deg) scale(1.08)}
+.card .g img,.sheet .g img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+.card .g.pic,.sheet .g.pic{padding:0;overflow:hidden;background:#050a07;border-color:color-mix(in srgb,var(--lens) 30%,transparent)}
+.card.feature .g.pic{width:84px;height:84px;border-radius:20px}
+.card .g.pic{width:56px;height:56px;box-shadow:0 0 22px -6px color-mix(in srgb,var(--lens) 45%,transparent)}
+.marquee b img{width:22px;height:22px;border-radius:7px;display:block}
 .card h3{font-size:20px;font-weight:800;letter-spacing:-.025em;display:flex;align-items:center;gap:8px}
 .card h3 small{font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--warm);color:#2a1a00}
 .card p{color:var(--ink2);font-size:15.5px;margin-top:8px;flex:1}
@@ -266,6 +271,13 @@ footer a:hover{color:var(--ink)}
 .combo h3{font-size:19px;line-height:1.35;margin:10px 0 8px;letter-spacing:-.01em}
 .combo p{color:var(--ink2);font-size:14.5px;line-height:1.6;margin:0 0 14px}
 .combo .say{display:block;color:var(--lens);font-size:14px;margin:0 0 14px;padding-left:10px;border-left:2px solid var(--lensdim)}
+.combo .stack{display:flex;margin:4px 0 14px}
+.combo .stack img{width:40px;height:40px;border-radius:12px;border:2px solid var(--bg2);margin-left:-8px;box-shadow:0 0 16px -6px color-mix(in srgb,var(--lens) 60%,transparent)}
+.combo .stack img:first-child{margin-left:0}
+.combo ol{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px;counter-reset:c}
+.combo ol li{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;font-size:14px;line-height:1.5;color:var(--ink2);counter-increment:c}
+.combo ol li::before{content:counter(c);width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 12px/1 var(--font);color:var(--lens);border:1px solid color-mix(in srgb,var(--lens) 40%,transparent)}
+.combo ol li b{color:var(--ink);font-weight:600}
 .combo .chips{display:flex;flex-wrap:wrap;gap:6px}
 .combo .chips span{font-size:12.5px;padding:5px 10px;border-radius:99px;border:1px solid var(--line2);color:var(--ink2);background:color-mix(in srgb,var(--bg) 50%,transparent)}
 .combo .chips span.i{border-color:color-mix(in srgb,var(--lens) 40%,transparent);color:var(--lens)}
@@ -327,7 +339,7 @@ gtag("config", "G-8011WME99J", {allow_google_signals: false, allow_ad_personaliz
     <div>
       <span class="eyebrow"><i></i>국내 AI 안경 앱 허브 · 로키드 글래스 1·2</span>
       <h1 id="hero-t"><span class="line"><span>고개를 들면,</span></span><span class="line"><span class="grad">필요한 게 보입니다</span></span></h1>
-      <p class="lede">휴대폰을 꺼내지 않아도 되는 순간이 생깁니다. 열쇠 둔 곳을 기억해 두고, 포스터를 보면 일정을 잡고, 밤하늘엔 별자리를 그려 줍니다.</p>
+      <p class="lede">휴대폰을 꺼내지 않아도 되는 순간이 생깁니다. 열쇠 둔 곳을 기억해 두고, 외국 메뉴판과 영상엔 한국어 자막을 띄우고, 막히면 보여 주면서 물어보세요.</p>
       <div class="acts">
         <a class="btn main magnet" href="#apps">앱 둘러보기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         <a class="btn ghost magnet" href="#story">어떻게 쓰나요?</a>
@@ -393,10 +405,10 @@ gtag("config", "G-8011WME99J", {allow_google_signals: false, allow_ad_personaliz
     <span class="eyebrow"><i></i>새 렌즈 화면</span>
     <h2 id="hud-t">모든 앱이 한 가지<br><span class="grad">HUD 언어</span>로 말합니다</h2>
     <p>로키드 렌즈는 초록 한 색이고, 검은 곳은 비칩니다. 그래서 색 대신 밝기 네 단계와 모양, 움직임으로 뜻을 나눴습니다. Glim 앱 마흔 개 남짓이 모두 같은 화면 말을 씁니다.</p>
-    <figure class="lensshot"><img src="img/lens-screens.webp" alt="실제 렌즈 화면 네 장: 처음 화면, 듣는 중, 메뉴, 타이머" loading="lazy" width="1456" height="1156"><figcaption>실제 렌즈 크기(480×380)로 그린 화면</figcaption></figure>
+    <figure class="lensshot"><img src="img/lens-screens.webp" alt="실제 렌즈 화면 네 장: 처음 화면, 영상으로 묻기, 새 메뉴, 휴대폰 소리 자막" loading="lazy" width="1456" height="1156"><figcaption>실제 렌즈 크기(480×380)로 그린 화면</figcaption></figure>
     <div class="hudgrid">
       <div><b>원자로 고리</b><span>기다리면 레이더가 훑고, 말하면 소리 막대와 경과 시간이, 생각하면 궤도 점이 돕니다</span></div>
-      <div><b>손짓 표식 독</b><span>톡·쓸기·길게를 그림으로 보여 주고, 할 일만 글로 씁니다</span></div>
+      <div><b>손짓 표식 독</b><span>톡·쓸기·톡톡을 그림으로 보여 주고, 할 일만 글로 씁니다</span></div>
       <div><b>배터리·연결·시각</b><span>머리줄에 늘 떠 있어 확인하러 나갈 일이 없습니다</span></div>
       <div><b>색 없이 알리는 경고</b><span>겹 괄호와 깜박임, 세모 표지. 단색 렌즈에서도 바로 보입니다</span></div>
       <div><b>손짓에 바로 반응</b><span>누른 손짓의 단추가 번쩍이고, 두 번 톡(톡톡)이면 메뉴 단추가 차오릅니다</span></div>
@@ -436,34 +448,9 @@ gtag("config", "G-8011WME99J", {allow_google_signals: false, allow_ad_personaliz
     <div class="head center reveal">
       <span class="eyebrow"><i></i>앱을 겹쳐 쓰면</span>
       <h2 id="combo-t">하나만 쓸 때보다<br><span class="grad">겹쳐 쓸 때</span> 강합니다</h2>
-      <p>Glim 앱들은 같은 손짓, 같은 화면, 같은 기억(이음)을 씁니다. 그래서 몇 개를 겹치면 하루 한 장면이 통째로 바뀝니다.</p>
+      <p>Glim 앱들은 같은 손짓, 같은 화면, 같은 기억(이음)을 씁니다. 그래서 몇 개를 이어 쓰면 하루 한 장면이 통째로 바뀝니다. 아래 순서대로 따라 해 보세요.</p>
     </div>
-    <div class="combos">
-      <div class="combo reveal d1"><span class="k">해외여행</span><h3>가이드 없이 걷는 낯선 도시</h3>
-        <p>화살표를 따라 걷다 간판과 메뉴판은 고개만 멈추면 한국어로, 가격표는 원화로. 주문할 땐 마주 보고 통역.</p>
-        <span class="say">"이 메뉴 맵나요?" 하고 직원과 바로 대화</span>
-        <div class="chips"><span>길 안내</span><span class="i">보면서 번역</span><span>값 바꾸기</span><span>라이브 통역</span><span>버스</span></div></div>
-      <div class="combo reveal d2"><span class="k">외국 영상·음악</span><h3>자막 없는 영상도 한국어로</h3>
-        <p>휴대폰으로 튼 영상 소리가 렌즈에 한국어 자막으로 흐르고, 놓친 대목은 바로 물어봅니다. 모르는 단어는 단어장으로.</p>
-        <span class="say">"방금 그 농담 무슨 뜻이야?"</span>
-        <div class="chips"><span class="i">휴대폰 소리 자막</span><span class="i">들은 것 묻기</span><span>단어장</span><span>이음 기억</span></div></div>
-      <div class="combo reveal d3"><span class="k">회의·발표</span><h3>말문이 막혀도 렌즈가 받쳐 줍니다</h3>
-        <p>대본은 말하는 속도대로 올라가고, 질문이 나오면 답할 거리가 살짝 뜹니다. 끝나고 "약간"을 몇 번 했는지까지.</p>
-        <span class="say">"지난주 회의에서 일정 뭐라고 했지?"</span>
-        <div class="chips"><span>프롬프터</span><span>귓속말</span><span>실시간 자막</span><span>말버릇</span><span class="i">이음 방</span></div></div>
-      <div class="combo reveal d1"><span class="k">만들기·고치기</span><h3>손은 작업, 눈앞엔 도우미</h3>
-        <p>조립하다 막히면 8초 찍으면서 물어보고, 단계는 끄덕여 넘깁니다. Claude 에 연결해 두면 Claude 가 안경으로 직접 보고 알려 줍니다.</p>
-        <span class="say">"이 나사 어디 들어가?"</span>
-        <div class="chips"><span class="i">영상으로 묻기</span><span>단계 안내</span><span>수평</span><span>Claude 연결</span></div></div>
-      <div class="combo reveal d2"><span class="k">부엌</span><h3>젖은 손으로 끝내는 한 끼</h3>
-        <p>냉장고를 보여 주면 메뉴가 나오고, 순서는 끄덕여 넘기고, 타이머는 말로. 불 앞에서 "이 정도 볶으면 돼?"도 찍어서.</p>
-        <span class="say">"라면 3분, 계란 7분"</span>
-        <div class="chips"><span>요리</span><span>말로 타이머</span><span class="i">영상으로 묻기</span><span>눈짓 스위치</span></div></div>
-      <div class="combo reveal d3"><span class="k">이사·집 꾸미기</span><h3>줄자 없이 재고, 잊지 않게 붙이고</h3>
-        <p>방 모서리를 바라보면 평면도와 평수, 바라보면 높이, 액자는 수평선. 할 일은 그 자리에 쪽지로 붙이고 이음 '이사 준비' 방에 모읍니다.</p>
-        <span class="say">"거실 폭 몇이었지?"</span>
-        <div class="chips"><span>평면도</span><span>높이 재기</span><span>수평</span><span>붙임쪽지</span><span class="i">이음 방</span></div></div>
-    </div>
+    <div class="combos" id="combos"></div>
   </div>
 </section>
 
@@ -654,6 +641,12 @@ var SCENES = [
    q:"바라보고, 끄덕", h:"손도 말도 없이 불을 켜요", p:"스탠드를 바라보면 이름이 뜨고, 끄덕이면 켜집니다. 쓰고 있던 스마트 플러그나 홈 어시스턴트를 그대로 씁니다."},
   {app:"요리 · 3/6", w:"w-kitchen", t:"02:47 남음", big:"달걀 두 개를 넣고 3분 익혀요", sub:"다음: 대파를 넣고 섞기", f:"끄덕: 다음 · 도리도리: 앞으로",
    q:"\"이걸로 뭐 해 먹지?\"", h:"냉장고 재료로 오늘 메뉴", p:"재료를 보여 주면 만들 수 있는 요리를 고르고, 순서를 한 줄씩 띄웁니다. 기다리는 단계에선 시간도 재 줘요."},
+  {app:"이음 · 영상으로 묻기", w:"w-room", t:"● 8초 찍음", big:"둘째 구멍에 짧은 나사 두 개", sub:"영상 8장을 이어 봤어요.\n왼쪽 다리부터, 육각 렌치로 조이세요.", f:"톡: 또 묻기",
+   q:"\"이 나사 어디 들어가?\"", h:"조립하다 막혔을 때", p:"8초 동안 보여 주면서 물으면 1초마다 찍은 장면을 이어 보고 답합니다. 손은 계속 작업하고, 답은 렌즈와 소리로."},
+  {app:"이음 · 휴대폰 소리 자막", w:"w-night", t:"듣는 중", big:"\"전화위복이었어, 솔직히\"", sub:"It's a blessing in disguise, honestly.\n휴대폰 영상 소리를 옮겼어요", f:"놓친 말은 들은 것 묻기로",
+   q:"자막 없는 해외 영상을 틀면", h:"휴대폰 영상이 렌즈 자막으로", p:"휴대폰에서 트는 영상·음악 소리를 몇 초씩 받아 적어 한국어로 렌즈에 띄웁니다. 소리를 안경 스피커로 들어도 됩니다."},
+  {app:"이음 · 보면서 번역", w:"w-street", t:"고개 멈춤", big:"해물 파에야 · 18유로", sub:"PAELLA DE MARISCO · 18€\n고개를 돌렸다 멈추면 다시 읽어요", f:"톡: 멈춤 · 쓸기: 다시 읽기",
+   q:"메뉴판 앞에서 고개만 멈추면", h:"외국 메뉴판·간판 앞에서", p:"카메라가 켜진 채로, 고개를 멈출 때마다 보이는 글자를 한국어로 옮겨 띄웁니다. 같은 장면은 다시 읽지 않아요."},
   {app:"귓속말", w:"w-office", t:"● 듣는 중", big:"2027년 3월 31일까지", sub:"들린 말: \"그 계약 언제 끝나죠?\"", f:"미리 적어 둔 메모에서 찾았어요",
    q:"\"그 계약 언제 끝나죠?\"", h:"회의 중에 답이 막힐 때", p:"질문이 들리면 답할 거리를 렌즈에 한 줄 띄워 줍니다. 회의 전에 메모를 적어 두면 거기서 먼저 찾아요."},
   {app:"평면도", w:"w-room", t:"점 4개", big:"12.4㎡ · 3.8평", sub:"벽 4.02m · 3.08m · 4.00m · 3.11m", f:"줄자 없이, 바라보기만",
@@ -705,8 +698,37 @@ function tilt(el,deg){
 }
 tilt($("heroLens"),14);tilt($("storyLens"),10);
 
+// ── 겹쳐 쓰는 조합
+var COMBOS=[
+ {k:"해외여행",h:"가이드 없이 걷는 낯선 도시",say:"\"이 메뉴 맵나요?\" 하고 직원과 바로 대화",
+  s:[["route","길 안내","화살표만 보고 골목을 걷고"],["ieum","보면서 번역","간판·메뉴판은 고개만 멈추면 한국어로"],["price","값 바꾸기","18€가 원화로 얼마인지 바로"],["talk","라이브 통역","주문은 마주 보고 통역으로"]]},
+ {k:"외국 영상·음악",h:"자막 없는 영상도 한국어로",say:"\"방금 그 농담 무슨 뜻이야?\"",
+  s:[["relay","휴대폰 소리 자막","휴대폰으로 튼 영상이 렌즈에 한국어 자막으로"],["ieum","들은 것 묻기","놓친 대목은 들려주고 바로 물어보기"],["vocab","단어장","모르는 말은 모아 두고 잊을 즈음 다시"]]},
+ {k:"회의·발표",h:"말문이 막혀도 렌즈가 받쳐 줍니다",say:"\"지난주 회의에서 일정 뭐라고 했지?\"",
+  s:[["cue","프롬프터","대본은 말하는 속도대로 올라가고"],["whisper","귓속말","질문이 나오면 답할 거리가 살짝"],["caption","실시간 자막","시끄러워도 상대 말은 글로"],["ieum","이음 방","끝나면 그 방에 남겨 다음 회의에서 이어서"]]},
+ {k:"만들기·고치기",h:"손은 작업, 눈앞엔 도우미",say:"\"이 나사 어디 들어가?\"",
+  s:[["ieum","영상으로 묻기","막히면 8초 보여 주면서 물어보고"],["steps","단계 안내","순서는 끄덕여 한 단계씩"],["level","수평","선반은 렌즈의 수평선에 맞춰"],["ieum","Claude 연결","Claude 가 안경으로 직접 보며 안내"]]},
+ {k:"부엌",h:"젖은 손으로 끝내는 한 끼",say:"\"라면 3분, 계란 7분\"",
+  s:[["cook","요리","냉장고를 보여 주면 메뉴와 순서가"],["timer","말로 타이머","기다리는 건 말로 여러 개"],["ieum","영상으로 묻기","\"이 정도 볶으면 돼?\" 찍어서"],["flip","눈짓 스위치","후드는 바라보고 끄덕"]]},
+ {k:"공부·독서",h:"책 한 권이 단어장과 노트가 됩니다",say:"\"이 문장 저장해 줘\"",
+  s:[["read","확대·읽기","작은 글씨는 크게, 소리로도"],["quote","밑줄","좋은 문장은 보고 톡"],["label","이름표","물건 이름은 외국어로"],["vocab","단어장","끄덕·도리로 외우기"]]},
+ {k:"기억 보조",h:"어디 뒀는지, 뭘 하려 했는지",say:"\"열쇠 어디 뒀지?\"",
+  s:[["recall","기억","안경이 본 것을 짧게 적어 두고"],["stick","붙임쪽지","현관엔 \"우산 챙기기\"를 붙여 두고"],["pin","못","그 자리에 가면 메모가 뜨고"],["ieum","이음","\"기억해 둬\" 한마디면 모든 방이 압니다"]]},
+ {k:"이사·집 꾸미기",h:"줄자 없이 재고, 잊지 않게 붙이고",say:"\"거실 폭 몇이었지?\"",
+  s:[["plan","평면도","모서리를 바라보면 평수까지"],["height","높이 재기","천장·창 높이도 바라보기만"],["level","수평","액자는 수평선에 맞춰"],["ieum","이음 방","'이사 준비' 방에 모두 모아 두기"]]},
+ {k:"몸 관리",h:"하루 종일 몸을 챙기는 안경",say:"\"스쿼트 스무 개\"",
+  s:[["neck","거북목","고개를 오래 숙이면 살짝 알림"],["stretch","목 풀기","제대로 돌려야 시간이 가는 스트레칭"],["count","횟수","운동은 대신 세어 주고"],["stride","달리기 폼","달릴 땐 박자와 자세까지"]]}
+];
+$("combos").innerHTML=COMBOS.map(function(c,i){
+  var ids=[];c.s.forEach(function(x){if(ids.indexOf(x[0])<0)ids.push(x[0])});
+  return '<div class="combo reveal d'+(i%3+1)+'"><span class="k">'+esc(c.k)+'</span><h3>'+esc(c.h)+'</h3>'+
+   '<div class="stack">'+ids.map(function(id){return '<img src="'+pic(id)+'" alt="" loading="lazy" width="40" height="40">'}).join("")+'</div>'+
+   '<ol>'+c.s.map(function(x){return '<li><span><b>'+esc(x[1])+'</b> — '+esc(x[2])+'</span></li>'}).join("")+'</ol>'+
+   '<span class="say">'+esc(c.say)+'</span></div>'}).join("");
+
 // 흐르는 띠
-var chips=APPS.slice(0,24).map(function(a){return '<span><b>'+esc(a[1][0])+'</b>'+esc(a[1])+'</span>'}).join("");
+function pic(id){return 'img/apps/'+id+'.webp'}
+var chips=APPS.slice(0,24).map(function(a){return '<span><b><img src="'+pic(a[0])+'" alt="" loading="lazy" width="22" height="22"></b>'+esc(a[1])+'</span>'}).join("");
 $("marquee").innerHTML=chips+chips;
 
 // 이런 순간에: 내려 읽는 대로 렌즈가 바뀝니다
@@ -740,7 +762,7 @@ APPS.forEach(function(a){counts[a[2]]=(counts[a[2]]||0)+1});
 filters.innerHTML='<button type="button" aria-pressed="true" data-c="">전체<em>'+APPS.length+'</em></button>'+CATS.map(function(c){return '<button type="button" aria-pressed="false" data-c="'+c+'">'+c+'<em>'+counts[c]+'</em></button>'}).join("");
 grid.innerHTML=APPS.map(function(a,i){
   var feat=a[2]==="추천"&&i<3,isNew=a[2]==="새로 나옴";
-  return '<button type="button" class="card reveal'+(feat?" feature":"")+'" data-c="'+a[2]+'" data-i="'+i+'"><div class="g" aria-hidden="true">'+esc(a[1][0])+'</div><h3>'+esc(a[1])+(isNew?'<small>NEW</small>':'')+'</h3><p>'+esc(a[3])+'</p><span class="more">받기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>';
+  return '<button type="button" class="card reveal'+(feat?" feature":"")+'" data-c="'+a[2]+'" data-i="'+i+'"><div class="g pic" aria-hidden="true"><img src="'+pic(a[0])+'" alt="" loading="lazy" width="56" height="56"></div><h3>'+esc(a[1])+(isNew?'<small>NEW</small>':'')+'</h3><p>'+esc(a[3])+'</p><span class="more">받기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>';
 }).join("");
 filters.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var c=b.getAttribute("data-c");
   Array.prototype.forEach.call(filters.children,function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});
@@ -758,7 +780,7 @@ function qrSvg(el,url){
 }
 grid.addEventListener("click",function(e){var c=e.target.closest(".card");if(!c)return;var a=APPS[+c.getAttribute("data-i")];
   var url=BASE+a[0]+".apk";
-  $("sheetG").textContent=a[1][0];$("sheetT").textContent=a[1];$("sheetP").textContent=a[3];
+  $("sheetG").className="g pic";$("sheetG").innerHTML='<img src="'+pic(a[0])+'" alt="">';$("sheetT").textContent=a[1];$("sheetP").textContent=a[3];
   $("sheetGet").href=url;$("sheetS").textContent=(a[0]==="relay"?"이 앱은 안경이 아니라 휴대폰에 설치합니다(받은 파일을 휴대폰에서 눌러 설치).":"휴대폰 카메라로 QR을 찍어도 됩니다. 받은 파일은 Hi Rokid 앱에서 안경으로 옮기세요.")+(REQ[a[0]]?" 준비: "+REQ[a[0]]:"");
   qrSvg($("sheetQR"),url);
   if(sheet.showModal)sheet.showModal();else location.href=url;
