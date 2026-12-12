@@ -276,6 +276,17 @@ footer a:hover{color:var(--ink)}
 .band .lensshot img{position:static;display:block;width:100%;height:auto;object-fit:initial;transform:none;filter:none}
 .lensshot figcaption{font-size:12px;color:var(--dim,#7a9);padding:8px 14px;border-top:1px solid rgba(110,247,160,.15)}
 </style>
+<!-- analytics:start (tools/analytics.py 가 넣는다) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-8011WME99J"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag("consent", "default", {ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied", analytics_storage: "granted"});
+gtag("consent", "default", {analytics_storage: "denied", region: ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IS', 'IE', 'IT', 'LV', 'LI', 'LT', 'LU', 'MT', 'NL', 'NO', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'GB', 'CH']});
+gtag("js", new Date());
+gtag("config", "G-8011WME99J", {allow_google_signals: false, allow_ad_personalization_signals: false});
+</script>
+<!-- analytics:end -->
 </head>
 <body>
 <canvas id="stars" aria-hidden="true"></canvas>
