@@ -45,9 +45,13 @@ class Hear : AppCompatActivity() {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad, pad, pad); gravity = Gravity.TOP }
         col.addView(text(22f, true).apply { setText("휴대폰 소리를 안경 자막으로") })
         col.addView(text(15f).apply {
-            setText("휴대폰에서 영상이나 통화 소리가 나면 몇 초씩 받아 적어 한국어로 옮기고, 안경의 이음에 자막으로 띄웁니다.\n" +
-                "켤 때 안드로이드가 '화면 녹화 또는 전송' 허락을 묻습니다. 소리만 쓰고 화면은 쓰지 않습니다.\n" +
-                "앱에 따라(일부 영상 서비스) 소리를 내주지 않는 곳이 있습니다.")
+            setText("휴대폰에서 트는 영상·통화 소리를 몇 초씩 받아 적어 한국어로 옮기고, 안경 이음 렌즈에 자막으로 띄웁니다.\n\n" +
+                "① 이음 웹사이트 › 안경 화면에서 \"휴대폰 소리 번역 켜기\"를 누르면 이 화면이 열립니다(처음이면 꼭 거기서 열어 주세요).\n" +
+                "② 마이크 권한을 허용합니다. 다른 앱 소리를 받으려면 안드로이드가 이 권한을 요구합니다.\n" +
+                "③ \"화면 녹화·전송\" 창에서 전체 화면을 고르고 시작. 화면은 쓰지 않고 소리만 씁니다(앱 하나를 고르면 그 앱 소리만 받습니다).\n" +
+                "④ 영상을 틉니다. 아래 \"N토막 보냄\"이 늘면 잘 되고 있는 것입니다.\n" +
+                "⑤ 안경: 이음 메뉴(뒤로 쓸기·톡톡) › 휴대폰 소리 자막.\n\n" +
+                "토막이 늘지 않으면 영상 앱이 소리를 내주지 않는 것일 수 있습니다. 유튜브 앱 대신 Chrome 에서 틀어 보세요.")
         })
         vKey = text(14f); col.addView(vKey)
         vState = text(17f, true); col.addView(vState)
@@ -74,7 +78,7 @@ class Hear : AppCompatActivity() {
 
     private fun ask() {
         val pr = Capture.prefs(this)
-        if ((pr.getString("key", "") ?: "").isEmpty()) { Capture.state = "이음 휴대폰 화면 › 안경 › '휴대폰 소리 번역 켜기'로 여세요"; paint(); return }
+        if ((pr.getString("key", "") ?: "").isEmpty()) { Capture.state = "아직 이음 서버와 잇지 않았습니다 · ① 처럼 이음 웹사이트 › 안경 화면에서 \"휴대폰 소리 번역 켜기\"로 열어 주세요"; paint(); return }
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS), ASK_MIC); return
         }

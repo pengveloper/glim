@@ -105,7 +105,7 @@ class Capture : Service() {
             AudioRecord.Builder().setAudioFormat(fmt).setBufferSizeInBytes(maxOf(min, RATE)).setAudioPlaybackCaptureConfig(cfg).build()
         } catch (e: Exception) { null }
         if (rec == null || rec.state != AudioRecord.STATE_INITIALIZED) { finish("소리를 열지 못했습니다 (마이크 권한을 확인해 주세요)", false); return }
-        on = true; running = true; sent = 0; last = ""; state = "듣는 중 · 휴대폰에서 영상을 틀어 보세요"
+        on = true; running = true; sent = 0; last = ""; state = "● 듣는 중 · 이제 휴대폰에서 영상을 틀어 보세요"
         val step = RATE / 10
         thread = Thread({
             val frame = ShortArray(step)

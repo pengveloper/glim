@@ -403,7 +403,7 @@ async function glassesView() {
       const r = await api('POST', '/live/start', { to: 'ko' });
       const q = new URLSearchParams({ base: r.base, key: r.key, lang: liveLang.dataset.v || '' });
       location.href = `intent://live?${q}#Intent;scheme=glim;package=com.glim.relay;S.browser_fallback_url=${encodeURIComponent(relayApk)};end`;
-      toast('휴대폰 앱에서 "지금 시작"을 눌러 주세요');
+      toast('HUD 커넥터에서 마이크 허용 → 전체 화면 → 시작');
     } catch (e) { toast(e.message); } finally { liveGo.disabled = false; }
   } }, '휴대폰 소리 번역 켜기');
   const liveStop = h('button', { class: 'btn line', onclick: async () => { try { await api('POST', '/live/stop', {}); toast('껐습니다'); pollLive(); } catch (e) { toast(e.message); } } }, '끄기');
@@ -413,14 +413,22 @@ async function glassesView() {
     if (!document.body.contains(liveLines) && liveSince) return;
     try {
       const v = await api('GET', '/live?since=' + liveSince);
-      liveState.textContent = v.on ? (v.fresh ? '켜져 있습니다 · 안경 이음 메뉴의 "휴대폰 소리 자막"에서 봅니다' : '켜져 있지만 휴대폰 앱에서 소리가 오지 않습니다') : '꺼져 있습니다';
+      liveState.textContent = v.on ? (v.fresh ? '● 소리가 들어오는 중 · 안경 이음 메뉴 › 휴대폰 소리 자막에서 봅니다' : '켜졌지만 소리가 오지 않습니다 · HUD 커넥터의 "소리 번역" 화면에서 "켜기"를 눌렀는지, 휴대폰에서 영상이 나오는지 확인하세요 (3번·4번)') : '꺼져 있습니다';
       for (const l of v.lines) { liveLines.prepend(h('div', { class: 'liveline' }, h('b', {}, l.to), h('span', {}, l.src))); liveSince = Math.max(liveSince, l.n); }
       while (liveLines.children.length > 6) liveLines.lastChild.remove();
     } catch { /* 다음에 다시 */ }
     liveTimer = setTimeout(pollLive, 4000);
   };
+  const step = (n, title, ...rest) => h('li', {}, h('div', {}, h('b', {}, title), ...rest));
   const liveCard = h('div', { class: 'card' },
-    h('p', { class: 'note' }, '휴대폰에서 나는 영상·통화 소리를 몇 초씩 받아 적어 한국어로 옮기고, 안경 렌즈에 자막으로 띄웁니다. 휴대폰에 "HUD 커넥터" 앱이 있어야 합니다(없으면 받는 곳으로 갑니다). 켤 때 안드로이드가 화면 공유 허락을 묻는데, 소리만 씁니다.'),
+    h('p', { class: 'note' }, '휴대폰에서 트는 영상·통화 소리를 몇 초씩 받아 적어 한국어로 옮기고, 안경 렌즈에 자막으로 띄웁니다. 소리를 안경 스피커로 듣고 있어도 됩니다.'),
+    h('ol', { class: 'flow' },
+      step(1, '휴대폰에 "HUD 커넥터" 앱 깔기 (처음 한 번)', ' — ', h('a', { href: relayApk, style: 'color:var(--accent);font-weight:600' }, 'glim-relay.apk 받기'),
+        h('span', {}, '안경 앱과 달리 이 파일은 휴대폰에서 눌러 바로 설치합니다. "출처를 알 수 없는 앱" 허용을 물으면 이 브라우저에 허용해 주세요. Play 프로텍트 경고가 뜨면 "무시하고 설치".')),
+      step(2, '들리는 말을 고르고 아래 "휴대폰 소리 번역 켜기"', '', h('span', {}, '모르겠으면 "알아서". 누르면 HUD 커넥터의 "소리 번역" 화면이 열립니다(이 서버 주소와 6시간짜리 열쇠가 저절로 넘어갑니다).')),
+      step(3, '마이크 권한 허용 → "화면 녹화·전송" 창에서 전체 화면 → 시작', '', h('span', {}, '안드로이드는 다른 앱 소리를 받을 때 이 창을 꼭 띄웁니다. 화면은 쓰지 않고 소리만 씁니다. "앱 하나"를 고르면 그 앱 소리만 받습니다.')),
+      step(4, '휴대폰에서 영상이나 음악 틀기', '', h('span', {}, '"소리 번역" 화면에 "N토막 보냄"이 늘면 잘 되고 있는 것입니다. 유튜브 앱에서 안 되면 Chrome 에서 youtube.com 으로 틀어 보세요. 넷플릭스처럼 소리를 막는 앱도 있습니다.')),
+      step(5, '안경 이음 › 메뉴 › 휴대폰 소리 자막', '', h('span', {}, '메뉴는 뒤로 쓸기나 두 번 톡(톡톡)으로 엽니다. 몇 초 늦게 자막이 따라옵니다. 끌 때는 휴대폰 알림의 "끄기"나 아래 "끄기".'))),
     h('label', { class: 'f' }, '들리는 말', liveLang),
     h('div', { class: 'row' }, liveGo, liveStop), liveState, liveLines);
   show(bar('안경', { back: true }), h('div', { class: 'pad' },
@@ -435,7 +443,7 @@ async function glassesView() {
     h('p', { class: 'eyebrow' }, '다른 서비스'),
     jasCard,
     h('p', { class: 'eyebrow' }, '안경이 이상할 때'),
-    h('div', { class: 'card' }, h('p', { class: 'note' }, '안경에서 길게 눌러 메뉴 › 전체 점검을 고르세요. 스피커로 한 문장 읽고, "안녕하세요"를 3초 말하게 해서 마이크와 받아 적기를 보고, 카메라로 한 장 찍어 봅니다. 결과는 위 기록에 남습니다.')),
+    h('div', { class: 'card' }, h('p', { class: 'note' }, '안경 이음에서 메뉴(뒤로 쓸기 또는 톡톡) › 점검 › 전체 점검을 고르세요. 스피커로 한 문장 읽고, "안녕하세요"를 3초 말하게 해서 마이크와 받아 적기를 보고, 카메라로 한 장 찍어 봅니다. 결과는 위 기록에 남습니다.')),
   ));
   pollLive();
 }
@@ -1016,7 +1024,7 @@ async function linkView() {
       if (shown !== pairs.map((p) => p.code).join(',')) waitBox.replaceChildren(...pairs.map((p) => pairCard(p, linkView)));
     } else if (!waitBox.querySelector('.radar')) {
       waitBox.replaceChildren(radarWait('안경을 찾는 중…', '안경에서 이음을 열면 몇 초 안에 숫자와 "이 안경과 잇기" 단추가 여기 저절로 뜹니다.'),
-        h('p', { class: 'note' }, '렌즈에 숫자 대신 "연결 안 됨"이 보이면 안경이 인터넷에 이어지지 않은 것입니다. 안경을 와이파이나 이 휴대폰의 핫스팟에 잇고(렌즈에서 길게 누르기 › 와이파이 설정 열기), 렌즈에 뜬 까닭을 알려 주세요.'));
+        h('p', { class: 'note' }, '렌즈에 숫자 대신 "연결 안 됨"이 보이면 안경이 인터넷에 이어지지 않은 것입니다. 안경을 와이파이나 이 휴대폰의 핫스팟에 잇고(렌즈에서 톡톡 › 와이파이 설정 열기), 렌즈에 뜬 까닭을 알려 주세요.'));
     }
     setTimeout(waitTick, 3000);
   }
@@ -1038,7 +1046,7 @@ async function linkView() {
       h('li', {}, h('b', {}, '앱 열기'), ' — 열자마자 듣습니다. 바로 말하세요.'),
       h('li', {}, h('b', {}, '톡 두드리기'), ' — 다시 듣기. 말이 멈추면 저절로 보내고, 답을 읽어 준 뒤 잠깐 더 들으니 그냥 이어서 물으면 됩니다.'),
       h('li', {}, h('b', {}, '앞으로 쓸기'), ' — 보고 묻기. 바라보는 것을 한 장 찍고 "이거 뭐야?", "영어로 읽어 줘"처럼 묻습니다. 긴 답에서는 다음 쪽.'),
-      h('li', {}, h('b', {}, '길게 누르기'), ' — 메뉴: 방 목록, 지난 대화, 새 방, 소리로 읽기, 바로 듣기·이어 듣기 켜고 끄기.'),
+      h('li', {}, h('b', {}, '뒤로 쓸기 · 두 번 톡(톡톡)'), ' — 메뉴: 영상으로 묻기, 들은 것 묻기, 보면서 번역, 휴대폰 소리 자막, 대화방, 설명서, 설정, 점검. 로키드는 길게 누르면 안경 비서가 열려서 톡톡으로 대신합니다.'),
       h('li', {}, h('b', {}, '"새 방 제주 여행"'), ' — 새 주제를 엽니다. ', h('b', {}, '"여행 방으로"'), ' — 방을 바꿉니다.'),
       h('li', {}, h('b', {}, '"기억해 둬 …"'), ' — 모든 방이 아는 메모에 적습니다.'),
       h('li', {}, h('b', {}, '"이게 뭐야?"'), ' — 말로 해도 사진을 한 장 찍어 보고 답합니다.'))),

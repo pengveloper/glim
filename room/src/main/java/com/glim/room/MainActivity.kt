@@ -1626,6 +1626,12 @@ class MainActivity : LensActivity() {
                 } else toggle("waitBg", waitBg, { waitBg = it }) { if (!it) Wait.stop(this) }
             },
             Pick("쓰는 법 다시 보기") { intro = 0; stage = Stage.INTRO; draw() },
+            if (!Edition.MINE) Pick("서버 주소 바꾸기", { base.removePrefix("https://").take(24) }, tone = 2) {
+                openMenu("서버 주소 바꾸기", listOf(
+                    Pick("아니요, 그대로 둡니다") { settings() },
+                    Pick("예, 새 서버 주소를 넣습니다", tone = 2) { key = ""; base = ""; keep.edit().remove("key").remove("base").apply(); setup() },
+                ), up = { settings() })
+            } else null,
             Pick("다시 짝짓기", tone = 2) {
                 openMenu("다시 짝짓기", listOf(
                     Pick("아니요, 그대로 둡니다") { settings(8) },
@@ -1789,7 +1795,7 @@ class MainActivity : LensActivity() {
             Stage.LIVE -> {
                 val ls = liveLines
                 if (ls.isEmpty()) show("휴대폰 소리 자막", if (liveOn) "소리를 기다리는 중…" else "휴대폰에서 켜 주세요",
-                    if (liveOn) "휴대폰에서 영상이나 통화 소리가 나면 몇 초 뒤 여기에 옮겨집니다." else "휴대폰 이음 › 안경 › '휴대폰 소리 번역 켜기'를 누르고, HUD 커넥터 앱에서 허락하세요.",
+                    if (liveOn) "휴대폰에서 영상을 틀면 몇 초 뒤 여기에 자막이 뜹니다.\n안 뜨면 휴대폰 HUD 커넥터 › 소리 번역 화면을 보세요." else "휴대폰에서:\n1) 이음 웹사이트 › 안경(첫 화면 위 한 줄)\n2) 휴대폰 소리 번역 켜기\n3) HUD 커넥터에서 마이크 허용 → 전체 화면 → 시작\n4) 영상 틀기 (자세히: 메뉴 › 설명서)",
                     "뒤로: 닫기", key = "LIVE")
                 else {
                     val last = ls.last()
