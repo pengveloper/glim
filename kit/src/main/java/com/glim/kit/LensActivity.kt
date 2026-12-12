@@ -518,13 +518,20 @@ abstract class LensActivity : Activity() {
             if (first) { held = false; holdKey = code; ui.removeCallbacks(holdRun); ui.postDelayed(holdRun, HOLD_MS); Hud.Touch.press() }
             if (e.action == KeyEvent.ACTION_UP) {
                 ui.removeCallbacks(holdRun)
-                if (!held) { note(name, true); Hud.Touch.fire(HudText.Gesture.TAP); fire(0) }
+                // 바로 내지 않고 잠깐 기다립니다: 쓸려고 손을 댄 것이면 곧 방향 키가 따라옵니다.
+                if (!held) {
+                    if (gate.tap(e.eventTime)) { ui.removeCallbacks(tapRun); ui.postDelayed(tapRun, gate.waitMs) }
+                    else raw("톡 버림: 쓸기 바로 뒤")
+                }
                 held = false
             }
             return true
         }
         if (act != null) {
-            if (first) { note(name, true); Hud.Touch.fire(if (act == Keys.Act.NEXT) HudText.Gesture.FWD else HudText.Gesture.PREV); fire(if (act == Keys.Act.NEXT) 1 else 2) }
+            if (first) {
+                if (gate.swipe(e.eventTime)) { ui.removeCallbacks(tapRun); raw("톡 버림: 쓸기가 이어짐"); Hud.Touch.release() }
+                note(name, true); Hud.Touch.fire(if (act == Keys.Act.NEXT) HudText.Gesture.FWD else HudText.Gesture.PREV); fire(if (act == Keys.Act.NEXT) 1 else 2)
+            }
             return true
         }
         val d = Keys.digit(code)
@@ -535,6 +542,9 @@ abstract class LensActivity : Activity() {
         if (first) note(name, false)
         return super.dispatchKeyEvent(e)
     }
+
+    private val gate = Keys.TapGate()
+    private val tapRun = Runnable { if (gate.due()) { note("✓ 톡 (누르기)", true); Hud.Touch.fire(HudText.Gesture.TAP); fire(0) } }
 
     private var touchX = 0f
     private var touchY = 0f
@@ -613,7 +623,14 @@ abstract class LensActivity : Activity() {
 
     private var rawN = 0
     /** 들어온 손짓 신호(키 코드·움직임)를 앱에 알려 줍니다. 처음 [RAW_MAX] 개만. 이음은 서버 기록에 남깁니다. */
-    private fun raw(s: String) { if (rawN++ < RAW_MAX) try { rawInput(s) } catch (_: Throwable) {} }
+    private var rawAt = 0L
+    private fun raw(s: String) {
+        if (rawN++ >= RAW_MAX) return
+        val now = android.os.SystemClock.uptimeMillis()
+        val gap = if (rawAt == 0L || now - rawAt > 5000) "" else " +${now - rawAt}ms"
+        rawAt = now
+        try { rawInput(s + gap) } catch (_: Throwable) {}
+    }
     protected open fun rawInput(desc: String) {}
 
     // ---- 시간 ----

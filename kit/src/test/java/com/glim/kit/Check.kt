@@ -9,7 +9,7 @@ object Check : Checks() {
 
     fun run(): Int {
         start()
-        lens(); pose(); nod(); flick(); aim(); fix(); json(); model(); serve(); sky(); world(); deed(); spots(); clip(); hud(); order(); burst()
+        lens(); pose(); nod(); flick(); aim(); fix(); json(); model(); serve(); sky(); world(); deed(); spots(); clip(); hud(); order(); burst(); gate()
         return done()
     }
 
@@ -544,6 +544,17 @@ object Check : Checks() {
     }
 
     /** 로키드 글래스 2 실기기에서 기록한 순서 그대로. */
+    private fun gate() {
+        part("Keys.TapGate · 쓸려고 댄 손에 골라지지 않게")
+        // 실기기: 쓸려고 대면 ENTER 가 먼저, 곧이어 LEFT
+        val g = Keys.TapGate()
+        ok("톡은 기다렸다가 냄", g.tap(1000) && g.due())
+        ok("톡 뒤 쓸기가 오면 톡 버림", g.tap(2000) && g.swipe(2120) && !g.due())
+        ok("쓸기 바로 뒤 톡도 버림", !g.tap(2300))
+        ok("쓸기 한참 뒤 톡은 냄", g.tap(3000) && g.due())
+        ok("쓸기만 오면 버릴 톡 없음", !g.swipe(4000))
+    }
+
     private fun burst() {
         part("Keys.Burst · 쓸기 한 번 = 한 칸")
         val b = Keys.Burst()

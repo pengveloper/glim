@@ -73,6 +73,34 @@ object Keys {
         }
     }
 
+    /**
+     * 톡을 잠깐 미뤘다가 냅니다. 로키드 패드는 쓸려고 손가락을 대는 순간 확인(ENTER)을 먼저 보내고
+     * 이어서 방향 키를 보낼 때가 있습니다(실기기 기록). 그대로 내면 쓸기 전에 골라져 버리므로,
+     * 톡 뒤 [waitMs] 안에 쓸기가 오면 그 톡은 버리고, 쓸기 바로 뒤 [afterMs] 안에 오는 톡도 버립니다.
+     */
+    class TapGate(val waitMs: Long = 380L, private val afterMs: Long = 300L) {
+        private var pendingAt = -1L
+        private var swipeAt = -1L
+
+        /** 톡이 들어옴. true 면 [waitMs] 뒤에 [due] 로 확인하고 내면 됩니다. */
+        fun tap(time: Long): Boolean {
+            if (swipeAt >= 0 && time - swipeAt in 0..afterMs) return false
+            pendingAt = time
+            return true
+        }
+
+        /** 쓸기가 들어옴. true 면 기다리던 톡을 버렸다는 뜻. */
+        fun swipe(time: Long): Boolean {
+            swipeAt = time
+            val had = pendingAt >= 0
+            pendingAt = -1
+            return had
+        }
+
+        /** 기다린 끝에 낼지. 그사이 쓸기가 왔으면 false. */
+        fun due(): Boolean { val ok = pendingAt >= 0; pendingAt = -1; return ok }
+    }
+
     fun digit(code: Int): Int? = when (code) {
         in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 -> code - KeyEvent.KEYCODE_0
         in KeyEvent.KEYCODE_NUMPAD_0..KeyEvent.KEYCODE_NUMPAD_9 -> code - KeyEvent.KEYCODE_NUMPAD_0

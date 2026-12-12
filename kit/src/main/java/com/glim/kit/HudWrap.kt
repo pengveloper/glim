@@ -98,6 +98,10 @@ object HudWrap {
         val inner = w.callback ?: return
         var downAt = 0L
         val burst = Keys.Burst()
+        val gate = Keys.TapGate()
+        val ui = android.os.Handler(android.os.Looper.getMainLooper())
+        var tapCode = 0
+        var swallowing = false
         var px = 0f; var py = 0f; var pt = 0L
         // 화면 밖 패드(터치패드·터치 내비게이션)의 움직임을 앱이 알아듣는 방향키로 바꿔 넘깁니다.
         fun key(code: Int) {
@@ -141,6 +145,21 @@ object HudWrap {
                 if (!burst.accept(e.keyCode, e.action == android.view.KeyEvent.ACTION_DOWN, e.repeatCount, e.eventTime)) return@newProxyInstance true
                 val down = e.action == android.view.KeyEvent.ACTION_DOWN && e.repeatCount == 0
                 val up = e.action == android.view.KeyEvent.ACTION_UP
+                val act = try { Keys.meaning(e) } catch (_: Throwable) { null }
+                // 톡은 잠깐 미뤘다가 넘깁니다: 쓸려고 손을 대는 순간 오는 확인 키에 바로 골라지지 않게(로키드).
+                if (act == Keys.Act.TAP && e.keyCode != android.view.KeyEvent.KEYCODE_BACK) {
+                    if (down) { downAt = e.eventTime; Hud.Touch.press(); swallowing = true }
+                    if (up && swallowing) {
+                        swallowing = false
+                        if (e.eventTime - downAt >= Hud.Touch.holdMs) { Hud.Touch.fire(HudText.Gesture.HOLD); key(e.keyCode) }
+                        else if (gate.tap(e.eventTime)) {
+                            tapCode = e.keyCode
+                            ui.postDelayed({ if (gate.due()) { Hud.Touch.fire(HudText.Gesture.TAP); try { key(tapCode) } catch (_: Throwable) {} } }, gate.waitMs)
+                        } else Hud.Touch.release()
+                    }
+                    return@newProxyInstance true
+                }
+                if ((act == Keys.Act.NEXT || act == Keys.Act.PREV) && down && gate.swipe(e.eventTime)) Hud.Touch.release()
                 try {
                     if (e.keyCode == android.view.KeyEvent.KEYCODE_BACK) { if (up) Hud.Touch.fire(HudText.Gesture.BACK) }
                     else when (Keys.meaning(e)) {

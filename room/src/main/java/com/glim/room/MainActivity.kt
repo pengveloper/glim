@@ -1354,7 +1354,10 @@ class MainActivity : LensActivity() {
     override fun prev() {
         when (stage) {
             Stage.INTRO -> { intro = (intro - 1).coerceAtLeast(0); draw() }
-            Stage.ANSWER, Stage.BOX -> { page = (page - 1).coerceAtLeast(0); if (stage == Stage.ANSWER) paged = true; draw() }
+            // 로키드 패드는 길게 누르기가 안경 비서로 가서 앱에 오지 않습니다. 메뉴는 뒤로 쓸기로도 엽니다.
+            Stage.HOME, Stage.HEAR, Stage.FAIL -> { hushEars(); turn++; mainMenu(if (stage == Stage.FAIL) "연결 점검" else "") }
+            Stage.ANSWER -> if (page <= 0) mainMenu("") else { page--; paged = true; draw() }
+            Stage.BOX -> { page = (page - 1).coerceAtLeast(0); draw() }
             Stage.MENU -> if (menu.isNotEmpty()) { menuAt = (menuAt - 1 + menu.size) % menu.size; why = ""; draw() }
             Stage.JAS -> jasSum?.items?.let { if (it.isNotEmpty()) { jasAt = (jasAt - 1 + it.size) % it.size; draw() } }
             Stage.ROOMS -> rooms?.let { if (it.list.isNotEmpty()) { pick = (pick - 1 + it.list.size) % it.list.size; draw() } }
@@ -1527,11 +1530,11 @@ class MainActivity : LensActivity() {
                 val jas = if (Edition.MINE && jasSum != null) "◆ JASYNQ · " + Jas.line(jasSum!!) + "\n" else ""
                 val body = jas + if (lastLine.isNotEmpty()) "지난번: " + lastLine.take(160) else "예: \"제주 3월 날씨 어때?\"\n\"새 방 제주 여행\" · \"기억해 둬 …\""
                 show(head(if (online == false) " · 연결 안 됨" else ""), why.ifEmpty { "톡 하고 말하세요" }, body,
-                    if (update.isNotEmpty()) "새 판 $update 있음 · 휴대폰 이음 › 설정에서 받기" else "톡: 말하기 · 앞으로 쓸기: 보고 묻기 · 길게 누르기: 메뉴",
+                    if (update.isNotEmpty()) "새 판 $update 있음 · 휴대폰 이음 › 설정에서 받기" else "톡: 말하기 · 앞으로 쓸기: 보고 묻기 · 뒤로 쓸기: 메뉴",
                     hot = online == false, flow = true)
             }
             Stage.HEAR -> if (look != null) show(head(" · 보고 묻기"), heard.ifEmpty { "찍었습니다. 무엇이 궁금한가요?" }, why.ifEmpty { "예: \"이거 뭐야?\" \"영어로 읽어 줘\" \"얼마쯤 해?\"" }, "말이 없으면 '이게 뭐야'로 묻습니다 · 다 말했으면 톡", hot = true, flow = true)
-                else show(head(" · 듣는 중"), heard.ifEmpty { "말씀하세요" }, why, "다 말했으면 톡 · 뒤로: 그만", hot = true, flow = true)
+                else show(head(" · 듣는 중"), heard.ifEmpty { "말씀하세요" }, why, "다 말했으면 톡 · 뒤로 쓸기: 메뉴 · 뒤로: 그만", hot = true, flow = true)
             Stage.THINK -> show(head(), "", why.ifEmpty { "생각하는 중…" }, "톡: 그만두기", lead = heard, flow = true)
             Stage.SHOT -> show(head(), if (box != null) "부탁받은 사진" else "보고 묻기", why.ifEmpty { "눈앞을 한 장 찍는 중…" }, if (box != null) "찍은 사진은 부탁한 곳에만 갑니다" else "사진은 안경에 남기지 않습니다", lead = if (box == null) heard else "", flow = true)
             Stage.JAS -> {
@@ -1615,7 +1618,7 @@ class MainActivity : LensActivity() {
                         "톡: 지우기 · 뒤로: 닫기", list = ls.dropLast(1).takeLast(3).reversed().map { Face.Item(it.to) }, flow = true, key = "LIVE${last.n}")
                 }
             }
-            Stage.FAIL -> show("▲ " + room.ifEmpty { "이음" }, why, if (pending != null) "물음: ${pending!!.second}" else "", "톡: ${if (pending != null) "다시 보내기" else "다시"} · 길게: 메뉴", hot = true, flow = true)
+            Stage.FAIL -> show("▲ " + room.ifEmpty { "이음" }, why, if (pending != null) "물음: ${pending!!.second}" else "", "톡: ${if (pending != null) "다시 보내기" else "다시"} · 뒤로 쓸기: 메뉴", hot = true, flow = true)
         }
     }
 }
