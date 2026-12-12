@@ -273,7 +273,7 @@ class MainActivity : AppCompatActivity() {
             Stage.NEED_SETUP -> {
                 vHead.text = "◆ 라이브 통역"
                 vBody.text = "설정 QR 을 보여 주세요.\n보고 묻기와 같은 QR 입니다.\n이미 넣었다면 그걸 한 번 더 보여 주면 됩니다."
-                vFoot.text = note.ifEmpty { "tools/setup-qr.html 에서 만듭니다" }
+                vFoot.text = note.ifEmpty { "휴대폰으로 glim.oddunit.co.kr/setup 에서 만듭니다" }
             }
             Stage.HEARING -> {
                 val from = if (who == Talk.Who.ME) Talk.tongue(mine) else Talk.tongue(theirs)
@@ -286,7 +286,7 @@ class MainActivity : AppCompatActivity() {
             Stage.IDLE, Stage.TURNING -> {
                 vHead.text = "◆ ${Talk.tongue(mine).name} ↔ ${Talk.tongue(theirs).name}"
                 vBody.text = if (log.isEmpty())
-                    "탭하면 상대 말을 듣습니다.\n길게 누르면 내가 말합니다.\n쓸기로 상대 말을 바꿉니다."
+                    "탭하면 상대 말을 듣습니다.\n두 번 톡 하면 내가 말합니다.\n쓸기로 상대 말을 바꿉니다."
                 else Talk.view(log).joinToString("\n")
                 vFoot.text = when {
                     note.isNotEmpty() -> note

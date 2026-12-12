@@ -315,7 +315,7 @@ class MainActivity : AppCompatActivity() {
                 vHead.text = "◆ 확대·읽기"
                 vTitle.text = "설정 QR 을 보여 주세요"
                 vBody.text = "보고 묻기와 **같은** QR 입니다.\n이미 넣었다면 그걸 한 번 더 보여 주면 됩니다."
-                vFoot.text = reason.ifEmpty { "tools/setup-qr.html 에서 만듭니다" }
+                vFoot.text = reason.ifEmpty { "휴대폰으로 glim.oddunit.co.kr/setup 에서 만듭니다" }
             }
             Stage.IDLE -> {
                 vHead.text = "◆ 확대·읽기"

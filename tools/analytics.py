@@ -55,7 +55,8 @@ def main() -> int:
     missing, changed = [], []
     for p in sorted(root.rglob("*.html")):
         s = p.read_text(encoding="utf-8")
-        if "</head>" not in s.lower():
+        # 설정 QR 쪽은 열쇠를 넣는 곳이라 통계 태그를 넣지 않습니다.
+        if "</head>" not in s.lower() or p.relative_to(root).parts[0] == "setup":
             continue
         t = ensure(s)
         if t != s:

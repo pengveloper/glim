@@ -353,7 +353,7 @@ class MainActivity : LensActivity() {
         c.drawLine(cx - 34 * k, cy, cx - 26 * k, cy, line); c.drawLine(cx + 26 * k, cy, cx + 34 * k, cy, line)
         c.drawLine(cx, cy - 34 * k, cx, cy - 26 * k, line); c.drawLine(cx, cy + 26 * k, cx, cy + 34 * k, line)
         val day = d.sun.alt > -4
-        lines(c, w, 22 * k, if (day) listOf("하늘 맞추기", "낮에는 별이 안 보입니다.", "길게 눌러 '북쪽을 보고 맞추기' 를", "쓰거나, 조금 걸으면 맞춰집니다.")
+        lines(c, w, 22 * k, if (day) listOf("하늘 맞추기", "낮에는 별이 안 보입니다.", "두 번 톡 해서 '북쪽을 보고 맞추기' 를", "쓰거나, 조금 걸으면 맞춰집니다.")
             else listOf("하늘 맞추기", "달이나 밝은 별을", "동그라미 안에 넣고 탭"), 12.5f, LENS)
         val hint = Scope.brightest(d).joinToString(" · ") { "${it.name} ${Math.round(it.dir.alt)}°" }
         val nowMs = System.currentTimeMillis()

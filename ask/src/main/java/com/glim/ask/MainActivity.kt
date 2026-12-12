@@ -244,7 +244,7 @@ class MainActivity : AppCompatActivity() {
         return when (st.stage) {
             Flow.Stage.NEED_SETUP -> Lens.Card(
                 head = "보고 묻기", title = "설정 QR을 보세요",
-                lines = Lens.wrap("휴대폰이나 PC에서 setup-qr 페이지를 열어 만든 QR을 보면 모델 주소가 들어갑니다.", COLS),
+                lines = Lens.wrap("휴대폰이나 PC로 glim.oddunit.co.kr/setup 을 열어 만든 QR을 보면 모델 주소가 들어갑니다.", COLS),
                 foot = if (st.reason.isNotBlank()) st.reason else "길게: 입력 배우기",
                 hot = st.reason.isNotBlank(),
             )

@@ -9,7 +9,7 @@ object Check : Checks() {
 
     fun run(): Int {
         start()
-        lens(); pose(); nod(); flick(); aim(); fix(); json(); model(); serve(); sky(); world(); deed(); spots(); clip(); hud(); order(); burst(); gate()
+        lens(); pose(); nod(); flick(); aim(); fix(); json(); model(); serve(); sky(); world(); deed(); spots(); clip(); hud(); order(); burst(); gate(); guides()
         return done()
     }
 
@@ -544,6 +544,15 @@ object Check : Checks() {
     }
 
     /** 로키드 글래스 2 실기기에서 기록한 순서 그대로. */
+    private fun guides() {
+        part("Guides · 렌즈 쓰는 법")
+        ok("앱 마흔 개 남짓", Guides.ALL.size >= 40)
+        ok("AI 쓰는 앱은 설정 주소를 알려 줌", Guides.of("recall")?.need?.contains("glim.oddunit.co.kr/setup") == true)
+        ok("짝꿍 앱 안내", Guides.of("hud")?.need?.contains("QR") == true)
+        ok("준비가 없는 앱은 빈 칸", Guides.of("level")?.need == "")
+        ok("모두 이름과 설명", Guides.ALL.values.all { it.name.isNotEmpty() && it.what.length > 10 })
+    }
+
     private fun gate() {
         part("Keys.TapGate · 쓸려고 댄 손에 골라지지 않게")
         // 실기기: 쓸려고 대면 ENTER 가 먼저, 곧이어 LEFT

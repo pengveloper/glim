@@ -295,7 +295,7 @@ class MainActivity : AppCompatActivity() {
                 vHead.text = "◆ 버스"
                 vTitle.text = "설정 QR 을 보여 주세요"
                 vBody.text = "버스 도착 정보는 공개 API 라 열쇠가 하나 있어야 합니다.\n" +
-                    "data.go.kr 에서 받아 tools/bus-qr.html 로 QR 을 만드세요."
+                    "data.go.kr 에서 받아 glim.oddunit.co.kr/setup/bus.html 에서 QR 을 만드세요."
                 vFoot.text = reason.ifEmpty { "모델 설정 QR 과는 다른 것입니다" }
             }
             Stage.FINDING -> {

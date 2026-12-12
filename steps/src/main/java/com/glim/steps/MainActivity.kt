@@ -86,12 +86,12 @@ class MainActivity : LensActivity() {
 
     private fun listen() {
         need(Manifest.permission.RECORD_AUDIO) { ok ->
-            if (!ok) { why = "마이크 권한이 없습니다. 길게 눌러 휴대폰에서 글로 넣을 수 있습니다"; draw(); return@need }
+            if (!ok) { why = "마이크 권한이 없습니다. 두 번 톡 해서 휴대폰에서 글로 넣을 수 있습니다"; draw(); return@need }
             working = "무엇을 할까요?"; heard = ""; why = ""; draw()
             ears.once("ko-KR", object : Ears.To {
                 override fun hearing(said: String) { heard = said; draw() }
                 override fun heard(said: String) { if (said.isBlank()) { working = ""; why = "아무 말도 못 들었습니다"; draw() } else plan(said) }
-                override fun failed(reason: String) { working = ""; why = "$reason · 길게 눌러 휴대폰에서 글로 넣을 수 있습니다"; draw() }
+                override fun failed(reason: String) { working = ""; why = "$reason · 두 번 톡 해서 휴대폰에서 글로 넣을 수 있습니다"; draw() }
             })
         }
     }

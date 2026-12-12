@@ -127,7 +127,7 @@ class MainActivity : LensActivity() {
         if (why.isNotEmpty()) { paint("▲ $head", why, "", "탭: 다시", hot = true); return }
         val foot = serve?.let { it.url() ?: "Wi-Fi 에 붙어 있지 않습니다" } ?: "탭: 모으기 · 쓸기: 넘기기 · 길게: 더"
         val l = all.getOrNull(at)
-        if (l == null) { paint("◆ $head", "문장을 보고 탭", "그 문장이 글로 옮겨져 쌓입니다.\n길게 눌러 책 이름을 말해 두면 책별로 모입니다.", foot); return }
+        if (l == null) { paint("◆ $head", "문장을 보고 탭", "그 문장이 글로 옮겨져 쌓입니다.\n두 번 톡 해서 책 이름을 말해 두면 책별로 모입니다.", foot); return }
         val pages = Lines.pages(l)
         paint("◆ $head · ${at + 1}/${all.size}" + Lens.pageNo(page, pages.size).let { if (it.isEmpty()) "" else " · $it" },
             note, pages[page.coerceIn(0, pages.size - 1)].joinToString("\n"), foot)

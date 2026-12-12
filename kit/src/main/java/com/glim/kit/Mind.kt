@@ -27,7 +27,7 @@ class Mind(private val ctx: Context) {
 
     companion object {
         val CONF: Uri = Uri.parse("content://com.glim.ask.conf/now")
-        const val NEED = "먼저 '보고 묻기' 앱에서 설정 QR 을 읽어 주세요. 그 설정을 같이 씁니다."
+        const val NEED = "AI 설정이 아직 없습니다. 휴대폰으로 glim.oddunit.co.kr/setup 을 열어 모델 주소·열쇠를 넣고 QR 을 만든 뒤, '보고 묻기' 앱을 열어 그 QR 을 바라보세요. 한 번 넣으면 모든 Glim 앱이 같이 씁니다."
     }
 
     private val ui = Handler(Looper.getMainLooper())
@@ -49,7 +49,7 @@ class Mind(private val ctx: Context) {
      */
     fun hearer(model: String = "gpt-4o-mini-transcribe"): Ears.Cloud = object : Ears.Cloud {
         override fun hear(wav: ByteArray, lang: String, done: (String?, String?) -> Unit) {
-            val conf = conf() ?: return done(null, "모델 설정이 없습니다. 보고 묻기에서 넣어 주세요")
+            val conf = conf() ?: return done(null, "AI 설정이 없습니다. glim.oddunit.co.kr/setup 에서 QR 을 만들어 '보고 묻기'로 읽어 주세요")
             Thread({
                 var err: String? = null
                 for (road in conf.order()) {

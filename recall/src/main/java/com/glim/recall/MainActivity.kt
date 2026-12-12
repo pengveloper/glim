@@ -23,7 +23,7 @@ import java.util.TimeZone
  *   쓸기        지난 기록 넘겨 보기 · 답의 근거 보기
  *   길게        멈춤(카메라까지 꺼짐), 방금 본 것 지우기, 며칠 기억할지, 휴대폰에서 보기
  *
- * 앱을 닫아도 계속 봅니다. 멈추려면 길게 눌러 '멈춤'.
+ * 앱을 닫아도 계속 봅니다. 멈추려면 두 번 톡 해서 '멈춤'.
  * 사람은 수만 적고 생김새는 적지 않습니다. 긴 숫자는 가립니다. 기록은 사흘 뒤 지웁니다.
  */
 class MainActivity : LensActivity() {
@@ -83,7 +83,7 @@ class MainActivity : LensActivity() {
     private fun ask(find: Boolean = false) {
         toFind = find; note = ""
         need(Manifest.permission.RECORD_AUDIO) { ok ->
-            if (!ok || !ears.available) { note = "받아 적기가 없습니다. 길게 눌러 '휴대폰에서 보기·묻기' 를 쓰세요"; stage = Stage.HOME; draw(); return@need }
+            if (!ok || !ears.available) { note = "받아 적기가 없습니다. 두 번 톡 해서 '휴대폰에서 보기·묻기' 를 쓰세요"; stage = Stage.HOME; draw(); return@need }
             stage = Stage.HEAR; heard = ""; draw()
             ears.once("ko-KR", object : Ears.To {
                 override fun hearing(said: String) { heard = said; redraw() }

@@ -69,7 +69,7 @@ class Ears(private val ctx: Context) {
         this.lang = lang; this.to = to; going = keep; fails = 0
         if (native) { listen(); return }
         val c = fallback()
-        if (c == null) { this.to = null; to.failed("이 안경에는 받아 적기가 없습니다. 보고 묻기에 OpenAI 모델을 넣으면 녹음해서 받아 적습니다"); return }
+        if (c == null) { this.to = null; to.failed("이 안경에는 받아 적기가 없습니다. glim.oddunit.co.kr/setup 에서 OpenAI 모델로 설정 QR 을 만들어 보고 묻기로 읽으면 녹음해서 받아 적습니다"); return }
         record(c)
     }
 

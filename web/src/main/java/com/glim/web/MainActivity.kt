@@ -465,7 +465,7 @@ class MainActivity : AppCompatActivity() {
                 vHead.text = "◆ 담아 둔 글"
                 vTitle.text = "${queue.size}개" +
                     if (queue.size > Files.PER) " · ${from / Files.PER + 1} / ${(queue.size + Files.PER - 1) / Files.PER} 쪽" else ""
-                vBody.text = if (queue.isEmpty()) "읽는 중에 관자놀이를 길게 누르면 담깁니다."
+                vBody.text = if (queue.isEmpty()) "읽는 중에 관자놀이를 두 번 톡 하면 담깁니다."
                 else part.mapIndexed { i, q ->
                     (if (from + i == pick) "▸ " else "  ") + Files.fold(q.title, Reader.COLS - 2)
                 }.joinToString("\n")

@@ -17,8 +17,8 @@ class Phone(private val ctx: Context) {
     companion object {
         val DOOR: Uri = Uri.parse("content://com.glim.hud.phone")
         const val WAIT_MS = 25_000L
-        const val NO_HUD = "안경에 HUD 커넥터가 없습니다. 안경과 휴대폰에 넣고 짝지어 주세요"
-        const val NO_PHONE = "휴대폰이 답하지 않습니다. 같은 Wi-Fi 인지, 휴대폰의 HUD 커넥터에서 알림 읽기가 켜져 있는지 보세요"
+        const val NO_HUD = "휴대폰과 이어지지 않았습니다. 안경에 'HUD 커넥터', 휴대폰에 'HUD 커넥터 (휴대폰)'을 넣고, 안경 HUD 커넥터에 뜨는 QR 을 휴대폰 앱으로 찍어 짝지어 주세요 (glim.oddunit.co.kr 앱 모두 보기)"
+        const val NO_PHONE = "휴대폰이 답하지 않습니다. 안경과 휴대폰이 같은 Wi-Fi(또는 휴대폰 핫스팟)인지, 휴대폰 'HUD 커넥터 (휴대폰)' 앱이 켜져 있고 알림 읽기가 허용됐는지 보세요"
     }
 
     private val ui = Handler(Looper.getMainLooper())

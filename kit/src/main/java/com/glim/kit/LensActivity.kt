@@ -116,6 +116,35 @@ abstract class LensActivity : Activity() {
         // 지난번에 앱이 멈췄다면 까닭을 한 번 보여 줍니다(사진으로 알려 주면 바로 고칠 수 있게).
         val last = crashNote(this)
         if (last.isNotEmpty()) ui.postDelayed({ if (modal == null) oops("지난번에 앱이 멈췄습니다", last) }, 900)
+        // 처음 연 앱이면 쓰는 법을 한 번 보여 줍니다(톡톡 › 도구 › 쓰는 법에서 다시 봅니다).
+        else if (guide != null) try {
+            val p = getSharedPreferences("glim.guide", MODE_PRIVATE)
+            if (!p.getBoolean("seen", false)) { p.edit().putBoolean("seen", true).apply(); ui.postDelayed({ if (modal == null && !isFinishing) howTo() }, 1200) }
+        } catch (_: Throwable) {}
+    }
+
+    /** 이 앱의 쓰는 법(소개 사이트의 앱 설명과 같은 글). 없으면 null. */
+    private val guide: Guides.Guide? by lazy { Guides.of(packageName.substringAfterLast('.')) }
+
+    /** 쓰는 법: 무엇을 하는 앱인지 · 처음 준비 · 손짓 · 문제가 생기면. 쓸기로 넘기고 톡이나 뒤로로 닫습니다. */
+    protected fun howTo() {
+        val g = guide
+        val pages = ArrayList<Triple<String, String, String>>()
+        if (g != null) pages.add(Triple(g.name, "무엇을 하나요", g.what + if (g.need.isNotEmpty()) "\n\n준비: " + g.need else ""))
+        pages.add(Triple("손짓", "모든 Glim 앱이 같습니다",
+            "톡: 시작·고르기\n쓸기: 옮기기·넘기기\n두 번 톡(톡톡): 길게 누르기 대신 — 도구·더 보기\n뒤로: 닫기·그만\n\n렌즈 아래 단추 줄이 지금 할 수 있는 일입니다."))
+        pages.add(Triple("잘 안 되면", "이렇게 해 보세요",
+            "톡톡 › 손짓 확인: 손짓이 어떻게 들어오는지\n톡톡 › 마이크 맞추기: 말이 빈 글로 받아 적힐 때\nAI 설정: 휴대폰으로 glim.oddunit.co.kr/setup\n\n렌즈 화면을 사진으로 찍어 pengbase.team@gmail.com 으로 보내 주시면 고칩니다."))
+        var at = 0
+        open(object : Modal {
+            override fun draw() {
+                val (t, sub, body) = pages[at]
+                paint("◆ 쓰는 법 · ${at + 1}/${pages.size} · $t", sub, body, if (at < pages.size - 1) "쓸기: 다음 · 톡: 닫기" else "톡: 닫기 · 뒤로 쓸기: 앞")
+            }
+            override fun next() { if (at < pages.size - 1) { at++; draw() } }
+            override fun prev() { if (at > 0) { at--; draw() } }
+            override fun tap() { close() }
+        })
     }
 
     // ---- 문제가 생겼을 때 ----
@@ -436,7 +465,9 @@ abstract class LensActivity : Activity() {
 
     /** 어느 앱에나 있는 도구 차림. 앱이 자기 것을 앞에 더합니다. */
     protected fun tools(title: String, head: Head? = null, extra: List<Pair<String, () -> Unit>> = emptyList()) {
-        val items = ArrayList(extra)
+        val items = ArrayList<Pair<String, () -> Unit>>()
+        items.add("쓰는 법" to { howTo() })
+        items.addAll(extra)
         if (usesMic) items.add("마이크 맞추기" to { tuneMic() })
         if (head != null) items.add("머리 맞추기" to { fitHead(head) })
         items.add("손짓 확인" to { learn() })

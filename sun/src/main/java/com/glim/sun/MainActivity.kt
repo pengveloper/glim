@@ -109,7 +109,7 @@ class MainActivity : LensActivity() {
                 "해     " + Path.where(Path.now(at.lat, at.lon, now)),
                 "돋이   " + (d.rise?.let { Path.clock(it, zone) } ?: "–") + "   넘이 " + (d.set?.let { Path.clock(it, zone) } ?: "–"),
                 "남중   ${Path.clock(d.noon, zone)}, 높이 ${Math.round(d.top)}°",
-                if (h == null) "조금 걷거나, 길게 눌러 해 쪽을 보고 맞추세요." else "",
+                if (h == null) "조금 걷거나, 두 번 톡 해서 해 쪽을 보고 맞추세요." else "",
             ).filter { it.isNotEmpty() },
             place)
     }
