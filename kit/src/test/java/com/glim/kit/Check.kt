@@ -553,6 +553,10 @@ object Check : Checks() {
         ok("쓸기 바로 뒤 톡도 버림", !g.tap(2300))
         ok("쓸기 한참 뒤 톡은 냄", g.tap(3000) && g.due())
         ok("쓸기만 오면 버릴 톡 없음", !g.swipe(4000))
+        ok("두 번 톡은 길게 누르기로", g.tap(5000) && g.double(5250) && !g.due())
+        ok("떨어진 두 톡은 각각", g.tap(6000) && g.due() && !g.double(6500))
+        same("안내 글 바꾸기", Keys.holdWords("톡: 찍기 · 길게: 메뉴"), "톡: 찍기 · 톡톡: 메뉴")
+        same("톡톡 표식", HudText.chip("톡톡: 메뉴").g, HudText.Gesture.HOLD)
     }
 
     private fun burst() {

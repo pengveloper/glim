@@ -12,10 +12,11 @@ object Talk {
 
     const val DEFAULT_BASE = "https://glim-rooms.jason-jang-ko.workers.dev"
 
-    fun ask(id: String, user: String, text: String, image: String? = null, now: String = ""): String {
+    fun ask(id: String, user: String, text: String, image: String? = null, now: String = "", frames: List<String> = emptyList()): String {
         val msg = ArrayList<Map<String, Any?>>()
         msg.add(mapOf("role" to "user", "type" to "text", "text" to text, "image_url" to null))
         if (image != null) msg.add(mapOf("role" to "user", "type" to "image", "text" to "", "image_url" to image))
+        for (f in frames.take(CLIP_MAX)) msg.add(mapOf("role" to "user", "type" to "image", "text" to "", "image_url" to f))
         return Json.write(mapOf("message_id" to id, "agent_id" to "glim-apk", "user_id" to user, "message" to msg,
             "metadata" to mapOf("language" to "ko-KR", "current_time" to now)))
     }
@@ -185,6 +186,41 @@ object Talk {
 
     /** 찍고 묻기에서 아무 말 없이 끝나면 이 물음으로 보냅니다. */
     const val LOOK_DEFAULT = "이게 뭐야? 보이는 것을 짧게 알려 줘"
+
+    // ---- 영상으로 묻기 · 들은 것 묻기 ----
+    const val CLIP_SECS = 8
+    const val CLIP_MAX = 8
+    const val CLIP_SIDE = 640
+    const val CLIP_DEFAULT = "영상에서 무슨 일이 일어나고 있는지 짧게 알려 줘"
+    const val EAR_SECS = 15
+    const val EAR_DEFAULT = "방금 들린 것이 무엇인지 짧게 알려 줘. 외국어면 한국어로 옮겨 주고, 노래 가사 같으면 어떤 노래인지 짐작해 줘"
+
+    /** 영상으로 묻기: 사진 여러 장이 이어진 장면이라는 것을 앞에 밝혀 둡니다. */
+    fun clipAsk(n: Int, said: String): String =
+        "[안경 카메라로 ${n}초 동안 1초마다 찍은 사진 ${n}장입니다. 순서대로 이어진 장면으로 보세요.]\n" + said.trim().ifEmpty { CLIP_DEFAULT }
+
+    /** 들은 것 묻기: 받아 적은 소리와(휴대폰 소리 자막이 있으면 그것도) 물음을 함께 보냅니다. */
+    fun earAsk(secs: Int, heard: String, live: List<String>, q: String): String {
+        val b = StringBuilder()
+        b.append("[방금 안경 마이크로 ${secs}초 동안 들은 소리를 받아 적은 글]\n")
+        b.append(heard.trim().ifEmpty { "(말소리를 알아듣지 못함 — 음악만 있었거나 소리가 작았을 수 있음)" })
+        if (live.isNotEmpty()) b.append("\n[같은 때 휴대폰에서 난 소리의 자막]\n").append(live.takeLast(6).joinToString("\n"))
+        b.append("\n[물음] ").append(q.trim().ifEmpty { EAR_DEFAULT })
+        return b.toString()
+    }
+
+    /** 렌즈에서 읽는 설명서. 제목과 본문(쪽은 렌즈 크기에 맞춰 나뉩니다). */
+    val GUIDE = listOf(
+        "손짓" to "톡: 말하기·고르기\n앞으로 쓸기: 다음, 처음 화면에선 보고 묻기\n뒤로 쓸기: 앞, 처음 화면·듣는 중에는 메뉴\n뒤로 가기: 닫기·그만\n\n톡톡(두 번 톡): 길게 누르기 대신 — 메뉴 열기\n\n로키드 패드는 길게 누르면 안경 비서가 열려서, 이음 메뉴는 뒤로 쓸기나 톡톡으로 엽니다. 쓸려고 손을 댔다가 골라지면 메뉴 › 손짓 확인에서 들어오는 신호를 보고 알려 주세요.",
+        "그냥 묻기" to "앱을 열면 띵 소리와 함께 듣습니다. 말이 멈추면 저절로 보내고, 다 말했으면 톡 해도 됩니다. 답은 렌즈에 뜨면서 소리로 읽어 줍니다. 다 읽은 뒤에도 잠깐 더 들으니 이어서 물으면 됩니다.\n\n\"새 방 제주 여행\", \"여행 방으로\", \"기억해 둬 …\"처럼 말로 방을 다룹니다.",
+        "보고 묻기" to "궁금한 것을 바라보고 앞으로 쓸면 한 장 찍습니다. 이어서 \"이거 뭐야?\", \"영어로 읽어 줘\", \"얼마쯤 해?\"처럼 물으세요. 말이 없으면 \"이게 뭐야\"로 묻습니다.",
+        "영상으로 묻기" to "메뉴 › 영상으로 묻기. 8초 동안 1초마다 한 장씩 찍으면서 그동안 하는 말도 듣습니다. 보여 주면서 \"지금 뭐 하는 거야?\", \"이거 어떻게 조립해?\"처럼 물으세요. 톡 하면 일찍 끝내고 묻습니다. 말이 없으면 무슨 장면인지 알려 줍니다.",
+        "들은 것 묻기" to "메뉴 › 들은 것 묻기. 안경 마이크로 최대 15초 동안 주변 소리(틀어 둔 영상, 안내 방송, 옆 사람 말)를 듣고 받아 적습니다. 톡 하면 일찍 끝냅니다. 그다음 \"방금 뭐라고 했어?\", \"이 노래 뭐야?\"처럼 물으세요.\n\n가사 없는 음악은 곡을 알아내기 어렵습니다. 휴대폰 소리 자막이 켜져 있으면 그 자막도 함께 봅니다.",
+        "보면서 번역" to "메뉴 › 보면서 번역. 카메라가 켜진 채로, 고개를 멈출 때마다 보이는 글자(간판, 메뉴판, 화면 자막)를 한국어로 옮겨 띄웁니다. 같은 장면은 다시 읽지 않습니다.\n톡: 멈춤·이어서 · 앞으로 쓸기: 다시 읽기 · 뒤로: 닫기",
+        "휴대폰 소리 자막" to "휴대폰에서 영상·통화 소리를 몇 초씩 받아 적어 한국어 자막으로 띄웁니다.\n1) 휴대폰에 HUD 커넥터 앱(0.2.0 이상)\n2) 휴대폰 이음 › 안경 › 휴대폰 소리 번역 켜기\n3) HUD 커넥터에서 공유 허락\n4) 안경 메뉴 › 휴대폰 소리 자막\n일부 영상 앱은 소리를 내주지 않습니다.",
+        "마이크 맞추기" to "말해도 빈 글로 받아 적히면 메뉴 › 설정 › 마이크 맞추기. \"하나, 둘, 셋…\" 천천히 세는 동안 여덟 가지 방법을 들어 보고 가장 또렷한 것을 골라 둡니다. 결과 화면에서 길게 누르면 처음 값으로 돌아갑니다.",
+        "문제가 생기면" to "메뉴 › 점검 › 전체 점검으로 서버·모델·스피커·마이크·카메라를 한 번에 봅니다. 결과는 휴대폰 이음 › 안경 화면의 기록에도 남습니다. 기록 복사로 붙여 보내 주면 원인을 찾기 쉽습니다.\n\n렌즈에 다시 숫자가 뜨면 휴대폰에서 연결이 끊긴 것이니 다시 이어 주세요.",
+    )
 
     /** 사진을 줄일 때 긴 변의 최대 길이(점). */
     const val PHOTO_SIDE = 1600

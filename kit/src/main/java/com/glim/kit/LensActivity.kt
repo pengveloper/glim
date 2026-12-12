@@ -247,7 +247,7 @@ abstract class LensActivity : Activity() {
     ) {
         val screenChanged = vTitle.text.toString() != title || frame.head != head
         // 아래 단추가 하나도 없는 화면에도 나가는 길은 늘 보입니다.
-        val foot = foot.ifBlank { "뒤로: 닫기" }
+        val foot = Keys.holdWords(foot.ifBlank { "뒤로: 닫기" })
         put(vHead, head); put(vTitle, title); put(vFoot, foot)
         if (vBody.text.toString() != body) {
             // 줄을 맞춘 표(빈칸 둘 이상, 탭, 선 글자)는 고정폭으로, 나머지 글은 읽기 쉬운 산세리프로.
@@ -520,7 +520,8 @@ abstract class LensActivity : Activity() {
                 ui.removeCallbacks(holdRun)
                 // 바로 내지 않고 잠깐 기다립니다: 쓸려고 손을 댄 것이면 곧 방향 키가 따라옵니다.
                 if (!held) {
-                    if (gate.tap(e.eventTime)) { ui.removeCallbacks(tapRun); ui.postDelayed(tapRun, gate.waitMs) }
+                    if (gate.double(e.eventTime)) { ui.removeCallbacks(tapRun); raw("두 번 톡 → 길게 누르기"); note("✓ 두 번 톡 (길게 누르기)", true); Hud.Touch.fire(HudText.Gesture.HOLD); fire(3) }
+                    else if (gate.tap(e.eventTime)) { ui.removeCallbacks(tapRun); ui.postDelayed(tapRun, gate.waitMs) }
                     else raw("톡 버림: 쓸기 바로 뒤")
                 }
                 held = false

@@ -49,10 +49,10 @@ object HudWrap {
 
         val label = try { a.packageManager.getApplicationLabel(a.applicationInfo).toString() } catch (_: Throwable) { "" }
         frame.head = head?.text?.toString()?.ifBlank { null } ?: label
-        frame.foot = foot?.text?.toString().orEmpty()
+        frame.foot = Keys.holdWords(foot?.text?.toString().orEmpty())
 
         head?.let { v -> v.visibility = View.GONE; v.addTextChangedListener(watch { frame.head = it.ifBlank { label }; frame.hot = it.trimStart().startsWith("▲") }) }
-        foot?.let { v -> v.visibility = View.GONE; v.addTextChangedListener(watch { frame.foot = it }) }
+        foot?.let { v -> v.visibility = View.GONE; v.addTextChangedListener(watch { frame.foot = Keys.holdWords(it) }) }
         clock?.visibility = View.GONE
         // 감춘 글자를 앱이 다시 보이게 하더라도 HUD 가 그리므로 계속 감춥니다.
         for (v in listOfNotNull(head, foot, clock)) v.viewTreeObserver.addOnGlobalLayoutListener { if (v.visibility != View.GONE) v.visibility = View.GONE }
@@ -152,6 +152,13 @@ object HudWrap {
                     if (up && swallowing) {
                         swallowing = false
                         if (e.eventTime - downAt >= Hud.Touch.holdMs) { Hud.Touch.fire(HudText.Gesture.HOLD); key(e.keyCode) }
+                        else if (gate.double(e.eventTime)) {
+                            // 두 번 톡 = 길게 누르기: 앱에는 확인 키를 0.65초 누른 것으로 넘깁니다(로키드는 길게 누르기가 앱에 오지 않음).
+                            Hud.Touch.fire(HudText.Gesture.HOLD)
+                            val code = e.keyCode; val t = android.os.SystemClock.uptimeMillis()
+                            try { inner.dispatchKeyEvent(android.view.KeyEvent(t, t, android.view.KeyEvent.ACTION_DOWN, code, 0)) } catch (_: Throwable) {}
+                            ui.postDelayed({ try { inner.dispatchKeyEvent(android.view.KeyEvent(t, t + 650, android.view.KeyEvent.ACTION_UP, code, 0)) } catch (_: Throwable) {} }, 650)
+                        }
                         else if (gate.tap(e.eventTime)) {
                             tapCode = e.keyCode
                             ui.postDelayed({ if (gate.due()) { Hud.Touch.fire(HudText.Gesture.TAP); try { key(tapCode) } catch (_: Throwable) {} } }, gate.waitMs)

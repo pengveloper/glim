@@ -41,7 +41,8 @@ const model = http.createServer((req, res) => {
     const last = msgs[msgs.length - 1];
     const lastText = typeof last.content === 'string' ? last.content : last.content.map((p) => p.text || '').join('');
     const hasImage = typeof last.content !== 'string' && last.content.some((p) => p.type === 'image_url' || p.type === 'image');
-    seen.push({ url: req.url, auth: req.headers.authorization || req.headers['x-api-key'] || '', system, msgs, lastText, hasImage, max: body.max_tokens });
+    const imgN = typeof last.content !== 'string' ? last.content.filter((p) => p.type === 'image_url' || p.type === 'image').length : 0;
+    seen.push({ url: req.url, auth: req.headers.authorization || req.headers['x-api-key'] || '', system, msgs, lastText, hasImage, imgN, max: body.max_tokens });
     if ((req.headers.authorization || '') === 'Bearer BAD') { res.writeHead(401, { 'content-type': 'application/json' }); return res.end('{"error":{"message":"Incorrect API key provided"}}'); }
     let reply;
     if (system.includes('사진 속에 보이는 글자를 읽어')) reply = hasImage ? '1. EXIT ⇒ 출구\n**PUSH** => 미세요\n비상구' : '없음';
@@ -195,6 +196,15 @@ try {
   eq('메모', (await call('GET', '/api/memo')).data.memo, '- 나는 땅콩을 못 먹어');
   await say(ak.secret, '간식 추천해 줘');
   ok('메모가 지시에 들어간다', seen.at(-1).system.includes('사용자에 대한 메모:\n- 나는 땅콩을 못 먹어'));
+
+  // ── 영상으로 묻기: 1초마다 찍은 여러 장을 한 번에 (최대 8장)
+  {
+    const px = 'data:image/jpeg;base64,' + Buffer.from('frame').toString('base64');
+    const msg = [{ role: 'user', type: 'text', text: '[안경 카메라로 10초 동안 1초마다 찍은 사진 10장입니다.]\n지금 뭐 하는 거야?', image_url: null }];
+    for (let i = 0; i < 10; i++) msg.push({ role: 'user', type: 'image', text: '', image_url: px });
+    const v = await glasses(ak.secret, msg);
+    ok('영상으로 묻기: 여러 장이 모델에 간다', v.status === 200 && seen.at(-1).imgN === 8, JSON.stringify({ st: v.status, n: seen.at(-1).imgN }));
+  }
 
   // ── 눈앞을 묻는 말 → 사진 부탁 → 사진이 오면 그 물음으로 답
   const p1 = await say(ak.secret, '이게 뭐야');
@@ -478,6 +488,9 @@ try {
     ok('모델에 제대로 넘긴다', hs && hs.hear && hs.lang === 'ko' && hs.auth === 'Bearer sk-test-1234', JSON.stringify(hs));
     eq('열쇠 없이는 못 맡긴다', (await hear(wav, 'gla_wrong')).status, 401);
     eq('너무 짧으면 빈 글', (await hear(new Uint8Array(10))).data, { text: '' });
+    await hear(wav, got.key, { 'x-lang': 'auto' });
+    const ha = seen.filter((x) => x.url && x.url.endsWith('/audio/transcriptions')).at(-1);
+    ok('auto 면 말을 정하지 않는다', ha && ha.hear && ha.lang === undefined, JSON.stringify(ha));
     eq('너무 길면 거절', (await hear(new Uint8Array(4 * 1024 * 1024 + 10))).status, 413);
     eq('GET 은 받지 않는다', (await fetch(BASE + '/agent/hear', { headers: { authorization: 'Bearer ' + got.key } })).status, 405);
     // 보면서 번역: 카메라 한 장에서 글자를 읽어 옮긴다

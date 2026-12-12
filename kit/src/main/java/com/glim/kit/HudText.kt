@@ -28,6 +28,7 @@ object HudText {
     private val RULES = listOf(
         "앞으로 쓸기: " to Gesture.FWD, "뒤로 쓸기: " to Gesture.PREV,
         "길게 누르기: " to Gesture.HOLD, "길게: " to Gesture.HOLD, "길게 " to Gesture.HOLD,
+        "톡톡: " to Gesture.HOLD, "톡톡 " to Gesture.HOLD, "두 번 톡: " to Gesture.HOLD,
         "뒤로 가기: " to Gesture.BACK, "뒤로: " to Gesture.BACK, "뒤로 " to Gesture.BACK,
         "탭: " to Gesture.TAP, "탭 " to Gesture.TAP, "톡: " to Gesture.TAP, "톡 " to Gesture.TAP,
         "끄덕: " to Gesture.NOD, "끄덕 " to Gesture.NOD, "가로젓기: " to Gesture.SHAKE, "가로젓기 " to Gesture.SHAKE, "도리: " to Gesture.SHAKE,

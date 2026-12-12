@@ -80,7 +80,8 @@ async function pictures(conf, urls) {
   const out = [];
   let direct = M.kindOf(conf) === 'anthropic';
   try { direct = direct || /(^|\.)openai\.com$/.test(new URL(conf.url).host); } catch { /* 주소가 이상하면 내려받는 쪽으로 */ }
-  for (const url of urls.slice(0, 2)) {
+  // 영상으로 묻기는 1초마다 찍은 여러 장을 한 번에 보냅니다(최대 8장).
+  for (const url of urls.slice(0, 8)) {
     if (url.startsWith('data:') || direct) { out.push({ url }); continue; }
     try {
       const res = await fetch(url);
@@ -600,7 +601,9 @@ async function hearIt(req, env, store) {
   const conf = await modelOf(store, env);
   if (!conf) return bad(400, '휴대폰 대화방 설정에서 모델을 먼저 넣어 주세요');
   try {
-    return json({ text: await M.hear(conf, audio, req.headers.get('x-lang') || 'ko') });
+    // x-lang: auto 면 말을 정하지 않고 받아 적습니다(들은 것 묻기: 외국어 영상·노래).
+    const lang = req.headers.get('x-lang') || 'ko';
+    return json({ text: await M.hear(conf, audio, lang === 'auto' ? '' : lang) });
   } catch (e) {
     return bad(e.status || 502, String(e.message || e));
   }

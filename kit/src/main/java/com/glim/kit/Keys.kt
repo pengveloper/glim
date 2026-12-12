@@ -89,6 +89,15 @@ object Keys {
             return true
         }
 
+        /**
+         * 기다리던 톡 위에 또 톡이 왔는지(두 번 톡). 그렇다면 기다리던 톡은 버리고 true.
+         * 로키드 패드는 길게 누르기가 안경 비서로 가서 앱에 오지 않으므로, 두 번 톡을 길게 누르기로 씁니다.
+         */
+        fun double(time: Long): Boolean {
+            if (pendingAt >= 0 && time - pendingAt in 0..waitMs) { pendingAt = -1; return true }
+            return false
+        }
+
         /** 쓸기가 들어옴. true 면 기다리던 톡을 버렸다는 뜻. */
         fun swipe(time: Long): Boolean {
             swipeAt = time
@@ -100,6 +109,9 @@ object Keys {
         /** 기다린 끝에 낼지. 그사이 쓸기가 왔으면 false. */
         fun due(): Boolean { val ok = pendingAt >= 0; pendingAt = -1; return ok }
     }
+
+    /** 안내 글의 "길게" 를 "톡톡"(두 번 톡)으로: 길게 누르기가 앱에 오지 않는 안경에서도 할 수 있는 손짓으로 알려 줍니다. */
+    fun holdWords(s: String): String = s.replace("길게 누르기: ", "톡톡: ").replace("길게: ", "톡톡: ").replace("길게 ", "톡톡 ")
 
     fun digit(code: Int): Int? = when (code) {
         in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 -> code - KeyEvent.KEYCODE_0

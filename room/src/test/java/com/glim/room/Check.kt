@@ -173,6 +173,16 @@ object Check : Checks() {
         same("이상한 답", Look.live("{}"), null)
         same("겹친 줄은 한 번", Look.keep(listOf(Look.Heard(1, "a", "가"), Look.Heard(2, "b", "나")), listOf(Look.Heard(2, "b", "나"), Look.Heard(3, "c", "다"))).map { it.n }, listOf(1, 2, 3))
         same("최근 것만", Look.keep(emptyList(), (1..20).map { Look.Heard(it, "", "$it") }, 5).map { it.n }, listOf(16, 17, 18, 19, 20))
+
+        part("영상으로 묻기 · 들은 것 묻기 · 설명서")
+        ok("영상 물음에 장 수", Talk.clipAsk(6, "지금 뭐 해?").startsWith("[안경 카메라로 6초") && Talk.clipAsk(6, "지금 뭐 해?").endsWith("지금 뭐 해?"))
+        ok("영상 말이 없으면 기본 물음", Talk.clipAsk(3, " ").endsWith(Talk.CLIP_DEFAULT))
+        val ea = Talk.earAsk(9, "hello world", listOf("a → 가"), "{Q}")
+        ok("들은 것에 자막과 자리표", ea.contains("9초") && ea.contains("hello world") && ea.contains("a → 가") && ea.endsWith("[물음] {Q}"))
+        ok("못 알아들어도 물을 수 있게", Talk.earAsk(5, "", emptyList(), "이 노래 뭐야").contains("알아듣지 못함"))
+        ok("설명서 목차", Talk.GUIDE.size >= 8 && Talk.GUIDE.all { it.first.isNotEmpty() && it.second.length > 40 })
+        val many = Talk.ask("1", "me", "q", null, "", listOf("data:image/jpeg;base64,AA", "data:image/jpeg;base64,BB"))
+        ok("여러 장을 함께 보냄", many.split("\"type\":\"image\"").size - 1 == 2)
         return done()
     }
 }
